@@ -39,10 +39,11 @@ keywords:
 
 ## Lowest-Cost Sufficient Layer
 
-- Choose the test layer by the **boundary that must be proved**; do not enforce a fixed Unit/Integration/E2E percentage.
-- A common escalation order is: pure Unit → boundary/Contract → Integration → System/E2E → release-specific verification.
-- Do not promote behavior to real networks, real processes, or a full system merely because a higher layer feels "more realistic" when a lower layer can prove it reliably.
-- Use Integration/Contract tests for serialization, protocol compatibility, process boundaries, filesystems, databases, or tool collaboration, including when those boundaries need real external services. Use E2E to prove a **complete user journey from a public entry point to an observable outcome**. A journey may span several commands and use isolated local resources or external services; Internet access never determines whether a test is E2E. Choose the cheapest test that proves the relevant risk.
+- Choose the lowest-cost layer that provides sufficient evidence for **the boundary that must be proved**; do not enforce fixed percentages for unit, integration, and E2E tests.
+- **Unit tests** verify isolated logic or the behavior of a single component without depending on real collaboration between components. Cheap, stable in-process dependencies may stay real.
+- **Integration tests** verify actual collaboration between components or actual interaction across boundaries such as processes, filesystems, and databases.
+- **End-to-end tests** verify a complete user journey from a public product entry point to an observable final outcome. The journey may span multiple commands and use isolated local resources or external services.
+- A contract is a verification objective, not a separate layer: a unit test can check serialized output, while an integration test can check a cross-process protocol. Runtime, host requirements, network access, and inclusion in a release gate do not determine the layer. Do not escalate to real networks, real processes, or a full system merely for realism when a lower layer can prove the behavior reliably.
 - When a high-layer test discovers a defect that can be reproduced reliably at a lower layer, add the lower-layer regression test instead of keeping only the expensive reproduction.
 - A release gate proves that a release candidate is safe to ship. It should not unconditionally repeat the complete nightly/full CI suite. If a product requires Full CI as a release prerequisite, prefer reusing a trustworthy result for the exact same SHA rather than recomputing the same expensive suite.
 
