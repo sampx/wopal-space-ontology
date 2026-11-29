@@ -19,7 +19,7 @@
 
 3. **完整行为契约与通用子模块骨架**：
    - 子 DESIGN（`templates/design-sub.md`）采用**“固定入口/边界锚点 + 1..N 个领域自由分节 + 可选收尾锚点”**的通用结构，既不把插件扩展点等特定架构绑死到普通项目上，又能托住复杂子系统深度：
-     - 固定入口锚点（`## Overview and Scope`、`## Usage and Interface Contracts`）+ 按模块真实领域概念命名 **1..N 个 `## <Domain Concept>` 章节** + 固定状态/边界锚点（`## Data and State Model`、`## Business Rules and Failure Boundaries`）+ 可选收尾锚点（`## Key Decisions` 仅在本模块拥有落地决策时保留；`## Reference Documents` 仅在存在**项目外**参考资料时保留，无则省略）。
+     - 固定入口锚点（`## Overview and Scope`、`## Usage and Interface Contracts`）+ 按模块真实领域概念命名 **1..N 个 `## <Domain Concept>` 章节** + 固定状态/边界锚点（`## Data and State Model`、`## Business Rules and Failure Boundaries`）+ 可选收尾锚点（`## Key Decisions` 仅在本模块拥有落地决策时保留；`## References` 仅在存在**项目外**参考资料时保留，无则省略）。
    - 上述章节整体必须满足**五项必填覆盖要素核对单（5-Point Required Coverage Checklist）**：
      1. **行为主体与触发前提**（谁在什么前置状态下发起）
      2. **组件协作与核心时序**（关键执行步骤或 ASCII 流转/状态图）
@@ -49,7 +49,7 @@
 
 ### 场景 A：有 Proposal 驱动的功能或架构变更
 
-1. Proposal 审议与待交付期间，所有设计提案留在 `proposals/proposed/<class>/yyyy-mm-dd-<slug>.md`：**既不把未落地设计预写进现状 DESIGN，也不在现状 DESIGN 的正文或 `## Reference Documents` 中挂载指向 `proposals/proposed/` 或 `proposals/rejected/` 的链接**（提案路径是易变临时态，`proposals/proposed/` 目录本身即索引，反向挂载会造成主文档热点与断链）。
+1. Proposal 审议与待交付期间，所有设计提案留在 `proposals/proposed/<class>/yyyy-mm-dd-<slug>.md`：**既不把未落地设计预写进现状 DESIGN，也不在现状 DESIGN 的正文或 `## References` 中挂载指向 `proposals/proposed/` 或 `proposals/rejected/` 的链接**（提案路径是易变临时态，`proposals/proposed/` 目录本身即索引，反向挂载会造成主文档热点与断链）。
 2. 当实施交付完成并经过测试验证时，**在同一轮交付中完成同步**：
    - 依据已核实的交付行为同步受影响术语表定义，遵循 `references/glossary.md`；共享术语表及头部由主控协调。
    - 依据真实代码、测试与实测输出，更新受影响模块的 `DESIGN-<module>.md`（或小型单模块 `DESIGN.md`）；若为单模块决策，直接在该子文档的 `## Key Decisions` 挂接已实施 Proposal 的相对链接（不为此触碰主 `DESIGN.md`）；
@@ -127,7 +127,7 @@
    - 解析主 `DESIGN.md` → `## Module Architecture` 的 `Source Carrier` 前缀，将本轮非测试代码改动（`--base <git-ref>` 或当前工作区变更）自动映射到对应 `DESIGN-<module>.md`（单模块映射到 `DESIGN.md`）。
    - 凡改动模块代码却未在同批变更中同步所属 DESIGN，脚本直接判 FAIL——从源头抓出“该写却没写”；纯内部重构必须显式传入 `--pure-refactor "<原因>"` 留痕交评审核验。
 2. **第二道——确定性结构与边界硬门禁（`verify-docset.py`，结构门禁见 consistency.md）**：
-   - 在磁盘上强校验子文档 `Parent` 指回、**零孤立子 DESIGN**（所有 `DESIGN-*.md` 必须在主文档正文除 `Reference Documents` 外被链接）、**零模板占位符残留与空表格行**、**所有 `##` 章节非空**、项目主/生效模块子文档**强制存在 `## Business Rules and Failure Boundaries`**、相对链接无断链、零绝对路径、零过程态禁语、固定英文头部词表与合法 `Status`。
+   - 在磁盘上强校验子文档 `Parent` 指回、**零孤立子 DESIGN**（所有 `DESIGN-*.md` 必须在主文档正文除 `References` 外被链接）、**零模板占位符残留与空表格行**、**所有 `##` 章节非空**、项目主/生效模块子文档**强制存在 `## Business Rules and Failure Boundaries`**、相对链接无断链、零绝对路径、零过程态禁语、固定英文头部词表与合法 `Status`。
 3. **第三道——结构化交付交接网关（`df-implement` / `dev-flow` 中的 `DESIGN Sync`）**：
    - 实施交付汇报强制要求非空 `DESIGN Sync` 字段，附上：① `verify-docset.py --check-sync` 运行结果、改动的 `DESIGN-<module>.md` 章节与实测依据；或 ② `--pure-refactor` 正当性说明及写集外文档漂移上报。缺少该证据的交付由主控直接打回。
 4. **第四道——只读独立评审的反向追责（`df-implement-review`）**：

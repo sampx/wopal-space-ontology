@@ -65,6 +65,6 @@ Phases are cut from this map. Each phase entry keeps only the title, Goal, and p
 > Phase doc: [phases/<product>-p<N>-<slug>.md]
 ```
 
-## Reference Documents
+## References
 
 Optional — omit the entire section when no external reference sources apply. Record only external reference sources outside this document set (external specifications, upstream projects, or cross-repository reference material). Never repeat the PRD or `Sibling DESIGNs` listed in the header, and never list local `DESIGN-*.md`, `PRD*.md`, `AGENTS.md`, or `proposals/` here.

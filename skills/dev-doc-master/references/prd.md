@@ -66,7 +66,7 @@ Reject and rewrite: section commentary ("This section describes ..."), template 
 - [ ] No template commentary or documentation-authoring language
 - [ ] Every paragraph/table row communicates a product fact or boundary
 - [ ] Existing accurate content preserved; obsolete content revised/removed
-- [ ] Header = mandatory links only; Reference Documents = reference-only; no duplication
+- [ ] Header = mandatory links only; optional `References` = external reference sources only; no duplication
 - [ ] Whole document set reviewed and aligned
 
 ## Response After Completion

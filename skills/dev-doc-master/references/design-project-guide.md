@@ -19,7 +19,7 @@ A project present-state DESIGN is neither a speculative blueprint nor a transcri
 
 3. **Complete Behavioral Contracts and Universal Sub-DESIGN Skeleton**:
    - Sub-DESIGNs use **Fixed Entry/Boundary Anchors + Flexible `1..N` Domain-Concept `##` Sections + Optional Closing Anchors** (`templates/design-sub.md`) so the template never forces plugin/extension specifics onto standard software projects while guaranteeing architectural completeness:
-     - Fixed entry anchors (`## Overview and Scope`, `## Usage and Interface Contracts`) + `1..N` bespoke `##` domain sections named after the module's real concepts + fixed state/boundary anchors (`## Data and State Model`, `## Business Rules and Failure Boundaries`) + optional closing anchors (`## Key Decisions` when this module owns settled proposals; `## Reference Documents` only when **external** reference sources outside this project apply — omit when none).
+     - Fixed entry anchors (`## Overview and Scope`, `## Usage and Interface Contracts`) + `1..N` bespoke `##` domain sections named after the module's real concepts + fixed state/boundary anchors (`## Data and State Model`, `## Business Rules and Failure Boundaries`) + optional closing anchors (`## Key Decisions` when this module owns settled proposals; `## References` only when **external** reference sources outside this project apply — omit when none).
    - Across those sections, every important capability or flow must satisfy the **5-Point Required Coverage Checklist**:
      1. **Actor & trigger preconditions** (who invokes it and under what preconditions)
      2. **Component collaboration & ordered sequence** (step-by-step execution or ASCII flow/state diagram)
@@ -49,7 +49,7 @@ Never author or update present-state claims from memory or unverified assumption
 
 ### Scenario A: Feature / Architecture Changes Driven by a Proposal
 
-1. While a Proposal is in `proposals/proposed/<class>/yyyy-mm-dd-<slug>.md`, **never pre-write unbuilt design specs into present-state DESIGN and never link to `proposals/proposed/` or `proposals/rejected/` from DESIGN prose or `## Reference Documents`** (transient proposal paths move on delivery or rejection, and the `proposals/proposed/` directory itself is the index; back-linking turns main `DESIGN.md` into a contention hotspot and breeds broken links).
+1. While a Proposal is in `proposals/proposed/<class>/yyyy-mm-dd-<slug>.md`, **never pre-write unbuilt design specs into present-state DESIGN and never link to `proposals/proposed/` or `proposals/rejected/` from DESIGN prose or `## References`** (transient proposal paths move on delivery or rejection, and the `proposals/proposed/` directory itself is the index; back-linking turns main `DESIGN.md` into a contention hotspot and breeds broken links).
 2. Upon implementation and verification, update all parts in the **same delivery**:
    - Synchronize affected glossary definitions from verified delivered behavior, using `references/glossary.md`; the coordinator handles shared glossary/header updates.
    - Update affected `DESIGN-<module>.md` (or single-module `DESIGN.md`) from real code, tests, and live outputs; for single-module decisions, add the implemented Proposal link directly in that sub-DESIGN's `## Key Decisions` without touching main `DESIGN.md`;

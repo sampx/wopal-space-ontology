@@ -107,7 +107,7 @@ class GlossaryGateTests(unittest.TestCase):
         self.assert_gate(1, "unreplaced template placeholder")
 
 
-class KeyDecisionsAndReferenceDocumentsTests(unittest.TestCase):
+class KeyDecisionsAndReferencesTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -191,10 +191,10 @@ class KeyDecisionsAndReferenceDocumentsTests(unittest.TestCase):
     def test_subdesign_key_decisions_and_omitted_reference_documents_pass(self):
         self.assert_gate(0)
 
-    def test_external_url_and_cross_repo_reference_documents_pass(self):
+    def test_external_url_and_cross_repo_references_pass(self):
         self.gates.write_text(
             self.gates_base
-            + "\n## Reference Documents\n\n"
+            + "\n## References\n\n"
             + "| Document | Purpose |\n"
             + "|---|---|\n"
             + "| [External Spec](https://example.com/spec) | Upstream standard |\n"
@@ -203,7 +203,18 @@ class KeyDecisionsAndReferenceDocumentsTests(unittest.TestCase):
         )
         self.assert_gate(0)
 
-    def test_same_docset_sibling_in_reference_documents_fails(self):
+    def test_same_docset_sibling_in_references_fails(self):
+        self.gates.write_text(
+            self.gates_base
+            + "\n## References\n\n"
+            + "| Document | Purpose |\n"
+            + "|---|---|\n"
+            + "| [Core](./DESIGN-core.md) | Sibling module |\n",
+            encoding="utf-8",
+        )
+        self.assert_gate(1, "same-docset document './DESIGN-core.md' must not appear in References")
+
+    def test_legacy_reference_documents_heading_still_enforces_rules(self):
         self.gates.write_text(
             self.gates_base
             + "\n## Reference Documents\n\n"
@@ -212,23 +223,23 @@ class KeyDecisionsAndReferenceDocumentsTests(unittest.TestCase):
             + "| [Core](./DESIGN-core.md) | Sibling module |\n",
             encoding="utf-8",
         )
-        self.assert_gate(1, "same-docset document './DESIGN-core.md' must not appear in Reference Documents")
+        self.assert_gate(1, "same-docset document './DESIGN-core.md' must not appear in References")
 
-    def test_same_project_proposal_in_reference_documents_fails(self):
+    def test_same_project_proposal_in_references_fails(self):
         self.gates.write_text(
             self.gates_base
-            + "\n## Reference Documents\n\n"
+            + "\n## References\n\n"
             + "| Document | Purpose |\n"
             + "|---|---|\n"
             + "| [Sample](./proposals/implemented/testing/2026-11-26-sample.md) | Settled decision |\n",
             encoding="utf-8",
         )
-        self.assert_gate(1, "project proposal './proposals/implemented/testing/2026-11-26-sample.md' must not appear in Reference Documents")
+        self.assert_gate(1, "project proposal './proposals/implemented/testing/2026-11-26-sample.md' must not appear in References")
 
-    def test_same_project_agents_in_reference_documents_fails(self):
+    def test_same_project_agents_in_references_fails(self):
         self.gates.write_text(
             self.gates_base
-            + "\n## Reference Documents\n\n"
+            + "\n## References\n\n"
             + "| Document | Purpose |\n"
             + "|---|---|\n"
             + "| [AGENTS](../AGENTS.md) | Repo rules |\n"
@@ -240,10 +251,10 @@ class KeyDecisionsAndReferenceDocumentsTests(unittest.TestCase):
         self.assertIn("project rules file '../AGENTS.md'", result.stdout)
         self.assertIn("project rules file 'packages/app/AGENTS.md'", result.stdout)
 
-    def test_header_duplicate_markdown_link_in_reference_documents_fails(self):
+    def test_header_duplicate_markdown_link_in_references_fails(self):
         self.gates.write_text(
             self.gates_base
-            + "\n## Reference Documents\n\n"
+            + "\n## References\n\n"
             + "- [Main](./DESIGN.md)\n",
             encoding="utf-8",
         )

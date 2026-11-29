@@ -40,7 +40,7 @@ Thin module map, inter-module collaboration overview, and entry points into modu
 | | | `<path>` | `[DESIGN-<module>.md](./DESIGN-<module>.md)` |
 
 - **Source Carrier mapping**: Record repo-relative or project-relative path prefixes (e.g., `src/auth/`) so `verify-docset.py --check-sync` can map code changes to their owning `DESIGN-<module>.md`.
-- **Zero orphan sub-DESIGNs**: Every `DESIGN-*.md` file in this directory must be linked here in the main document body (not in `## Reference Documents`).
+- **Zero orphan sub-DESIGNs**: Every `DESIGN-*.md` file in this directory must be linked here in the main document body (not in `## References`).
 
 ### Inter-Module Collaboration and Core Flows
 
@@ -80,6 +80,6 @@ Project-owned durable/runtime state, persistence, caches, and generated artifact
 
 Mandatory boundary and limitations anchor: active project-wide business rules, invariants, access/quota boundaries, known limitations, and complete failure consequences (error semantics, partial-failure rollback vs persisted residue, and recovery behavior). Module-specific rules live in `DESIGN-<module>.md`; never create a separate `BUSINESS_RULES.md`.
 
-## Reference Documents
+## References
 
 Optional — omit the entire section when no external reference sources apply. Record only external sources outside this project (external specifications, upstream open-source references, or cross-repository design docs). Never repeat header links and never list this project's own `DESIGN*.md`, `AGENTS.md`, `proposals/`, or source/test files here.

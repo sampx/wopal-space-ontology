@@ -57,7 +57,7 @@ Optional — include this section when this module owns settled Proposal decisio
 |---|---|---|
 | `<decision>` | `<settled conclusion and concise rationale>` | [<yyyy-mm-dd-slug>](./proposals/implemented/<class>/<yyyy-mm-dd-slug>.md) |
 
-## Reference Documents
+## References
 
 Optional — omit the entire section when no external reference sources apply. Record only external sources outside this project (external standards/specifications, upstream open-source projects, or design/reference material in other repositories). Never list this project's own `DESIGN*.md`, `AGENTS.md`, `proposals/`, or source/test files here — link sibling docs inline in prose where relevant, and link implemented proposals in `## Key Decisions`.
 

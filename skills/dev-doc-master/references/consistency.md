@@ -39,16 +39,16 @@ All links are relative to the repository root or the document directory (such as
 Every document separates two link zones with distinct obligations:
 
 - **Header** (metadata block below the title): carries only **mandatory** binding dependencies — parent or constraining sibling documents (such as PRD `Related DESIGN`, sub-DESIGN `Parent: ./DESIGN.md`, project DESIGN `Parent Architecture` / `Parent Product`, or product DESIGN `Sibling DESIGNs`).
-- **End** (`## Reference Documents`, **optional**): carries **external reference sources only** (external specifications/standards, upstream open-source projects, or design/reference docs in other repositories outside this project). Omit the entire section when no external sources apply. Never list this project's own `DESIGN*.md`, `PRD*.md`, `AGENTS.md`, `proposals/`, or source/test files here — link project-internal docs inline where relevant, and link settled `proposals/implemented/` (or sealed `proposals/archived/`) records in the owning DESIGN's `## Key Decisions` (main `DESIGN.md` or `DESIGN-<module>.md`). Never link to `proposals/proposed/` or `proposals/rejected/` anywhere in a DESIGN/PRD.
+- **End** (`## References`, **optional**): carries **external reference sources only** (external specifications/standards, upstream open-source projects, or design/reference docs in other repositories outside this project). Omit the entire section when no external sources apply. Never list this project's own `DESIGN*.md`, `PRD*.md`, `AGENTS.md`, `proposals/`, or source/test files here — link project-internal docs inline where relevant, and link settled `proposals/implemented/` (or sealed `proposals/archived/`) records in the owning DESIGN's `## Key Decisions` (main `DESIGN.md` or `DESIGN-<module>.md`). Never link to `proposals/proposed/` or `proposals/rejected/` anywhere in a DESIGN/PRD.
 
-A document never appears in both the header and `## Reference Documents`.
+A document never appears in both the header and `## References`.
 
 ### The Obligation Test
 
 When placement of an external source is unclear, ask whether a reader must follow that document to evaluate this one:
 
 - **Must follow it** → Header (cross-repo paths or different naming do not weaken binding obligation).
-- **External background reference only** → `## Reference Documents`; if it lives inside the same project, link it inline in the relevant section instead of listing it at the end.
+- **External background reference only** → `## References`; if it lives inside the same project, link it inline in the relevant section instead of listing it at the end.
 
 ## Language
 
@@ -70,7 +70,7 @@ Multi-agent parallel execution collides on centralized indexes and shared monoli
 
 Classify supporting documents by **architectural role**, not by initial filename:
 
-- **Sub-DESIGNs** (`DESIGN-<module>.md` or `DESIGN-<topic>.md`): documents decomposing an independent module or architectural concern of the main DESIGN. They carry `Parent: ./DESIGN.md`, are linked from the main document's map or section, and never appear in `## Reference Documents`.
+- **Sub-DESIGNs** (`DESIGN-<module>.md` or `DESIGN-<topic>.md`): documents decomposing an independent module or architectural concern of the main DESIGN. They carry `Parent: ./DESIGN.md`, are linked from the main document's map or section, and never appear in `## References`.
 - **Companion documents** (such as `BRANDING.md`, `API-CONTRACT.md`, or `GLOSSARY.md`): cross-cutting single-source-of-truth references that are not module decompositions. Keep their filenames and declare them in the main header's `Companion Documents` field or relationship table.
 
 If an ad-hoc document (such as `AUTH-PROTOCOL.md`) actually owns a module or architectural subsystem's contract, rename it to `DESIGN-<module>.md`, add `Parent: ./DESIGN.md`, and link it from the main module map.
@@ -116,10 +116,10 @@ Complete both semantic review and deterministic checks before marking work done:
 
 1. **Semantic Review (required)**: Apply clarity and the **Slop Checklist** in `references/design-project-guide.md` across all docs; apply the **5-Point Required Coverage Checklist** to material behavior contracts wherever they occur, not to a glossary's definition entries. Apply `references/glossary.md` to glossary semantics; apply **"already shipped and code/run-verified"** (Newcomer present-state & live Evidence Review) specifically to **Project and Module Present-State DESIGNs**, keeping Product PRDs and Product DESIGNs (including Product Sub-DESIGNs) free to plan ahead of implementation.
 2. **Deterministic Gate (required)**: Run `python3 scripts/verify-docset.py <docs-dir> --main DESIGN.md` (add `--check-sync [--base <git-ref>]` during code+doc delivery; or `--main PRD.md` for PRDs) and verify:
-   - Sub-documents (`DESIGN-*.md`) discovered on disk each carry `Parent: ./DESIGN.md` (`Sub-DESIGNs` header enumeration is retired; untouched legacy docs carrying that field remain tolerated) and are linked from the main document body outside `Reference Documents` (zero orphan sub-DESIGNs)
+   - Sub-documents (`DESIGN-*.md`) discovered on disk each carry `Parent: ./DESIGN.md` (`Sub-DESIGNs` header enumeration is retired; untouched legacy docs carrying that field remain tolerated) and are linked from the main document body outside `References` (zero orphan sub-DESIGNs)
    - Zero absolute paths (`/Users/...`, `/Volumes/...`, `file:///...`)
    - Relative Markdown links and header `./` or `../` backticked paths resolve to existing files
-   - `## Reference Documents` (when present) does not repeat header links and does not list this project's own `DESIGN*.md`/`PRD*.md`, `AGENTS.md`, or `proposals/`
+   - `## References` (when present) does not repeat header links and does not list this project's own `DESIGN*.md`/`PRD*.md`, `AGENTS.md`, or `proposals/`
    - Optional local `GLOSSARY.md` is registered in the owning main DESIGN or PRD's `Companion Documents` header and participates in shared structural checks; no glossary required when absent
    - Zero unreplaced template placeholders or empty table skeleton rows
    - Non-empty `##` sections and mandatory `## Business Rules and Failure Boundaries` on Project main and Active Module DESIGNs

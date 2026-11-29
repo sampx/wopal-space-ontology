@@ -39,16 +39,16 @@
 每份文档有两个职责不同的链接区：
 
 - **头部**（标题后的元数据块）：只放**必须遵循**的依赖文档——父文档或受约束的兄弟文档（例如 PRD 的 `Related DESIGN`、子 DESIGN 的 `Parent: ./DESIGN.md`、项目 DESIGN 的 `Parent Architecture` / `Parent Product`、产品 DESIGN 的 `Sibling DESIGNs`）。
-- **末尾**（`## Reference Documents`，**可选**）：只放**项目外的参考资料**（外部协议/规范、上游开源项目、或其他仓库的参考设计）；若没有外部资料，**直接省略整个章节**，不要为凑数而建空表。严禁在此处列举本项目自己的 `DESIGN*.md`、`PRD*.md`、`AGENTS.md`、`proposals/`、源码或测试文件——项目内关联在正文说到时顺手链接，已实施提案（`proposals/implemented/` 或封存 `proposals/archived/`）挂在所属 DESIGN（主文档或模块子文档）的 `## Key Decisions`。严禁在 DESIGN/PRD 任何位置链接 `proposals/proposed/` 或 `proposals/rejected/`。
+- **末尾**（`## References`，**可选**）：只放**项目外的参考资料**（外部协议/规范、上游开源项目、或其他仓库的参考设计）；若没有外部资料，**直接省略整个章节**，不要为凑数而建空表。严禁在此处列举本项目自己的 `DESIGN*.md`、`PRD*.md`、`AGENTS.md`、`proposals/`、源码或测试文件——项目内关联在正文说到时顺手链接，已实施提案（`proposals/implemented/` 或封存 `proposals/archived/`）挂在所属 DESIGN（主文档或模块子文档）的 `## Key Decisions`。严禁在 DESIGN/PRD 任何位置链接 `proposals/proposed/` 或 `proposals/rejected/`。
 
-一份文档非此即彼，绝不同时出现在头部与末尾 `## Reference Documents` 中，否则读者无法区分强制约束与背景阅读。
+一份文档非此即彼，绝不同时出现在头部与末尾 `## References` 中，否则读者无法区分强制约束与背景阅读。
 
 ### 义务测试
 
 当不确定外部资料该放哪里时，问“读者是否必须先理解并受限于该文档才能评估本设计”：
 
 - **必须遵循** → 放在头部（跨仓库或不同命名都不削弱依赖义务）。
-- **仅作背景参考的外部资料** → 放在末尾 `## Reference Documents`；若为本项目内文档，直接在正文相关处内联引用，不放末尾。
+- **仅作背景参考的外部资料** → 放在末尾 `## References`；若为本项目内文档，直接在正文相关处内联引用，不放末尾。
 
 ## 语言
 
@@ -70,7 +70,7 @@
 
 支持性文档按**内容职责**分类，而非按原文件名猜测：
 
-- **子 DESIGN**（`DESIGN-<module>.md` 或 `DESIGN-<topic>.md`）：分解主 DESIGN 中某独立模块或架构关注点的正式架构/契约文档。头部携带 `Parent: ./DESIGN.md`，由主文档正文模块地图或章节链接引用，不出现在末尾 `## Reference Documents` 中。
+- **子 DESIGN**（`DESIGN-<module>.md` 或 `DESIGN-<topic>.md`）：分解主 DESIGN 中某独立模块或架构关注点的正式架构/契约文档。头部携带 `Parent: ./DESIGN.md`，由主文档正文模块地图或章节链接引用，不出现在末尾 `## References` 中。
 - **伴随文档**（如 `BRANDING.md`、`API-CONTRACT.md`、`GLOSSARY.md`）：属于文档集、跨切面复用但并非主 DESIGN 某模块分解的单一真相源。保持原文件名，不强改 `DESIGN-*.md`，在主文档头部 `Companion Documents` 或文档关系表中声明。
 
 若一份原本使用临时名称（如 `AUTH-PROTOCOL.md`）的文件实际承担某个模块或架构子系统的完整契约，应分类并重命名为 `DESIGN-<module>.md`，加上 `Parent: ./DESIGN.md`，并纳入主文档地图。
@@ -116,10 +116,10 @@
 
 1. **语义审查（必查）**：依据 `references/design-project-guide.md` 完成文字质量与防漂移审查；**五项必填覆盖要素**用于实际存在的行为契约，不要求术语定义描述行为流程；术语表按 `references/glossary.md` 核查（其中语言自然清晰、单归属与 **Slop Checklist** 适用于全部文档；**“必须已交付并经代码/运行实测核实”仅约束项目与模块现状 DESIGN**，产品 PRD 与产品 DESIGN 含产品子 DESIGN 允许并应该先于项目实施规划目标架构与未来演进）。
 2. **机械门禁（必过）**：运行 `python3 scripts/verify-docset.py <docs-dir> --main DESIGN.md`（代码与文档联动交付时加 `--check-sync [--base <git-ref>]`；PRD 使用 `--main PRD.md`），验证：
-   - 扫描磁盘发现 `DESIGN-*.md` 子文档并确认每个子文档头部带有 `Parent: ./DESIGN.md` 指回（**全面取消所有主文档的 `Sub-DESIGNs` 头部枚举检查**；存量历史文档保留该字段亦不报未知字段错），且均在主文档正文除 `Reference Documents` 外被链接（零孤立子文档）
+   - 扫描磁盘发现 `DESIGN-*.md` 子文档并确认每个子文档头部带有 `Parent: ./DESIGN.md` 指回（**全面取消所有主文档的 `Sub-DESIGNs` 头部枚举检查**；存量历史文档保留该字段亦不报未知字段错），且均在主文档正文除 `References` 外被链接（零孤立子文档）
    - 零绝对路径（`/Users/...`、`/Volumes/...`、`file:///...`）
    - 相对 Markdown 链接与头部 `./`、`../` 反引号路径均能解析到存在的文件
-   - 末尾 `## Reference Documents`（存在时）不重复头部链接，也不列出本项目自己的 `DESIGN*.md`/`PRD*.md`、`AGENTS.md` 或 `proposals/`
+   - 末尾 `## References`（存在时）不重复头部链接，也不列出本项目自己的 `DESIGN*.md`/`PRD*.md`、`AGENTS.md` 或 `proposals/`
    - 按需存在的本地 `GLOSSARY.md` 在所属主 DESIGN 或 PRD 的 `Companion Documents` 头部登记，并参与通用结构检查；不存在时不强制创建
    - 零未替换模板占位符与空表格骨架行
    - 所有 `##` 章节非空，且项目主/生效模块子文档必备 `## Business Rules and Failure Boundaries`

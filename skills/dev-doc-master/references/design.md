@@ -50,14 +50,14 @@ Header links carry binding dependencies only:
 A product DESIGN coordinates core subsystems whose internals live in their respective project DESIGNs:
 
 - The product DESIGN's `Core Projects` section assigns each subsystem's role, boundary, and cross-project interaction contract, linking to each project DESIGN.
-- List those constraining project DESIGNs in the product DESIGN header's `Sibling DESIGNs`, even across repositories — binding contracts belong in the header, not `Reference Documents`.
+- List those constraining project DESIGNs in the product DESIGN header's `Sibling DESIGNs`, even across repositories — binding contracts belong in the header, not `References`.
 
-## Sibling DESIGNs vs Reference Documents
+## Sibling DESIGNs vs References
 
 Obligation and scope determine placement, not path proximity:
 
 - **Sibling DESIGNs** (header): upstream/downstream systems whose contracts bind this design.
-- **Reference Documents** (optional end section): **external reference sources only** (external specs, upstream open-source projects, or cross-repository design docs) that inform without binding; omit the section when none apply, and never list this project's own `DESIGN*.md`, `AGENTS.md`, or `proposals/` here.
+- **References** (optional end section): **external reference sources only** (external specs, upstream open-source projects, or cross-repository design docs) that inform without binding; omit the section when none apply, and never list this project's own `DESIGN*.md`, `AGENTS.md`, or `proposals/` here.
 
 Never list the same document in both places.
 
@@ -86,14 +86,14 @@ Truth sources like `BRANDING.md` or `API-CONTRACT.md` that serve cross-cutting c
 - [ ] Correct template chosen (`design-product.md`, `design-project.md`, or `design-sub.md`)
 - [ ] English unnumbered headings and English header field names; body prose and field explanations match user language preference
 - [ ] Current `Updated` date; accurate `Status` (`Active` for live present-state DESIGNs)
-- [ ] Header = mandatory links only; optional `Reference Documents` = external reference sources only; zero overlap; all links relative and valid
+- [ ] Header = mandatory links only; optional `References` = external reference sources only; zero overlap; all links relative and valid
 - [ ] Zero process-state terms (`deprecated`, `legacy`, `moved from`, `已废弃`, `历史机制`, etc.)
 - [ ] Product DESIGN (when applicable): grounded in PRD; `Capability Roadmap` stays directional rather than dated schedules; core subsystems listed in `Sibling DESIGNs`
 
 ### Project & Module Present-State DESIGN Checks (full rubric in `design-project-guide.md`)
 
 - [ ] **Present-state truth & fact-checking**: All claims match shipped code; no unbuilt plans presented as live; commands, defaults, and limits verified against code/execution, with untested items explicitly marked
-- [ ] **Anti-conflict & universal structure**: Main `DESIGN.md` stays a thin map with inter-module collaboration flows, `Source Carrier` path prefixes, and no `Sub-DESIGNs` header enumeration; multi-module details sit in `DESIGN-<module>.md` using fixed entry/boundary anchors + flexible `1..N` domain-concept `##` sections + optional `## Key Decisions` / external `## Reference Documents` (`Parent: ./DESIGN.md`, zero orphan sub-DESIGNs); zero hand-copied source trees, full CLI option tables, or full API field inventories
+- [ ] **Anti-conflict & universal structure**: Main `DESIGN.md` stays a thin map with inter-module collaboration flows, `Source Carrier` path prefixes, and no `Sub-DESIGNs` header enumeration; multi-module details sit in `DESIGN-<module>.md` using fixed entry/boundary anchors + flexible `1..N` domain-concept `##` sections + optional `## Key Decisions` / external `## References` (`Parent: ./DESIGN.md`, zero orphan sub-DESIGNs); zero hand-copied source trees, full CLI option tables, or full API field inventories
 - [ ] **User-first & 5-Point Required Coverage**: Understandable without reading code; critical flows cover actor/trigger, component sequence, permissions `must`/`may`/`must not`, side effects/state ownership, and complete failure outcomes & recovery; `## Business Rules and Failure Boundaries` present; `Key Decisions` lives on main `DESIGN.md` (project-wide/cross-module) or the owning `DESIGN-<module>.md` (module-scoped) with shipped conclusions + Proposal links only
 - [ ] **Slop Checklist passes**: Zero CoT/session leakage, implementation status labels, rule bloat, bold abuse, or cross-level duplication
 
@@ -101,10 +101,10 @@ Truth sources like `BRANDING.md` or `API-CONTRACT.md` that serve cross-cutting c
 
 Complete the semantic checklist above, then run `python3 scripts/verify-docset.py <docs-dir> --main DESIGN.md` (add `--check-sync [--base <git-ref>]` during code+doc delivery; must exit 0 before reporting done). The script verifies on disk:
 
-1. Every `DESIGN-*.md` sub-document discovered on disk carries a `Parent: ./DESIGN.md` link (`Sub-DESIGNs` header enumeration is retired) and is linked from the main document body outside `Reference Documents` (zero orphan sub-DESIGNs)
+1. Every `DESIGN-*.md` sub-document discovered on disk carries a `Parent: ./DESIGN.md` link (`Sub-DESIGNs` header enumeration is retired) and is linked from the main document body outside `References` (zero orphan sub-DESIGNs)
 2. Zero absolute paths (`file:///`, `/Users/...`, `/Volumes/...`)
 3. All relative links resolve to existing files
-4. `Reference Documents` (when present) repeats no header links and lists no same-project `DESIGN*.md`/`PRD*.md`, `AGENTS.md`, or `proposals/`
+4. `References` (when present) repeats no header links and lists no same-project `DESIGN*.md`/`PRD*.md`, `AGENTS.md`, or `proposals/`
 5. Zero unreplaced template placeholders or empty table skeleton rows
 6. Non-empty `##` sections and mandatory `## Business Rules and Failure Boundaries` on Project main and Active Module DESIGNs
 7. Zero process-state forbidden terms, valid `Updated` date, allowed English header field names, and valid `Status`

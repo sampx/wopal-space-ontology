@@ -8,12 +8,12 @@ Checks:
   1. Discover sub-documents (DESIGN-*.md / PRD-*.md) on disk and verify every sub-document header carries a parent link to the main document (main header Sub-DESIGNs enumeration is retired and unchecked).
   2. No absolute paths (file:/// or /Users/... or /Volumes/...) in any .md.
   3. Relative links resolve to existing files.
-  4. End section (Reference Documents, optional) contains no header duplicates and no same-project DESIGN/PRD, proposals, or AGENTS.md files.
+  4. End section (References, optional; legacy Reference Documents also recognized) contains no header duplicates and no same-project DESIGN/PRD, proposals, or AGENTS.md files.
   5. No process-state vocabulary (已废弃/已放弃/不再执行/历史机制/deprecated/legacy/moved from).
   6. Every document has an Updated date.
   7. Header field names come from the fixed English vocabulary.
   8. Every document's Status is Draft / Proposed / Active.
-  9. Every discovered sub-document is linked from the main document body outside Reference Documents (no orphan sub-DESIGNs).
+  9. Every discovered sub-document is linked from the main document body outside References (no orphan sub-DESIGNs).
  10. No unreplaced template placeholders or completely empty table skeleton rows.
  11. Non-empty ## sections (unless immediately followed by a ### subsection with content) and required boundaries on Project/Active Module DESIGNs.
  12. No links or file references to transient proposals (`proposals/proposed/.../*.md` or `proposals/rejected/.../*.md`); only `proposals/implemented/` and `proposals/archived/` may be linked from design-set documents.
@@ -119,7 +119,7 @@ def _iter_lines_with_fence_state(text):
 
 
 def _split_non_ref_text(text, *, skip_header=False):
-    """Return text before ## Reference Documents / ## 参考文档 (ignoring fenced blocks).
+    """Return text before ## References (or legacy ## Reference Documents / ## 参考文档, ignoring fenced blocks).
 
     `skip_header=True` drops everything before the first level-2 heading. Header
     fields bind documents through lineage (`Parent`, `Parent Architecture`) and
@@ -134,7 +134,7 @@ def _split_non_ref_text(text, *, skip_header=False):
             seen_h2 = True
         if skip_header and not (seen_h2 or in_fence):
             continue
-        if not in_fence and line.strip() in ("## Reference Documents", "## 参考文档"):
+        if not in_fence and line.strip() in ("## References", "## Reference Documents", "## 参考文档"):
             break
         kept.append(line)
     return "\n".join(kept)
@@ -279,7 +279,7 @@ def check_transient_proposal_links(doc_dir, report):
 
     Proposals under `proposals/proposed/` or `proposals/rejected/` change path or
     disappear over their lifecycle, and the `proposals/proposed/` directory itself
-    is the index. Linking them from DESIGN/PRD prose or `## Reference Documents`
+    is the index. Linking them from DESIGN/PRD prose or `## References`
     creates contention hotspots and broken links. Only `proposals/implemented/`
     and `proposals/archived/` records may be linked from DESIGN documents.
 
@@ -320,7 +320,7 @@ _LINK_RE = re.compile(r"`([^`\s]+\.md)`|(?<![`\w/.-])((?:\.{1,2}/|[\w.-]+/)*[\w.
 
 
 def _split_end_section(text):
-    """Return the Reference Documents section body, or None when absent."""
+    """Return the References (or legacy Reference Documents) section body, or None when absent."""
     in_ref = False
     lines = []
     for _, line, in_fence in _iter_lines_with_fence_state(text):
@@ -330,7 +330,7 @@ def _split_end_section(text):
                 heading = h2.group(1).strip()
                 if in_ref:
                     break
-                if heading in ("Reference Documents", "参考文档"):
+                if heading in ("References", "Reference Documents", "参考文档"):
                     in_ref = True
                 continue
         if in_ref:
@@ -384,7 +384,7 @@ _AGENTS_NAME_RE = re.compile(r"^AGENTS(?:\.[^/]+)?\.md$")
 
 
 def check_end_section(doc_dir, main_name, sub_files, report):
-    """Enforce that optional Reference Documents holds external references only.
+    """Enforce that optional References holds external references only.
 
     Rules enforced across every document in the set when the section is present:
 
@@ -427,7 +427,7 @@ def check_end_section(doc_dir, main_name, sub_files, report):
             if resolved.parent == doc_dir_resolved and _LOCAL_DESIGN_NAME_RE.match(resolved.name):
                 fail(
                     report,
-                    f"{p.name}: same-docset document '{target}' must not appear in Reference Documents "
+                    f"{p.name}: same-docset document '{target}' must not appear in References "
                     "(link inline in prose instead)",
                 )
                 continue
@@ -435,7 +435,7 @@ def check_end_section(doc_dir, main_name, sub_files, report):
             if _is_within(resolved, proposals_root):
                 fail(
                     report,
-                    f"{p.name}: project proposal '{target}' must not appear in Reference Documents "
+                    f"{p.name}: project proposal '{target}' must not appear in References "
                     "(link implemented proposals in ## Key Decisions)",
                 )
                 continue
@@ -443,7 +443,7 @@ def check_end_section(doc_dir, main_name, sub_files, report):
             if _AGENTS_NAME_RE.match(resolved.name) and _is_within(resolved, project_root):
                 fail(
                     report,
-                    f"{p.name}: project rules file '{target}' must not appear in Reference Documents "
+                    f"{p.name}: project rules file '{target}' must not appear in References "
                     "(link inline in prose instead)",
                 )
 
