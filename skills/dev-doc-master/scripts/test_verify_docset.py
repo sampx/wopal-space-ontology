@@ -107,5 +107,148 @@ class GlossaryGateTests(unittest.TestCase):
         self.assert_gate(1, "unreplaced template placeholder")
 
 
+class KeyDecisionsAndReferenceDocumentsTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.project = self.root / "project-a"
+        self.docs = self.project / "docs"
+        self.docs.mkdir(parents=True)
+        (self.project / "AGENTS.md").write_text("# Rules\n", encoding="utf-8")
+        (self.project / "packages/app").mkdir(parents=True)
+        (self.project / "packages/app/AGENTS.md").write_text("# App Rules\n", encoding="utf-8")
+
+        self.other = self.root / "project-b" / "docs"
+        self.other.mkdir(parents=True)
+        (self.other / "DESIGN.md").write_text("# Other\n", encoding="utf-8")
+
+        self.proposal = self.docs / "proposals/implemented/testing/2026-11-26-sample.md"
+        self.proposal.parent.mkdir(parents=True)
+        self.proposal.write_text("# Sample\n\nStatus: implemented\n", encoding="utf-8")
+
+        self.main = self.docs / "DESIGN.md"
+        self.main.write_text(
+            "# Project A\n\n"
+            "> **Status**: Active\n"
+            "> **Updated**: 2026-11-29\n"
+            "> **Parent Architecture**: `N/A`\n"
+            "> **Parent Product**: `N/A`\n\n"
+            "## Module Architecture\n\n"
+            "| Module | Responsibility | Source Carrier | Sub-DESIGN |\n"
+            "|---|---|---|---|\n"
+            "| Gates | Quality gates | `src/gates/` | [DESIGN-gates.md](./DESIGN-gates.md) |\n"
+            "| Core | Core runtime | `src/core/` | [DESIGN-core.md](./DESIGN-core.md) |\n\n"
+            "## Business Rules and Failure Boundaries\n\n"
+            "All modules stay within project scope.\n",
+            encoding="utf-8",
+        )
+        self.core = self.docs / "DESIGN-core.md"
+        self.core.write_text(
+            "# DESIGN — Core\n\n"
+            "> **Status**: Active\n"
+            "> **Updated**: 2026-11-29\n"
+            "> **Parent**: `./DESIGN.md`\n"
+            "> **Parent Architecture**: `N/A`\n"
+            "> **Parent Product**: `N/A`\n\n"
+            "## Overview and Scope\n\n"
+            "Core runtime.\n\n"
+            "## Business Rules and Failure Boundaries\n\n"
+            "Fails closed on invalid config.\n",
+            encoding="utf-8",
+        )
+        self.gates = self.docs / "DESIGN-gates.md"
+        self.gates_base = (
+            "# DESIGN — Gates\n\n"
+            "> **Status**: Active\n"
+            "> **Updated**: 2026-11-29\n"
+            "> **Parent**: `./DESIGN.md`\n"
+            "> **Parent Architecture**: `N/A`\n"
+            "> **Parent Product**: `N/A`\n\n"
+            "## Overview and Scope\n\n"
+            "Quality gates for this repo.\n\n"
+            "## Business Rules and Failure Boundaries\n\n"
+            "Gates exit 1 on violation.\n\n"
+            "## Key Decisions\n\n"
+            "| Decision | Summary & Rationale | Proposal |\n"
+            "|---|---|---|\n"
+            "| Sample gate | Enforces baseline shrinking | [2026-11-26-sample](./proposals/implemented/testing/2026-11-26-sample.md) |\n"
+        )
+        self.gates.write_text(self.gates_base, encoding="utf-8")
+
+    def run_gate(self):
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), str(self.docs), "--main", "DESIGN.md"],
+            capture_output=True, text=True, check=False,
+        )
+
+    def assert_gate(self, expected, message=None):
+        result = self.run_gate()
+        self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+        if message:
+            self.assertIn(message, result.stdout)
+
+    def test_subdesign_key_decisions_and_omitted_reference_documents_pass(self):
+        self.assert_gate(0)
+
+    def test_external_url_and_cross_repo_reference_documents_pass(self):
+        self.gates.write_text(
+            self.gates_base
+            + "\n## Reference Documents\n\n"
+            + "| Document | Purpose |\n"
+            + "|---|---|\n"
+            + "| [External Spec](https://example.com/spec) | Upstream standard |\n"
+            + "| [Project B](../../project-b/docs/DESIGN.md) | Cross-repo consumer |\n",
+            encoding="utf-8",
+        )
+        self.assert_gate(0)
+
+    def test_same_docset_sibling_in_reference_documents_fails(self):
+        self.gates.write_text(
+            self.gates_base
+            + "\n## Reference Documents\n\n"
+            + "| Document | Purpose |\n"
+            + "|---|---|\n"
+            + "| [Core](./DESIGN-core.md) | Sibling module |\n",
+            encoding="utf-8",
+        )
+        self.assert_gate(1, "same-docset document './DESIGN-core.md' must not appear in Reference Documents")
+
+    def test_same_project_proposal_in_reference_documents_fails(self):
+        self.gates.write_text(
+            self.gates_base
+            + "\n## Reference Documents\n\n"
+            + "| Document | Purpose |\n"
+            + "|---|---|\n"
+            + "| [Sample](./proposals/implemented/testing/2026-11-26-sample.md) | Settled decision |\n",
+            encoding="utf-8",
+        )
+        self.assert_gate(1, "project proposal './proposals/implemented/testing/2026-11-26-sample.md' must not appear in Reference Documents")
+
+    def test_same_project_agents_in_reference_documents_fails(self):
+        self.gates.write_text(
+            self.gates_base
+            + "\n## Reference Documents\n\n"
+            + "| Document | Purpose |\n"
+            + "|---|---|\n"
+            + "| [AGENTS](../AGENTS.md) | Repo rules |\n"
+            + "| `packages/app/AGENTS.md` | Package rules |\n",
+            encoding="utf-8",
+        )
+        result = self.run_gate()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("project rules file '../AGENTS.md'", result.stdout)
+        self.assertIn("project rules file 'packages/app/AGENTS.md'", result.stdout)
+
+    def test_header_duplicate_markdown_link_in_reference_documents_fails(self):
+        self.gates.write_text(
+            self.gates_base
+            + "\n## Reference Documents\n\n"
+            + "- [Main](./DESIGN.md)\n",
+            encoding="utf-8",
+        )
+        self.assert_gate(1, "listed in both header and end section")
+
+
 if __name__ == "__main__":
     unittest.main()

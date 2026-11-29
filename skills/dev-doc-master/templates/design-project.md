@@ -25,7 +25,7 @@ Delivered, verifiable capabilities actually running in code today, written first
 
 ## Key Decisions
 
-Settled architecture decisions currently in effect — concise conclusion, rationale, and a relative Markdown link to the originating implemented/archived Proposal (`N/A` if predating proposals; do not copy full proposal deliberations here).
+Project-wide and cross-module settled architecture decisions currently in effect — concise conclusion, rationale, and a relative Markdown link to the originating implemented/archived Proposal (`N/A` if predating proposals; do not copy full proposal deliberations here). Single-module decisions belong in the owning `DESIGN-<module>.md`'s `## Key Decisions`.
 
 | Decision | Summary & Rationale | Proposal |
 |---|---|---|
@@ -82,4 +82,4 @@ Mandatory boundary and limitations anchor: active project-wide business rules, i
 
 ## Reference Documents
 
-Reference-only background material: research notes, external specifications, or read-only historical references. Never repeat the header's `Parent Architecture` or `Parent Product`, and never list local `DESIGN-*.md` sub-documents here.
+Optional — omit the entire section when no external reference sources apply. Record only external sources outside this project (external specifications, upstream open-source references, or cross-repository design docs). Never repeat header links and never list this project's own `DESIGN*.md`, `AGENTS.md`, `proposals/`, or source/test files here.

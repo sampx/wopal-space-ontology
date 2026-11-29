@@ -67,4 +67,4 @@ Phases are cut from this map. Each phase entry keeps only the title, Goal, and p
 
 ## Reference Documents
 
-Reference-only documents: research, external specifications, auxiliary material that informs without binding. Do not repeat the PRD or the sibling DESIGNs listed in the header, and never list local `DESIGN-*.md` sub-documents here — a document whose contract this design follows belongs in the header, not here.
+Optional — omit the entire section when no external reference sources apply. Record only external reference sources outside this document set (external specifications, upstream projects, or cross-repository reference material). Never repeat the PRD or `Sibling DESIGNs` listed in the header, and never list local `DESIGN-*.md`, `PRD*.md`, `AGENTS.md`, or `proposals/` here.

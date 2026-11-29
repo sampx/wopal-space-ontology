@@ -34,21 +34,21 @@
 
 所有文档链接必须相对于仓库根目录或当前文档所在目录（如 `./DESIGN-auth.md`、`../proposals/implemented/architecture/2026-11-20-oauth.md`）。绝对路径（`/Users/...`、`/Volumes/...`、`file:///...`）一律禁止，确保文档提交进 git 后跨环境依然有效。
 
-## 头部 = 必须，末尾 = 参考
+## 头部 = 必须，末尾 = 外部参考（可选）
 
 每份文档有两个职责不同的链接区：
 
 - **头部**（标题后的元数据块）：只放**必须遵循**的依赖文档——父文档或受约束的兄弟文档（例如 PRD 的 `Related DESIGN`、子 DESIGN 的 `Parent: ./DESIGN.md`、项目 DESIGN 的 `Parent Architecture` / `Parent Product`、产品 DESIGN 的 `Sibling DESIGNs`）。
-- **末尾**（`## Reference Documents`）：放**仅参考**材料——提供背景或历史对照但不构成契约约束的资料。严禁在此处（或正文任意位置）链接未落地的 `proposals/proposed/` 或已否决的 `proposals/rejected/` 提案；DESIGN 文档只允许链接已实施的 `proposals/implemented/` 或封存历史的 `proposals/archived/`。
+- **末尾**（`## Reference Documents`，**可选**）：只放**项目外的参考资料**（外部协议/规范、上游开源项目、或其他仓库的参考设计）；若没有外部资料，**直接省略整个章节**，不要为凑数而建空表。严禁在此处列举本项目自己的 `DESIGN*.md`、`PRD*.md`、`AGENTS.md`、`proposals/`、源码或测试文件——项目内关联在正文说到时顺手链接，已实施提案（`proposals/implemented/` 或封存 `proposals/archived/`）挂在所属 DESIGN（主文档或模块子文档）的 `## Key Decisions`。严禁在 DESIGN/PRD 任何位置链接 `proposals/proposed/` 或 `proposals/rejected/`。
 
 一份文档非此即彼，绝不同时出现在头部与末尾 `## Reference Documents` 中，否则读者无法区分强制约束与背景阅读。
 
 ### 义务测试
 
-当文档归区不确定时，问“读者是否必须先理解并受限于该文档才能评估本设计”：
+当不确定外部资料该放哪里时，问“读者是否必须先理解并受限于该文档才能评估本设计”：
 
 - **必须遵循** → 放在头部（跨仓库或不同命名都不削弱依赖义务）。
-- **仅作参考** → 放在末尾 `## Reference Documents`。
+- **仅作背景参考的外部资料** → 放在末尾 `## Reference Documents`；若为本项目内文档，直接在正文相关处内联引用，不放末尾。
 
 ## 语言
 
@@ -119,7 +119,7 @@
    - 扫描磁盘发现 `DESIGN-*.md` 子文档并确认每个子文档头部带有 `Parent: ./DESIGN.md` 指回（**全面取消所有主文档的 `Sub-DESIGNs` 头部枚举检查**；存量历史文档保留该字段亦不报未知字段错），且均在主文档正文除 `Reference Documents` 外被链接（零孤立子文档）
    - 零绝对路径（`/Users/...`、`/Volumes/...`、`file:///...`）
    - 相对 Markdown 链接与头部 `./`、`../` 反引号路径均能解析到存在的文件
-   - 末尾 `## Reference Documents` 不重复列出头部链接或本地子 DESIGN
+   - 末尾 `## Reference Documents`（存在时）不重复头部链接，也不列出本项目自己的 `DESIGN*.md`/`PRD*.md`、`AGENTS.md` 或 `proposals/`
    - 按需存在的本地 `GLOSSARY.md` 在所属主 DESIGN 或 PRD 的 `Companion Documents` 头部登记，并参与通用结构检查；不存在时不强制创建
    - 零未替换模板占位符与空表格骨架行
    - 所有 `##` 章节非空，且项目主/生效模块子文档必备 `## Business Rules and Failure Boundaries`

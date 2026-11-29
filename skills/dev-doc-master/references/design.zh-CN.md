@@ -54,10 +54,10 @@
 
 ## Sibling DESIGNs vs Reference Documents
 
-区别在于义务而非文件路径远近：
+区别在于义务与范围，而非文件路径远近：
 
 - **Sibling DESIGNs**（头部）：本文档必须遵循其契约的上下游系统 DESIGN。
-- **Reference Documents**（末尾章节）：仅作背景参考的材料（外部规范、调研笔记、历史快照或辅助文档）。
+- **Reference Documents**（末尾可选章节）：仅放**项目外的背景参考资料**（外部规范、上游开源项目或其他仓库的参考设计）；无外部资料时整节省略，不放本项目内的 `DESIGN*.md`、`AGENTS.md` 或 `proposals/`。
 
 一份文档不能同时出现在头部和末尾 `Reference Documents` 中。
 
@@ -86,15 +86,15 @@
 - [ ] 选择正确模板（`design-product.md` / `design-project.md` / `design-sub.md`）
 - [ ] 英文标题（无数字编号）、英文头部字段名；正文及字段解释符合用户偏好语言
 - [ ] `Updated` 为最新日期，`Status` 准确反映当前态（现状文档生效为 `Active`）
-- [ ] 头部 = 强制依赖链接；末尾 `Reference Documents` = 仅参考；二者无重复；所有链接为相对路径且真实存在
+- [ ] 头部 = 强制依赖链接；末尾 `Reference Documents`（可选）= 仅项目外参考资料；二者无重复；所有链接为相对路径且真实存在
 - [ ] 无过程态迁移碎语（`deprecated`、`legacy`、`moved from`、`已废弃`、`历史机制` 等）
 - [ ] 产品 DESIGN（如适用）：紧扣 PRD；`Capability Roadmap` 描述能力方向而非排期；核心子系统列于 `Sibling DESIGNs`
 
 ### 项目与子模块现状 DESIGN 必查项（完整清单与四道把控闭环见 `design-project-guide.md`）
 
 - [ ] **现状真实与实测证据**：全部内容为已落地系统事实，无未来计划冒充现状；命令/配置/默认值/限制经代码或运行结果核实，无法实测项显式标注未实测
-- [ ] **并行防冲突与通用骨架**：主 `DESIGN.md` 保持薄地图（含跨模块协作主流程、`Source Carrier` 路径前缀、头部无 `Sub-DESIGNs` 强枚举）；多模块细节按“固定首尾锚点 + 1..N 个领域自由分节”写入 `DESIGN-<module>.md`（带 `Parent: ./DESIGN.md`，零孤立子文档）；未手抄源码文件树、完整 CLI 参数表或全量 API 字段表
-- [ ] **用户优先与五项必填覆盖**：不读代码也能看懂核心能力与限制；关键流程覆全行为主体/触发、组件时序、许可与禁令、副作用/状态所有权及完整失败后果与恢复；含 `## Business Rules and Failure Boundaries`；`Key Decisions` 仅留落地结论与对应 Proposal 链接
+- [ ] **并行防冲突与通用骨架**：主 `DESIGN.md` 保持薄地图（含跨模块协作主流程、`Source Carrier` 路径前缀、头部无 `Sub-DESIGNs` 强枚举）；多模块细节按“固定入口/边界锚点 + 1..N 个领域自由分节 + 可选 `Key Decisions` / 外部 `Reference Documents`”写入 `DESIGN-<module>.md`（带 `Parent: ./DESIGN.md`，零孤立子文档）；未手抄源码文件树、完整 CLI 参数表或全量 API 字段表
+- [ ] **用户优先与五项必填覆盖**：不读代码也能看懂核心能力与限制；关键流程覆全行为主体/触发、组件时序、许可与禁令、副作用/状态所有权及完整失败后果与恢复；含 `## Business Rules and Failure Boundaries`；`Key Decisions` 按归属挂在主 `DESIGN.md`（项目级/跨模块）或所属 `DESIGN-<module>.md`（单模块），仅留落地结论与对应 Proposal 链接
 - [ ] **Slop Checklist 通过**：无思考过程泄露、无实现状态标签、无规则堆砌、无滥用加粗、无跨级逐字重复
 
 ## 强制质量门（报告完成前）
@@ -104,7 +104,7 @@
 1. 扫描磁盘 `DESIGN-*.md` 子文档确认均带有 `Parent: ./DESIGN.md` 指回（全面取消头部 `Sub-DESIGNs` 枚举），且均在主文档正文除 `Reference Documents` 外被链接（零孤立子文档）
 2. 零绝对路径（`file:///`、`/Users/...`、`/Volumes/...`）
 3. 所有相对路径与 Markdown 链接真实存在
-4. 末尾 `Reference Documents` 不重复头部链接或本地子 DESIGN
+4. 末尾 `Reference Documents`（存在时）不重复头部链接，也不列出本项目自己的 `DESIGN*.md`/`PRD*.md`、`AGENTS.md` 或 `proposals/`
 5. 零未替换模板占位符与空表格骨架行
 6. 所有 `##` 章节非空，且项目主/生效模块子文档必备 `## Business Rules and Failure Boundaries`
 7. 无过程态禁语，具备 `Updated` 日期、合法英文头部字段与有效 `Status`

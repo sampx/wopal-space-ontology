@@ -8,7 +8,7 @@ Checks:
   1. Discover sub-documents (DESIGN-*.md / PRD-*.md) on disk and verify every sub-document header carries a parent link to the main document (main header Sub-DESIGNs enumeration is retired and unchecked).
   2. No absolute paths (file:/// or /Users/... or /Volumes/...) in any .md.
   3. Relative links resolve to existing files.
-  4. End section (Reference Documents) contains no sub-DESIGNs and no header docs.
+  4. End section (Reference Documents, optional) contains no header duplicates and no same-project DESIGN/PRD, proposals, or AGENTS.md files.
   5. No process-state vocabulary (已废弃/已放弃/不再执行/历史机制/deprecated/legacy/moved from).
   6. Every document has an Updated date.
   7. Header field names come from the fixed English vocabulary.
@@ -55,6 +55,8 @@ TEMPLATE_PLACEHOLDERS = (
     "<decision>",
     "<settled conclusion and concise rationale>",
     "<reference-only material; never repeat Parent, Parent Architecture, or Parent Product>",
+    "<external-source>",
+    "<what this external specification, upstream repo, or cross-repo doc contributes>",
     "<prd-path>",
     "<canonical term>",
     "<one or two sentences defining the concept and its relevant relationships>",
@@ -318,53 +320,132 @@ _LINK_RE = re.compile(r"`([^`\s]+\.md)`|(?<![`\w/.-])((?:\.{1,2}/|[\w.-]+/)*[\w.
 
 
 def _split_end_section(text):
-    """Return the end-section body, or None when the document has no end section."""
-    for marker in ("## 参考文档", "## Reference Documents"):
-        if marker in text:
-            return text.split(marker)[-1]
-    return None
+    """Return the Reference Documents section body, or None when absent."""
+    in_ref = False
+    lines = []
+    for _, line, in_fence in _iter_lines_with_fence_state(text):
+        if not in_fence:
+            h2 = _H2_RE.match(line)
+            if h2:
+                heading = h2.group(1).strip()
+                if in_ref:
+                    break
+                if heading in ("Reference Documents", "参考文档"):
+                    in_ref = True
+                continue
+        if in_ref:
+            lines.append((line, in_fence))
+    if not in_ref:
+        return None
+    return "\n".join(line for line, in_fence in lines if not in_fence)
+
+
+def _extract_md_targets(text):
+    """Extract Markdown link destinations and backticked/bare .md paths."""
+    seen = []
+    seen_set = set()
+    for target in _MD_TARGET_RE.findall(text):
+        cleaned = target.split("#")[0].strip()
+        if cleaned and cleaned not in seen_set:
+            seen_set.add(cleaned)
+            seen.append(cleaned)
+    prose = _MD_LINK_RE.sub("", text)
+    for m in _LINK_RE.finditer(prose):
+        target = (m.group(1) or m.group(2) or "").split("#")[0].strip()
+        if target and target not in seen_set:
+            seen_set.add(target)
+            seen.append(target)
+    return seen
+
+
+def _is_within(path, root):
+    try:
+        path.resolve().relative_to(root.resolve())
+        return True
+    except ValueError:
+        return False
+
+
+def _resolve_project_candidate(target, doc_path, project_root):
+    """Resolve a local link target against the doc directory or project root."""
+    if target.startswith(("./", "../")):
+        return (doc_path.parent / target).resolve()
+    from_doc = (doc_path.parent / target).resolve()
+    if from_doc.exists():
+        return from_doc
+    from_proj = (project_root / target).resolve()
+    if from_proj.exists():
+        return from_proj
+    return from_doc
+
+
+_LOCAL_DESIGN_NAME_RE = re.compile(r"^(?:DESIGN|PRD)(?:-.+)?\.md$")
+_AGENTS_NAME_RE = re.compile(r"^AGENTS(?:\.[^/]+)?\.md$")
 
 
 def check_end_section(doc_dir, main_name, sub_files, report):
-    """A document's end section carries reference-only material.
+    """Enforce that optional Reference Documents holds external references only.
 
-    Two rules are enforced across every document in the set:
+    Rules enforced across every document in the set when the section is present:
 
-    1. A sub-DESIGN declared in the main header must not reappear in the end
-       section — the header is the structure declaration, the end section is
-       reference material, and a file belongs to exactly one of them.
-    2. No document may list in its end section anything its own header already
-       names. A header link is an obligation; repeating it as reference makes
-       the obligation ambiguous to a reader.
-
-    The second rule is what keeps authors from using the end section as a
-    dumping ground: if a document matters enough to bind the reader, it belongs
-    in the header; if it does not, it does not need to be named twice.
+    1. No link may duplicate a document already listed in the header.
+    2. Same-docset DESIGN/PRD files (main or sibling sub-DESIGNs) must not be
+       listed here — link them inline in prose where relevant.
+    3. Same-project proposals must not be listed here — implemented/archived
+       proposals belong in `## Key Decisions`.
+    4. Same-project `AGENTS*.md` rulebooks must not be listed here — link them
+       inline in prose where operational handoff matters.
     """
+    doc_dir_resolved = Path(doc_dir).resolve()
+    project_root = doc_dir_resolved.parent
+    proposals_root = doc_dir_resolved / "proposals"
+
     for p in _doc_files(doc_dir):
         text = p.read_text(encoding="utf-8")
         end = _split_end_section(text)
         if end is None:
             continue
 
-        header = text.split("##")[0]
-        header_links = {m.group(1) for m in _LINK_RE.finditer(header)}
-        end_links = {m.group(1) for m in _LINK_RE.finditer(end)}
+        header = text.split("##", 1)[0]
+        header_targets = _extract_md_targets(header)
+        header_raw = set(header_targets)
+        header_resolved = {
+            _resolve_project_candidate(t, p, project_root)
+            for t in header_targets
+            if not t.startswith(("http://", "https://", "mailto:", "#"))
+        }
 
-        if p.name == main_name:
-            # Match the sub-design as a standalone link target, not as a
-            # substring of a longer path. `./DESIGN-foo.md` is the sub-design;
-            # `../other-repo/docs/DESIGN-foo.md` is a different document that
-            # happens to share a filename.
-            end_targets = {m.group(1) for m in _LINK_RE.finditer(end)}
-            end_targets |= {m.group(2) for m in _LINK_RE.finditer(end) if m.group(2)}
-            for name in sub_files:
-                local = {f"./{name}", name}
-                if end_targets & local:
-                    fail(report, f"{p.name}: sub-DESIGN {name} appears in the end section")
+        for target in _extract_md_targets(end):
+            if target.startswith(("http://", "https://", "mailto:", "#")):
+                continue
+            resolved = _resolve_project_candidate(target, p, project_root)
 
-        for link in sorted(header_links & end_links):
-            fail(report, f"{p.name}: '{link}' listed in both header and end section")
+            if target in header_raw or resolved in header_resolved:
+                fail(report, f"{p.name}: '{target}' listed in both header and end section")
+                continue
+
+            if resolved.parent == doc_dir_resolved and _LOCAL_DESIGN_NAME_RE.match(resolved.name):
+                fail(
+                    report,
+                    f"{p.name}: same-docset document '{target}' must not appear in Reference Documents "
+                    "(link inline in prose instead)",
+                )
+                continue
+
+            if _is_within(resolved, proposals_root):
+                fail(
+                    report,
+                    f"{p.name}: project proposal '{target}' must not appear in Reference Documents "
+                    "(link implemented proposals in ## Key Decisions)",
+                )
+                continue
+
+            if _AGENTS_NAME_RE.match(resolved.name) and _is_within(resolved, project_root):
+                fail(
+                    report,
+                    f"{p.name}: project rules file '{target}' must not appear in Reference Documents "
+                    "(link inline in prose instead)",
+                )
 
 
 def check_sub_body_reachability(doc_dir, main_name, sub_files, report):

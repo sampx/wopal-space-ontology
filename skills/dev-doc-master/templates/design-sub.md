@@ -49,8 +49,18 @@ Fixed state anchor: document durable/runtime state owned by this module (or expl
 
 Fixed boundary and limitations anchor (required on active Project Module Sub-DESIGNs): active business rules, quotas, invariants, feature flags/switches, error semantics, partial-failure residue vs rollback guarantees, recovery steps, and known limitations owned by this module (do not create a separate `BUSINESS_RULES.md`).
 
+## Key Decisions
+
+Optional — include this section when this module owns settled Proposal decisions; omit the entire section when none (never leave an empty table). Keep 1–3 concise sentences on what applies and why, with a relative Markdown link to the implemented/archived Proposal. Project-wide or cross-module decisions live in main `DESIGN.md`.
+
+| Decision | Summary & Rationale | Proposal |
+|---|---|---|
+| `<decision>` | `<settled conclusion and concise rationale>` | [<yyyy-mm-dd-slug>](./proposals/implemented/<class>/<yyyy-mm-dd-slug>.md) |
+
 ## Reference Documents
+
+Optional — omit the entire section when no external reference sources apply. Record only external sources outside this project (external standards/specifications, upstream open-source projects, or design/reference material in other repositories). Never list this project's own `DESIGN*.md`, `AGENTS.md`, `proposals/`, or source/test files here — link sibling docs inline in prose where relevant, and link implemented proposals in `## Key Decisions`.
 
 | Document | Purpose |
 |---|---|
-| `<path>` | `<reference-only material; never repeat Parent, Parent Architecture, or Parent Product>` |
+| `<external-source>` | `<what this external specification, upstream repo, or cross-repo doc contributes>` |

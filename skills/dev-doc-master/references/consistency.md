@@ -34,21 +34,21 @@ State what a component does, owns, and delivers before stating exceptions. Phras
 
 All links are relative to the repository root or the document directory (such as `./DESIGN-auth.md` or `../proposals/implemented/architecture/2026-11-20-oauth.md`). Absolute paths (`/Users/...`, `/Volumes/...`, `file:///...`) are forbidden so committed docs remain valid across machines.
 
-## Header = Mandatory, End = Reference
+## Header = Mandatory, End = External Reference (Optional)
 
 Every document separates two link zones with distinct obligations:
 
 - **Header** (metadata block below the title): carries only **mandatory** binding dependencies — parent or constraining sibling documents (such as PRD `Related DESIGN`, sub-DESIGN `Parent: ./DESIGN.md`, project DESIGN `Parent Architecture` / `Parent Product`, or product DESIGN `Sibling DESIGNs`).
-- **End** (`## Reference Documents`): carries **reference-only** material that informs without binding. Never link to `proposals/proposed/` or `proposals/rejected/` here (or anywhere in a DESIGN/PRD); only settled `proposals/implemented/` records (or sealed `proposals/archived/` snapshots) may be linked from DESIGN documents.
+- **End** (`## Reference Documents`, **optional**): carries **external reference sources only** (external specifications/standards, upstream open-source projects, or design/reference docs in other repositories outside this project). Omit the entire section when no external sources apply. Never list this project's own `DESIGN*.md`, `PRD*.md`, `AGENTS.md`, `proposals/`, or source/test files here — link project-internal docs inline where relevant, and link settled `proposals/implemented/` (or sealed `proposals/archived/`) records in the owning DESIGN's `## Key Decisions` (main `DESIGN.md` or `DESIGN-<module>.md`). Never link to `proposals/proposed/` or `proposals/rejected/` anywhere in a DESIGN/PRD.
 
 A document never appears in both the header and `## Reference Documents`.
 
 ### The Obligation Test
 
-When placement is unclear, ask whether a reader must follow that document to evaluate this one:
+When placement of an external source is unclear, ask whether a reader must follow that document to evaluate this one:
 
 - **Must follow it** → Header (cross-repo paths or different naming do not weaken binding obligation).
-- **Would benefit from background** → `## Reference Documents`.
+- **External background reference only** → `## Reference Documents`; if it lives inside the same project, link it inline in the relevant section instead of listing it at the end.
 
 ## Language
 
@@ -119,7 +119,7 @@ Complete both semantic review and deterministic checks before marking work done:
    - Sub-documents (`DESIGN-*.md`) discovered on disk each carry `Parent: ./DESIGN.md` (`Sub-DESIGNs` header enumeration is retired; untouched legacy docs carrying that field remain tolerated) and are linked from the main document body outside `Reference Documents` (zero orphan sub-DESIGNs)
    - Zero absolute paths (`/Users/...`, `/Volumes/...`, `file:///...`)
    - Relative Markdown links and header `./` or `../` backticked paths resolve to existing files
-   - `## Reference Documents` does not repeat header links or local sub-DESIGNs
+   - `## Reference Documents` (when present) does not repeat header links and does not list this project's own `DESIGN*.md`/`PRD*.md`, `AGENTS.md`, or `proposals/`
    - Optional local `GLOSSARY.md` is registered in the owning main DESIGN or PRD's `Companion Documents` header and participates in shared structural checks; no glossary required when absent
    - Zero unreplaced template placeholders or empty table skeleton rows
    - Non-empty `##` sections and mandatory `## Business Rules and Failure Boundaries` on Project main and Active Module DESIGNs
