@@ -52,6 +52,8 @@ keywords:
 - Unit/Contract tests should not secretly depend on a real network, wall clock, user HOME, current cwd, undeclared environment variables, fixed ports, shared temporary directories, random ordering, or machine-global caches.
 - Inject, freeze, fake, or isolate such dependencies. When real semantics are the subject under test, move the test to the layer that owns that resource.
 - Each test owns only the resources it creates and cleans them up on success, failure, cancellation, and exceptional paths. Never delete or reuse state owned by another test.
+- **Never touch live production or user environments**: automated tests must not read, write, restart, or mutate production data, user home/config/credential stores, or running user services; every integration or subprocess test must explicitly redirect home, config, and state paths into a test-owned temporary directory instead of relying on inherited defaults.
+- **Zero subprocess or daemon residue**: tests that spawn real subprocesses, background daemons, or containers must isolate them in dedicated process groups or managed lifecycle scopes, provide a test-owned fallback kill path independent of the shutdown command under test (never silently discarding cleanup errors), and verify at teardown that child processes have exited so leaks fail the test loudly rather than lingering on the host.
 - Any process-global/runtime-global mutation such as env, cwd, locale, global mocks, or singleton caches needs a clear owner and must restore the exact pre-test state.
 - Tests must not depend on data left by another test. Running alone, in a different order, or in a related combination should preserve semantics.
 - Concurrency is allowed only for genuinely independent tests. Shared process globals, ports, paths, database records, mock registries, or lifecycle resources are not independent by assumption.
@@ -102,7 +104,7 @@ Before delivering a test-related change, answer at least:
 3. Is this the lowest-cost layer that can prove the behavior?
 4. Does it depend on undeclared time, network, environment, paths, global state, or ordering?
 5. Does async synchronization use events/state rather than elapsed time?
-6. Does every resource and process-global mutation have an owner and exceptional-path cleanup?
+6. Does every resource, subprocess, and process-global mutation have an explicit owner, an independent fallback cleanup with zero-residue verification on exceptional paths, and strict isolation from live production and user environments?
 7. Is concurrency limited to genuinely independent state?
 8. Does a flaky fix have root-cause evidence rather than retry/timeout/weaker assertions/global serialization?
 9. Does verification widen from cheaper to more expensive scopes instead of jumping straight to the most expensive suite?
