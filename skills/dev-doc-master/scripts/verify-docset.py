@@ -72,6 +72,21 @@ _EMPTY_TABLE_ROW_RE = re.compile(r"^\|\s*(?:\|\s*)+$")
 _FENCE_RE = re.compile(r"^\s*(```|~~~)")
 _H2_RE = re.compile(r"^##\s+(.+?)\s*$")
 _H3_PLUS_RE = re.compile(r"^#{3,6}\s+(.+?)\s*$")
+
+# Project/module present-state DESIGNs carry exactly two mandatory anchors. Every
+# other section is conditional on what the module actually has: an interfaces
+# section only where callers exist, a state model only where durable state exists
+# (otherwise one "stateless" sentence), and references only for external sources.
+MANDATORY_MODULE_ANCHORS = (
+    "Overview and Scope",
+    "Business Rules and Failure Boundaries",
+)
+MANDATORY_MODULE_ANCHOR_ALIASES = {
+    "Business Rules and Failure Boundaries": (
+        "Business Rules and Failure Boundaries",
+        "Business Rules & Failure Boundaries",
+    ),
+}
 _TEST_PATH_RE = re.compile(
     r"(?:^|/)(?:test|tests|__tests__)/|\.(?:test|spec)\.[^/]+$|_test\.[^/]+$",
     re.IGNORECASE,
@@ -610,8 +625,10 @@ def check_required_sections(doc_dir, main_name, report):
                 fail(report, f"{p.name}: missing required '## Business Rules and Failure Boundaries' section")
         elif p.name != main_name and p.name.startswith("DESIGN-") and not main_is_product:
             if has_parent and has_parent_arch and status_val == "Active":
-                if not ({"Business Rules and Failure Boundaries", "Business Rules & Failure Boundaries"} & h2_names):
-                    fail(report, f"{p.name}: missing required '## Business Rules and Failure Boundaries' section")
+                for anchor in MANDATORY_MODULE_ANCHORS:
+                    accepted = MANDATORY_MODULE_ANCHOR_ALIASES.get(anchor, (anchor,))
+                    if not (set(accepted) & h2_names):
+                        fail(report, f"{p.name}: missing required '## {anchor}' section")
 
 
 def check_process_state(doc_dir, report):

@@ -199,6 +199,39 @@ class KeyDecisionsAndReferencesTests(unittest.TestCase):
     def test_subdesign_inline_decision_link_and_omitted_references_pass(self):
         self.assert_gate(0)
 
+    def test_module_subdesign_requires_overview_anchor(self):
+        self.core.write_text(
+            self.core.read_text(encoding="utf-8").replace("## Overview and Scope", "## Purpose"),
+            encoding="utf-8",
+        )
+        self.assert_gate(1, "DESIGN-core.md: missing required '## Overview and Scope' section")
+
+    def test_module_subdesign_requires_business_rules_anchor(self):
+        self.core.write_text(
+            self.core.read_text(encoding="utf-8").replace(
+                "## Business Rules and Failure Boundaries", "## Boundaries"
+            ),
+            encoding="utf-8",
+        )
+        self.assert_gate(1, "DESIGN-core.md: missing required '## Business Rules and Failure Boundaries' section")
+
+    def test_module_subdesign_accepts_ampersand_business_rules_heading(self):
+        self.core.write_text(
+            self.core.read_text(encoding="utf-8").replace(
+                "## Business Rules and Failure Boundaries", "## Business Rules & Failure Boundaries"
+            ),
+            encoding="utf-8",
+        )
+        self.assert_gate(0)
+
+    def test_module_subdesign_does_not_require_conditional_anchors(self):
+        """Interfaces, state model and references are conditional, not mandatory."""
+        text = self.core.read_text(encoding="utf-8")
+        for conditional in ("## Usage and Interface Contracts", "## Data and State Model", "## References"):
+            text = text.replace(conditional, "## Retired Section")
+        self.core.write_text(text, encoding="utf-8")
+        self.assert_gate(0)
+
     def test_inline_decision_link_to_proposal_is_allowed(self):
         self.assert_gate(0)
         self.assertIn("2026-11-26-sample", self.gates.read_text(encoding="utf-8"))

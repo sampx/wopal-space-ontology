@@ -19,7 +19,9 @@
 
 3. **完整行为契约与通用子模块骨架**：
    - 子 DESIGN（`templates/design-sub.md`）采用**“固定入口/边界锚点 + 1..N 个领域自由分节 + 可选收尾锚点”**的通用结构，既不把插件扩展点等特定架构绑死到普通项目上，又能托住复杂子系统深度：
-     - 固定入口锚点（`## Overview and Scope`、`## Usage and Interface Contracts`）+ 按模块真实领域概念命名 **1..N 个 `## <Domain Concept>` 章节** + 固定状态/边界锚点（`## Data and State Model`、`## Business Rules and Failure Boundaries`）+ 可选 `## References`（仅当存在项目外参考资料）。不设决策清单章节，决策理由在描述该行为的那句话处内联挂链接。
+     - **只有两个锚点强制存在**：`## Overview and Scope`（入口：这模块解决什么、谁在用、最重要的限制、哪些交给别人负责）与 `## Business Rules and Failure Boundaries`（配额、不变量、错误语义、部分失败残留、恢复路径）。这两条有机械门禁。`## Overview and Scope` 永远是正文第一节。
+     - **其余章节按模块实际情况取舍。** 有调用方、入口、配置键或 `must` / `may` / `must not` 义务时才写 `## Interfaces and Contracts`；拥有持久或运行时状态时才写 `## Data and State Model`，无状态模块用一句话说明即可，不留空表；只有存在项目外参考资料时才写 `## References`，否则整节省略。没有对应内容就不设该节——空标题是缺陷，缺章节不是。
+     - 按模块真实领域概念命名 **1..N 个 `## <Domain Concept>` 章节** 承载正文主体。不设决策清单章节，决策理由在描述该行为的那句话处内联挂链接。
    - 上述章节整体必须满足**五项必填覆盖要素核对单（5-Point Required Coverage Checklist）**：
      1. **行为主体与触发前提**（谁在什么前置状态下发起）
      2. **组件协作与核心时序**（关键执行步骤或 ASCII 流转/状态图）

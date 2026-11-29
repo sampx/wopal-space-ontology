@@ -25,7 +25,7 @@ Skip the ownership paragraph only when the parent `DESIGN.md` has no sibling mod
 
 Code locations belong in the main `DESIGN.md` `## Module Architecture` map; do not repeat that path list here.
 
-## Usage and Interface Contracts
+## Interfaces and Contracts
 
 How a caller, operator, or sibling module invokes this unit:
 
