@@ -168,11 +168,8 @@ class KeyDecisionsAndReferencesTests(unittest.TestCase):
             "## Overview and Scope\n\n"
             "Quality gates for this repo.\n\n"
             "## Business Rules and Failure Boundaries\n\n"
-            "Gates exit 1 on violation.\n\n"
-            "## Key Decisions\n\n"
-            "| Decision | Summary & Rationale | Proposal |\n"
-            "|---|---|---|\n"
-            "| Sample gate | Enforces baseline shrinking | [2026-11-26-sample](./proposals/implemented/testing/2026-11-26-sample.md) |\n"
+            "Gates exit 1 on violation; the baseline may only shrink "
+            "([decision](./proposals/implemented/testing/2026-11-26-sample.md)).\n"
         )
         self.gates.write_text(self.gates_base, encoding="utf-8")
 
@@ -188,8 +185,23 @@ class KeyDecisionsAndReferencesTests(unittest.TestCase):
         if message:
             self.assertIn(message, result.stdout)
 
-    def test_subdesign_key_decisions_and_omitted_reference_documents_pass(self):
+    def assert_warns(self, message):
+        """An advisory finding: the gate passes but reports the concern."""
+        result = self.run_gate()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        warn_lines = [line for line in result.stdout.splitlines() if "WARN:" in line]
+        self.assertTrue(warn_lines, result.stdout)
+        self.assertTrue(
+            any(message in line for line in warn_lines),
+            f"{message!r} not found in:\n" + "\n".join(warn_lines),
+        )
+
+    def test_subdesign_inline_decision_link_and_omitted_references_pass(self):
         self.assert_gate(0)
+
+    def test_inline_decision_link_to_proposal_is_allowed(self):
+        self.assert_gate(0)
+        self.assertIn("2026-11-26-sample", self.gates.read_text(encoding="utf-8"))
 
     def test_external_url_and_cross_repo_references_pass(self):
         self.gates.write_text(
@@ -203,7 +215,7 @@ class KeyDecisionsAndReferencesTests(unittest.TestCase):
         )
         self.assert_gate(0)
 
-    def test_same_docset_sibling_in_references_fails(self):
+    def test_same_docset_sibling_in_references_warns(self):
         self.gates.write_text(
             self.gates_base
             + "\n## References\n\n"
@@ -212,9 +224,9 @@ class KeyDecisionsAndReferencesTests(unittest.TestCase):
             + "| [Core](./DESIGN-core.md) | Sibling module |\n",
             encoding="utf-8",
         )
-        self.assert_gate(1, "same-docset document './DESIGN-core.md' must not appear in References")
+        self.assert_warns("same-docset document './DESIGN-core.md' must not appear in References")
 
-    def test_legacy_reference_documents_heading_still_enforces_rules(self):
+    def test_legacy_reference_documents_heading_still_enforced(self):
         self.gates.write_text(
             self.gates_base
             + "\n## Reference Documents\n\n"
@@ -223,9 +235,9 @@ class KeyDecisionsAndReferencesTests(unittest.TestCase):
             + "| [Core](./DESIGN-core.md) | Sibling module |\n",
             encoding="utf-8",
         )
-        self.assert_gate(1, "same-docset document './DESIGN-core.md' must not appear in References")
+        self.assert_warns("same-docset document './DESIGN-core.md' must not appear in References")
 
-    def test_same_project_proposal_in_references_fails(self):
+    def test_same_project_proposal_in_references_warns(self):
         self.gates.write_text(
             self.gates_base
             + "\n## References\n\n"
@@ -234,9 +246,9 @@ class KeyDecisionsAndReferencesTests(unittest.TestCase):
             + "| [Sample](./proposals/implemented/testing/2026-11-26-sample.md) | Settled decision |\n",
             encoding="utf-8",
         )
-        self.assert_gate(1, "project proposal './proposals/implemented/testing/2026-11-26-sample.md' must not appear in References")
+        self.assert_warns("project proposal './proposals/implemented/testing/2026-11-26-sample.md' must not appear in References")
 
-    def test_same_project_agents_in_references_fails(self):
+    def test_same_project_agents_in_references_warns(self):
         self.gates.write_text(
             self.gates_base
             + "\n## References\n\n"
@@ -247,9 +259,27 @@ class KeyDecisionsAndReferencesTests(unittest.TestCase):
             encoding="utf-8",
         )
         result = self.run_gate()
-        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("WARN", result.stdout)
         self.assertIn("project rules file '../AGENTS.md'", result.stdout)
         self.assertIn("project rules file 'packages/app/AGENTS.md'", result.stdout)
+
+    def test_long_document_and_legacy_key_decisions_warn_but_pass(self):
+        self.gates.write_text(
+            self.gates_base
+            + "\n## Key Decisions\n\n"
+            + "| Decision | Summary & Rationale | Proposal |\n"
+            + "|---|---|---|\n"
+            + "| Sample gate | Enforces baseline shrinking | N/A |\n"
+            + "\n".join(f"filler line {n}" for n in range(520))
+            + "\n",
+            encoding="utf-8",
+        )
+        result = self.run_gate()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("WARN", result.stdout)
+        self.assertIn("legacy '## Key Decisions' section", result.stdout)
+        self.assertIn("lines (target <= 300)", result.stdout)
 
     def test_header_duplicate_markdown_link_in_references_fails(self):
         self.gates.write_text(

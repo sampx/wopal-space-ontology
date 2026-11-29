@@ -93,8 +93,8 @@
 ### 项目与子模块现状 DESIGN 必查项（完整清单与四道把控闭环见 `design-project-guide.md`）
 
 - [ ] **现状真实与实测证据**：全部内容为已落地系统事实，无未来计划冒充现状；命令/配置/默认值/限制经代码或运行结果核实，无法实测项显式标注未实测
-- [ ] **并行防冲突与通用骨架**：主 `DESIGN.md` 保持薄地图（含跨模块协作主流程、`Source Carrier` 路径前缀、头部无 `Sub-DESIGNs` 强枚举）；多模块细节按“固定入口/边界锚点 + 1..N 个领域自由分节 + 可选 `Key Decisions` / 外部 `References`”写入 `DESIGN-<module>.md`（带 `Parent: ./DESIGN.md`，零孤立子文档）；未手抄源码文件树、完整 CLI 参数表或全量 API 字段表
-- [ ] **用户优先与五项必填覆盖**：不读代码也能看懂核心能力与限制；关键流程覆全行为主体/触发、组件时序、许可与禁令、副作用/状态所有权及完整失败后果与恢复；含 `## Business Rules and Failure Boundaries`；`Key Decisions` 按归属挂在主 `DESIGN.md`（项目级/跨模块）或所属 `DESIGN-<module>.md`（单模块），仅留落地结论与对应 Proposal 链接
+- [ ] **并行防冲突与通用骨架**：主 `DESIGN.md` 保持薄地图（含跨模块协作主流程、`Source Carrier` 路径前缀、头部无 `Sub-DESIGNs` 强枚举）；多模块细节按“固定入口/边界锚点 + 1..N 个领域自由分节 + 可选 `References`”写入 `DESIGN-<module>.md`（带 `Parent: ./DESIGN.md`，零孤立子文档）；未手抄源码文件树、完整 CLI 参数表或全量 API 字段表
+- [ ] **用户优先与五项必填覆盖**：不读代码也能看懂核心能力与限制；关键流程覆全行为主体/触发、组件时序、许可与禁令、副作用/状态所有权及完整失败后果与恢复；含 `## Business Rules and Failure Boundaries`；决策理由只留提案，在描述该行为处内联挂链接，DESIGN 不设决策清单章节
 - [ ] **Slop Checklist 通过**：无思考过程泄露、无实现状态标签、无规则堆砌、无滥用加粗、无跨级逐字重复
 
 ## 强制质量门（报告完成前）

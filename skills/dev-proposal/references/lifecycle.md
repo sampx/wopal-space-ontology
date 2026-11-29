@@ -176,7 +176,7 @@ Preconditions: the approved scope is **fully** delivered and the user has accept
 2. Set `Status` to `implemented`.
 3. In the same change, rewrite the skeleton: `## Proposal` to `## Decision`; put the material residual risks and costs in `## Consequences`, remove planning-era headings, and retain the design basis and important decisions.
 4. Convert the prose to the present tense; remove "planned", "pending", "v1 for now".
-5. Sync the affected present-state DESIGN (`DESIGN.md` / `DESIGN-<module>.md`) in the same delivery and add the relative link under `## Key Decisions`.
+5. Sync the affected present-state DESIGN (`DESIGN.md` / `DESIGN-<module>.md`) in the same delivery and add the relative link inline at the sentence whose behavior the record justifies. DESIGN carries no decision-log section.
 6. Repair every inbound link pointing at the old path.
 
 Partial delivery does not migrate: it stays in `proposed/` with `Status: approved`, and delivery evidence states which part is done.

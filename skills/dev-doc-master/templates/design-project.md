@@ -7,29 +7,20 @@
 
 Keep this main `DESIGN.md` thin as a conceptual overview and module map. When the project has multiple modules or distinct domains, split module details into `DESIGN-<module>.md` by default using `templates/design-sub.md` (with `Parent: ./DESIGN.md`), and link them from `## Module Architecture` below rather than adding a `Sub-DESIGNs` list in the header. Only small, tightly coupled single-module projects keep all contracts here.
 
+Aim for 300 lines or fewer. Past 500 lines the docset gate warns and you should look for content to relocate or condense; it never blocks.
+
 ---
 
 ## Project Role
 
-What this project currently owns within the parent product (inherits the `Core Projects` boundary from `Parent Architecture`, or defines standalone scope), its user-facing purpose, and explicit ownership boundaries.
-
-- Standard flow (`Parent Product` is not `N/A`): concise core positioning + boundary table (`Owned Here` vs `External / Sibling`)
-- Simplified flow (`Parent Product: N/A`): standalone purpose, target audience, and explicit boundaries
+What this project currently owns within the parent product (inherits the `Core Projects` boundary from `Parent Architecture`, or defines standalone scope), its user-facing purpose, and its boundaries. Three to five sentences; state what the project does before what it leaves to others, naming the owner of each handoff.
 
 ## Capability Scope
 
-Delivered, verifiable capabilities actually running in code today, written first for readers who have not read the source code (Layer 1 observable view).
+Delivered, verifiable capabilities actually running in code today, written first for readers who have not read the source code.
 
-- Summarize what the system currently enables, how users or callers invoke it, observable outcomes, and critical prerequisites/limits
+- Summarize what the system currently enables, how users or callers invoke it, observable outcomes, and critical prerequisites or limits
 - Record only shipped facts verified against code, tests, or live runs (explicitly mark any untested claim with its verification condition); unbuilt plans belong in `proposals/proposed/<class>/...`
-
-## Key Decisions
-
-Project-wide and cross-module settled architecture decisions currently in effect — concise conclusion, rationale, and a relative Markdown link to the originating implemented/archived Proposal (`N/A` if predating proposals; do not copy full proposal deliberations here). Single-module decisions belong in the owning `DESIGN-<module>.md`'s `## Key Decisions`.
-
-| Decision | Summary & Rationale | Proposal |
-|---|---|---|
-| `<decision>` | `<settled conclusion and concise rationale>` | [<yyyy-mm-dd-slug>](./proposals/implemented/<class>/<yyyy-mm-dd-slug>.md) |
 
 ## Module Architecture
 
@@ -50,7 +41,7 @@ Show how the modules collaborate end-to-end (an ASCII topology/sequence diagram 
 
 ## Technical Stack Choices
 
-Technology and integration selections currently shipped in code.
+Technology and integration selections currently shipped in code. Keep the rationale to one clause per row; a decision that needed real debate belongs in a Proposal, not here.
 
 | Domain | Choice | Rationale | Boundary |
 |---|---|---|---|

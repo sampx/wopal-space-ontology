@@ -10,36 +10,46 @@ Choose the contract that matches the parent tier:
 - **Product Sub-DESIGN** (decomposing a product main `DESIGN.md`): follows product-design rules (`references/design.md`). Allowed and expected to plan target product architecture, cross-project subsystem roles, and unbuilt capabilities before project implementation (verify any existing repo paths referenced).
 - **Project / Module Sub-DESIGN** (decomposing a project main `DESIGN.md`): follows present-state rules (`references/design-project-guide.md`, typically `Status: Active`). Document only shipped, code-verified capabilities, active business rules, and full failure outcomes; explicitly label untested items with their verification condition and never write unbuilt plans as live behavior.
 
+Aim for 300 lines or fewer. Past 500 lines the docset gate warns and you should look for content to relocate or condense; it never blocks.
+
 ---
 
 ## Overview and Scope
 
-Fixed entry anchor: orient a first-time reader immediately without code-diving:
-- What problem this module or topic solves and what observable capabilities it exposes today (for Project Sub-DESIGN, verified live behavior only; for Product Sub-DESIGN, planned cross-project/subsystem behavior)
-- Target callers/users, critical prerequisites, and explicit ownership boundaries (`Owned Here` vs handled by main `DESIGN.md` or sibling modules)
-- Owning `Source Carrier` code paths mapped back to `## Module Architecture` in `./DESIGN.md` (relative links)
+Write two short paragraphs, in plain language, for a reader who has never opened the code:
+
+1. What this module solves, what a user can observe, and its single most important limit. Three to five sentences. No internal class names, no directory paths, no rule identifiers.
+2. What this document owns and what it does not. Name the owner of anything you hand off and link to it. Do not restate the section list below — the headings already say it.
+
+Skip the ownership paragraph only when the parent `DESIGN.md` has no sibling modules that could be confused with this one.
+
+Code locations belong in the main `DESIGN.md` `## Module Architecture` map; do not repeat that path list here.
 
 ## Usage and Interface Contracts
 
-Fixed entry anchor: how callers, operators, or sibling modules invoke, configure, or integrate with this unit:
-- Entry points, invocation patterns, key configuration switches, defaults, and explicit constraints/limits
-- Behavioral contracts (actor, trigger preconditions, `must` / `may` / `must not`) with relative links to owning source definitions
-- Never transcribe full source directory trees, exhaustive CLI flag tables, or complete API field inventories here
+How a caller, operator, or sibling module invokes this unit:
+
+- Entry points, invocation patterns, key configuration switches, defaults, and explicit constraints or limits
+- Behavioral contracts (actor, trigger preconditions, `must` / `may` / `must not`) with relative links to the owning source definitions
+
+Do not transcribe full source directory trees, exhaustive CLI flag tables, or complete API field inventories.
 
 ## <Domain Concept or Core Mechanism 1..N>
 
-Flexible domain sections — replace this placeholder with **1..N bespoke `##` headings** named after the module's genuine domain concepts (for example: `## Request Routing Pipeline`, `## Scheduling State Machine`, `## Storage Codec`, or `## Extension Points` *only* if this module actually exposes plugin/hook points).
+Replace this placeholder with **1..N bespoke `##` headings**, each named after a real domain concept in this module (for example `## Request Routing Pipeline`, `## Scheduling State Machine`, `## Storage Codec`, or `## Extension Points` only if the module really exposes plugin or hook points).
 
-Across these bespoke domain sections and the anchors below, ensure the module satisfies all **5 Required Coverage Elements**:
-1. **Actor & trigger preconditions**: who invokes each major path and under what state/input preconditions
+Start each section with its conclusion in one sentence, then explain. A heading that reads `Domain Concept`, `Core Mechanism`, or `Details` means the section is not yet understood well enough to write.
+
+Across these sections and the anchors below, cover all **5 Required Coverage Elements**:
+1. **Actor & trigger preconditions**: who invokes each major path and under what state or input preconditions
 2. **Component collaboration & ordered sequence**: step-by-step execution or ASCII flow/state diagram showing how internal parts interact
 3. **Permissions, obligations & invariants**: explicit `must` / `may` / `must not` guarantees and branching rules
 4. **Side effects & state writes**: durable files, database records, caches, or events mutated along the path
-5. **Complete failure outcomes & recovery**: concrete error semantics, rollback vs persisted partial-failure residue, and operator/caller recovery steps
+5. **Complete failure outcomes & recovery**: concrete error semantics, rollback versus persisted partial-failure residue, and operator or caller recovery steps
 
 ## Data and State Model
 
-Fixed state anchor: document durable/runtime state owned by this module (or explicitly state `"Stateless: holds no durable state outside caller inputs"` if none).
+Durable or runtime state owned by this module. When the module holds no durable state, say so in one sentence instead of leaving an empty table.
 
 | State | Location | Owner | Lifecycle & Rules |
 |---|---|---|---|
@@ -47,20 +57,14 @@ Fixed state anchor: document durable/runtime state owned by this module (or expl
 
 ## Business Rules and Failure Boundaries
 
-Fixed boundary and limitations anchor (required on active Project Module Sub-DESIGNs): active business rules, quotas, invariants, feature flags/switches, error semantics, partial-failure residue vs rollback guarantees, recovery steps, and known limitations owned by this module (do not create a separate `BUSINESS_RULES.md`).
-
-## Key Decisions
-
-Optional — include this section when this module owns settled Proposal decisions; omit the entire section when none (never leave an empty table). Keep 1–3 concise sentences on what applies and why, with a relative Markdown link to the implemented/archived Proposal. Project-wide or cross-module decisions live in main `DESIGN.md`.
-
-| Decision | Summary & Rationale | Proposal |
-|---|---|---|
-| `<decision>` | `<settled conclusion and concise rationale>` | [<yyyy-mm-dd-slug>](./proposals/implemented/<class>/<yyyy-mm-dd-slug>.md) |
+Required on active Project Module Sub-DESIGNs: active business rules, quotas, invariants, feature flags or switches, error semantics, partial-failure residue versus rollback guarantees, recovery steps, and known limitations owned by this module. Never create a separate `BUSINESS_RULES.md`.
 
 ## References
 
-Optional — omit the entire section when no external reference sources apply. Record only external sources outside this project (external standards/specifications, upstream open-source projects, or design/reference material in other repositories). Never list this project's own `DESIGN*.md`, `AGENTS.md`, `proposals/`, or source/test files here — link sibling docs inline in prose where relevant, and link implemented proposals in `## Key Decisions`.
+Optional — omit the whole section when no external sources apply. Record only sources outside this project: external standards or specifications, upstream open-source projects, or cross-repo design documents.
 
 | Document | Purpose |
 |---|---|
 | `<external-source>` | `<what this external specification, upstream repo, or cross-repo doc contributes>` |
+
+Never list this project's own `DESIGN*.md`, `AGENTS.md`, `proposals/`, or source and test files here. Link a sibling document inline where the prose needs it.

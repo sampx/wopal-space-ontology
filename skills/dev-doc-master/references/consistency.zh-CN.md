@@ -39,7 +39,7 @@
 每份文档有两个职责不同的链接区：
 
 - **头部**（标题后的元数据块）：只放**必须遵循**的依赖文档——父文档或受约束的兄弟文档（例如 PRD 的 `Related DESIGN`、子 DESIGN 的 `Parent: ./DESIGN.md`、项目 DESIGN 的 `Parent Architecture` / `Parent Product`、产品 DESIGN 的 `Sibling DESIGNs`）。
-- **末尾**（`## References`，**可选**）：只放**项目外的参考资料**（外部协议/规范、上游开源项目、或其他仓库的参考设计）；若没有外部资料，**直接省略整个章节**，不要为凑数而建空表。严禁在此处列举本项目自己的 `DESIGN*.md`、`PRD*.md`、`AGENTS.md`、`proposals/`、源码或测试文件——项目内关联在正文说到时顺手链接，已实施提案（`proposals/implemented/` 或封存 `proposals/archived/`）挂在所属 DESIGN（主文档或模块子文档）的 `## Key Decisions`。严禁在 DESIGN/PRD 任何位置链接 `proposals/proposed/` 或 `proposals/rejected/`。
+- **末尾**（`## References`，**可选**）：只放**项目外的参考资料**（外部协议/规范、上游开源项目、或其他仓库的参考设计）；若没有外部资料，**直接省略整个章节**，不要为凑数而建空表。严禁在此处列举本项目自己的 `DESIGN*.md`、`PRD*.md`、`AGENTS.md`、`proposals/`、源码或测试文件——项目内关联在正文说到时顺手链接。已实施提案（`proposals/implemented/` 或封存 `proposals/archived/`）在解释该行为的那句话处内联挂链接，绝不放进决策清单章节，因为 DESIGN 不承载决策理由。严禁在 DESIGN/PRD 任何位置链接 `proposals/proposed/` 或 `proposals/rejected/`。
 
 一份文档非此即彼，绝不同时出现在头部与末尾 `## References` 中，否则读者无法区分强制约束与背景阅读。
 

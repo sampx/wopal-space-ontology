@@ -176,7 +176,7 @@ Archived: 2026-11-22
 2. `Status` 改为 `implemented`。
 3. 同一次改动内改写骨架：`## Proposal` → `## Decision`；实质性遗留风险与代价写入 `## Consequences`，删除计划期标题，保留设计依据和重要决策。
 4. 正文转现在时，删掉"计划""待定""v1 先这样"这类计划期表述。
-5. 同交付同步受影响的现状 DESIGN（`DESIGN.md` / `DESIGN-<module>.md`），补上 `## Key Decisions` 的相对链接。
+5. 同交付同步受影响的现状 DESIGN（`DESIGN.md` / `DESIGN-<module>.md`），在解释该行为的那句话处内联挂上相对链接。DESIGN 不设决策清单章节。
 6. 修好所有指向旧路径的入链。
 
 部分交付不执行本迁移：留在 `proposed/`，`Status: approved`，用交付证据说明已完成哪部分。

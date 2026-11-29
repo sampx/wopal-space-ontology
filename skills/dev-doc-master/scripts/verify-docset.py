@@ -83,6 +83,11 @@ def fail(report, *lines):
         report.append(f"  FAIL: {line}")
 
 
+def warn(report, *lines):
+    for line in lines:
+        report.append(f"  WARN: {line}")
+
+
 # Design-set documents only: DESIGN*.md, PRD*.md, BRANDING*, API-CONTRACT*, GLOSSARY.md.
 # Excludes PLAN-TODOS.md (task lists), research/, and other auxiliary material.
 _DESIGN_DOC_RE = re.compile(r"^(?:(DESIGN|PRD|BRANDING|API-CONTRACT)[\w-]*|GLOSSARY)\.md$")
@@ -384,17 +389,21 @@ _AGENTS_NAME_RE = re.compile(r"^AGENTS(?:\.[^/]+)?\.md$")
 
 
 def check_end_section(doc_dir, main_name, sub_files, report):
-    """Enforce that optional References holds external references only.
+    """Check that optional References holds external references only.
 
-    Rules enforced across every document in the set when the section is present:
+    One rule fails, because it makes the document ambiguous to a reader: a link
+    listed in both the header and the end section.
 
-    1. No link may duplicate a document already listed in the header.
-    2. Same-docset DESIGN/PRD files (main or sibling sub-DESIGNs) must not be
-       listed here — link them inline in prose where relevant.
-    3. Same-project proposals must not be listed here — implemented/archived
-       proposals belong in `## Key Decisions`.
-    4. Same-project `AGENTS*.md` rulebooks must not be listed here — link them
-       inline in prose where operational handoff matters.
+    Three rules warn, because existing documents predate this standard and the
+    correction is a content decision the user owns, not something a gate should
+    force during an unrelated change:
+
+    1. Same-docset DESIGN/PRD files (main or sibling sub-DESIGNs) belong inline
+       in prose where the reader needs them.
+    2. A same-project Proposal is linked inline from the sentence whose behavior
+       it justifies; DESIGN keeps no decision log.
+    3. A same-project `AGENTS*.md` rulebook is linked inline where the
+       operational handoff matters.
     """
     doc_dir_resolved = Path(doc_dir).resolve()
     project_root = doc_dir_resolved.parent
@@ -425,7 +434,7 @@ def check_end_section(doc_dir, main_name, sub_files, report):
                 continue
 
             if resolved.parent == doc_dir_resolved and _LOCAL_DESIGN_NAME_RE.match(resolved.name):
-                fail(
+                warn(
                     report,
                     f"{p.name}: same-docset document '{target}' must not appear in References "
                     "(link inline in prose instead)",
@@ -433,15 +442,15 @@ def check_end_section(doc_dir, main_name, sub_files, report):
                 continue
 
             if _is_within(resolved, proposals_root):
-                fail(
+                warn(
                     report,
                     f"{p.name}: project proposal '{target}' must not appear in References "
-                    "(link implemented proposals in ## Key Decisions)",
+                    "(link it inline from the sentence that states its behavior)",
                 )
                 continue
 
             if _AGENTS_NAME_RE.match(resolved.name) and _is_within(resolved, project_root):
-                fail(
+                warn(
                     report,
                     f"{p.name}: project rules file '{target}' must not appear in References "
                     "(link inline in prose instead)",
@@ -477,6 +486,66 @@ def check_sub_body_reachability(doc_dir, main_name, sub_files, report):
         local = {sub_name, f"./{sub_name}"}
         if not (referenced & local):
             fail(report, f"{main_name}: orphan sub-document {sub_name} is not linked from main document body")
+
+
+def _length_target_files(doc_dir):
+    """Design docs plus project rulebooks, for the advisory length check."""
+    files = list(_doc_files(doc_dir))
+    project_root = Path(doc_dir).resolve().parent
+    for candidate in (project_root / "AGENTS.md", Path(doc_dir).resolve() / "AGENTS.md"):
+        if candidate.is_file() and candidate not in files:
+            files.append(candidate)
+    return files
+
+
+LENGTH_TARGET_LINES = 300
+LENGTH_WARN_LINES = 500
+
+
+def check_doc_length(doc_dir, report):
+    """Advisory length check: 300 lines is a target, 500 lines triggers a warning.
+
+    This never fails a delivery. It is a prompt to look for content that belongs
+    in another document or can be said in fewer words. Deliberately no
+    per-section or per-paragraph budget exists anywhere in this standard.
+    """
+    for p in _length_target_files(doc_dir):
+        try:
+            line_count = len(p.read_text(encoding="utf-8").splitlines())
+        except OSError:
+            continue
+        if line_count > LENGTH_WARN_LINES:
+            warn(
+                report,
+                f"{p.name}: {line_count} lines (target <= {LENGTH_TARGET_LINES}). "
+                "Consider relocating content to its owning document or condensing; advisory only.",
+            )
+
+
+def check_legacy_key_decisions(doc_dir, report):
+    """Warn on legacy `## Key Decisions` sections.
+
+    Decision rationale belongs to the Proposal. DESIGN states current behavior
+    and may link a Proposal inline; it does not keep a decision log. Existing
+    documents are not rewritten mechanically — the warning asks the user to
+    either backfill a Proposal or delete the section. This never fails.
+    """
+    for p in _length_target_files(doc_dir):
+        try:
+            text = p.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        for i, line, in_fence in _iter_lines_with_fence_state(text):
+            if in_fence:
+                continue
+            m = _H2_RE.match(line)
+            if m and m.group(1).strip() in ("Key Decisions", "关键决策", "决策记录"):
+                warn(
+                    report,
+                    f"{p.name}:{i}: legacy '## Key Decisions' section. Decision rationale belongs in a Proposal; "
+                    "link it inline from the sentence that states the behavior, or delete the section. "
+                    "Ask the user which applies — advisory only.",
+                )
 
 
 def check_template_placeholders(doc_dir, report):
@@ -873,6 +942,8 @@ def main():
     check_relative_links(doc_dir, report)
     check_transient_proposal_links(doc_dir, report)
     check_end_section(doc_dir, main_name, sub_files, report)
+    check_doc_length(doc_dir, report)
+    check_legacy_key_decisions(doc_dir, report)
     check_template_placeholders(doc_dir, report)
     check_required_sections(doc_dir, main_name, report)
     check_process_state(doc_dir, report)

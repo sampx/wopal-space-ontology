@@ -12,14 +12,14 @@ A project present-state DESIGN is neither a speculative blueprint nor a transcri
    - **Layer 3 (Developer contract details)**: Key interfaces, configuration defaults/constraints, active business rules, error semantics & complete failure outcomes, plus relative links to owning source files.
    - **Never open with a directory tree or internal class inventory** — orient readers around what the system does and its boundaries before diving into internals.
 
-2. **Present-State Truth, Business Rules, and Lightweight Key Decisions**:
+2. **Present-State Truth and Business Rules**:
    - **Describe shipped, verified reality only**. Never present unbuilt proposals, planned interfaces, or TODO items as live capabilities.
    - **Fold active business rules into DESIGN**: Projects do not create standalone `BUSINESS_RULES.md`. Express active validation rules, permission checks, quotas, and invariants directly in the owning main/sub DESIGN contract or a `## Business Rules & Failure Boundaries` section (pending rule changes belong in Proposals; legacy `BUSINESS_RULES.md` files stay read-only historical reference).
-   - **Place `## Key Decisions` on the owning document and keep it lightweight**: Project-wide and cross-module decisions live in main `DESIGN.md`'s `## Key Decisions`; single-module decisions live directly in the owning `DESIGN-<module>.md`'s `## Key Decisions` (omit the section when none — never leave an empty table). Keep 1–3 concise sentences on *what* settled rule applies and *why*, linked via a **relative Markdown link** (`[<yyyy-mm-dd-slug>](./proposals/implemented/<class>/<yyyy-mm-dd-slug>.md)` or `[<yyyy-mm-dd-slug>](./proposals/archived/<class>/<yyyy-mm-dd-slug>.md)` for sealed snapshots; `N/A` when predating proposals) rather than a bare backticked path — never copy multi-page proposal deliberations.
+   - **Decision rationale stays in the Proposal, never in DESIGN**: Do not create a `## Key Decisions` section or any other decision-log table. When a design sentence carries a decision whose reasoning a reader may question, end that sentence with one inline relative link to the implemented/archived Proposal, for example `([decision](./proposals/implemented/<class>/<yyyy-mm-dd-slug>.md))`. The Proposal owns the why, the rejected alternatives, and the consequences; DESIGN owns only the current behavior. A document that needs a summary of many decisions is a signal that its scope is too broad, not that it needs a decision table. Legacy `## Key Decisions` sections in existing documents stay as they are; report them for the user to either backfill a Proposal or delete the section.
 
 3. **Complete Behavioral Contracts and Universal Sub-DESIGN Skeleton**:
    - Sub-DESIGNs use **Fixed Entry/Boundary Anchors + Flexible `1..N` Domain-Concept `##` Sections + Optional Closing Anchors** (`templates/design-sub.md`) so the template never forces plugin/extension specifics onto standard software projects while guaranteeing architectural completeness:
-     - Fixed entry anchors (`## Overview and Scope`, `## Usage and Interface Contracts`) + `1..N` bespoke `##` domain sections named after the module's real concepts + fixed state/boundary anchors (`## Data and State Model`, `## Business Rules and Failure Boundaries`) + optional closing anchors (`## Key Decisions` when this module owns settled proposals; `## References` only when **external** reference sources outside this project apply — omit when none).
+     - Fixed entry anchors (`## Overview and Scope`, `## Usage and Interface Contracts`) + `1..N` bespoke `##` domain sections named after the module's real concepts + fixed state/boundary anchors (`## Data and State Model`, `## Business Rules and Failure Boundaries`) + optional `## References` when external sources outside this project apply. There is no decision-log section; link a decision inline where the behavior is described.
    - Across those sections, every important capability or flow must satisfy the **5-Point Required Coverage Checklist**:
      1. **Actor & trigger preconditions** (who invokes it and under what preconditions)
      2. **Component collaboration & ordered sequence** (step-by-step execution or ASCII flow/state diagram)
@@ -52,8 +52,8 @@ Never author or update present-state claims from memory or unverified assumption
 1. While a Proposal is in `proposals/proposed/<class>/yyyy-mm-dd-<slug>.md`, **never pre-write unbuilt design specs into present-state DESIGN and never link to `proposals/proposed/` or `proposals/rejected/` from DESIGN prose or `## References`** (transient proposal paths move on delivery or rejection, and the `proposals/proposed/` directory itself is the index; back-linking turns main `DESIGN.md` into a contention hotspot and breeds broken links).
 2. Upon implementation and verification, update all parts in the **same delivery**:
    - Synchronize affected glossary definitions from verified delivered behavior, using `references/glossary.md`; the coordinator handles shared glossary/header updates.
-   - Update affected `DESIGN-<module>.md` (or single-module `DESIGN.md`) from real code, tests, and live outputs; for single-module decisions, add the implemented Proposal link directly in that sub-DESIGN's `## Key Decisions` without touching main `DESIGN.md`;
-   - Only if module ownership, module existence, cross-module boundaries, or project-wide decisions changed, have the coordinator update thin main `DESIGN.md` and main `## Key Decisions`;
+   - Update affected `DESIGN-<module>.md` (or single-module `DESIGN.md`) from real code, tests, and live outputs; for a decision this delivery settles, link the implemented Proposal inline at the sentence that states the resulting behavior;
+   - Only if module ownership, module existence, cross-module boundaries, or the module map changed, have the coordinator update thin main `DESIGN.md`;
    - When the entire approved Proposal scope is delivered and user-accepted, move the Proposal from `proposed/<class>/` to `implemented/<class>/` in the same change and convert it to present-tense `Decision`/`Consequences`.
 
 ### Scenario B: Routine Bug Fixes, Minor Adjustments, and Internal Refactoring (No Proposal)
@@ -93,6 +93,10 @@ Check and strip all five patterns:
 ## Readability Calibration, Examples, and Learning Loop
 
 Accuracy without readability fails human readers. Apply these redlines and calibrate against the examples below before finishing any DESIGN.
+
+### Document length
+
+Target 300 lines or fewer for every design document: main `DESIGN.md`, `DESIGN-<module>.md`, and `AGENTS.md`. Past 500 lines the docset gate warns and asks whether the document should be condensed or split. It is a prompt to look, not a limit that blocks delivery, and there are no per-section or per-paragraph budgets anywhere in this standard.
 
 ### Human-Readability Redlines
 

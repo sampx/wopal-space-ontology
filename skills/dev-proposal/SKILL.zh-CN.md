@@ -152,7 +152,7 @@ Proposal（提案）记录本次变更的**确定目标方案、重要决策和�
 
 仅当批准范围全部交付并经用户验收时，迁入 implemented，改 Status，使用 `templates/proposal-implemented.md`：Proposal → Decision，保留 Design Basis 与有价值的决策理由。`## Consequences` 只写仍约束将来工作的实质性遗留风险与代价，不写验收记录、测试或门禁结果，不复述交付内容；清除计划期标题及表述。
 
-同一交付同步受影响的现状 DESIGN 和术语表，DESIGN 的 Key Decisions 链接已实施记录；修复所有旧路径入链。部分交付保持 approved。单个 Plan 完成不能触发整个 Proposal 迁移。
+同一交付同步受影响的现状 DESIGN 和术语表，在解释该行为的那句 DESIGN 正文处内联挂上已实施记录，并修复所有旧路径入链。DESIGN 不设决策清单章节。部分交付保持 approved。单个 Plan 完成不能触发整个 Proposal 迁移。
 
 ## 已实施提案的维护与替代
 

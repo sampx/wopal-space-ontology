@@ -12,14 +12,14 @@
    - **第三层（开发者契约细节）**：关键接口、配置约束、生效业务规则、异常与完整失败后果、以及指向对应源码载体路径的链接。
    - **不要一上来堆目录树或内部类列表**——读者先懂“它干什么、边界在哪里”，再往下钻模块实现。
 
-2. **现状真实性 + 业务规则与 Key Decisions 归属**：
+2. **现状真实性与业务规则归属**：
    - **只写已落地并经核实的现实**。严禁把 Proposal 里的未来设计、计划中接口、TODO 能力写成当前已经具备的功能。
    - **生效业务规则并入 DESIGN**：不再另立 `BUSINESS_RULES.md`。所有生效的业务校验、权限边界、配额限制、状态机守则直接写进所属主/子 `DESIGN` 对应契约或独立 `## Business Rules & Failure Boundaries` 小节（待决变更归 Proposal；存量历史 `BUSINESS_RULES.md` 仅作只读参考）。
-   - **`## Key Decisions` 按归属就近挂接且保持轻量化**：跨模块或项目级决策挂在主 `DESIGN.md` 的 `## Key Decisions`；单模块决策直接挂在对应子文档 `DESIGN-<module>.md` 的 `## Key Decisions`（没有决策时整节省略，不留空表）。每条只留已落地核心结论（1–3 句讲清“选了什么、为何选它”）及指向对应 Proposal 的**标准相对 Markdown 链接**（如 `[<yyyy-mm-dd-slug>](./proposals/implemented/<class>/<yyyy-mm-dd-slug>.md)` 或引用封存历史时的 `[<yyyy-mm-dd-slug>](./proposals/archived/<class>/<yyyy-mm-dd-slug>.md)`；无关联 Proposal 时写 `N/A`），不写不可跳转的裸反引号路径，也不复制长篇替代方案讨论。
+   - **决策理由只留提案，设计文档不写**：不设 `## Key Decisions` 或任何决策清单表。某句话承载的决策可能被读者追问时，就在那句话末尾挂一个相对链接指向已实施/封存的提案，例如 `（[决策](./proposals/implemented/<class>/<yyyy-mm-dd-slug>.md)）`。为什么这样做、放弃了什么、代价是什么归提案；DESIGN 只说当前行为。一份文档如果"需要汇总很多决策"，说明它范围划太大了，而不是它需要一张决策表。存量文档里已有的 `## Key Decisions` 保持原样，向用户报告，由用户决定补提案还是删掉该节。
 
 3. **完整行为契约与通用子模块骨架**：
    - 子 DESIGN（`templates/design-sub.md`）采用**“固定入口/边界锚点 + 1..N 个领域自由分节 + 可选收尾锚点”**的通用结构，既不把插件扩展点等特定架构绑死到普通项目上，又能托住复杂子系统深度：
-     - 固定入口锚点（`## Overview and Scope`、`## Usage and Interface Contracts`）+ 按模块真实领域概念命名 **1..N 个 `## <Domain Concept>` 章节** + 固定状态/边界锚点（`## Data and State Model`、`## Business Rules and Failure Boundaries`）+ 可选收尾锚点（`## Key Decisions` 仅在本模块拥有落地决策时保留；`## References` 仅在存在**项目外**参考资料时保留，无则省略）。
+     - 固定入口锚点（`## Overview and Scope`、`## Usage and Interface Contracts`）+ 按模块真实领域概念命名 **1..N 个 `## <Domain Concept>` 章节** + 固定状态/边界锚点（`## Data and State Model`、`## Business Rules and Failure Boundaries`）+ 可选 `## References`（仅当存在项目外参考资料）。不设决策清单章节，决策理由在描述该行为的那句话处内联挂链接。
    - 上述章节整体必须满足**五项必填覆盖要素核对单（5-Point Required Coverage Checklist）**：
      1. **行为主体与触发前提**（谁在什么前置状态下发起）
      2. **组件协作与核心时序**（关键执行步骤或 ASCII 流转/状态图）
@@ -52,8 +52,8 @@
 1. Proposal 审议与待交付期间，所有设计提案留在 `proposals/proposed/<class>/yyyy-mm-dd-<slug>.md`：**既不把未落地设计预写进现状 DESIGN，也不在现状 DESIGN 的正文或 `## References` 中挂载指向 `proposals/proposed/` 或 `proposals/rejected/` 的链接**（提案路径是易变临时态，`proposals/proposed/` 目录本身即索引，反向挂载会造成主文档热点与断链）。
 2. 当实施交付完成并经过测试验证时，**在同一轮交付中完成同步**：
    - 依据已核实的交付行为同步受影响术语表定义，遵循 `references/glossary.md`；共享术语表及头部由主控协调。
-   - 依据真实代码、测试与实测输出，更新受影响模块的 `DESIGN-<module>.md`（或小型单模块 `DESIGN.md`）；若为单模块决策，直接在该子文档的 `## Key Decisions` 挂接已实施 Proposal 的相对链接（不为此触碰主 `DESIGN.md`）；
-   - 仅当本次变更引入/删除模块、调整模块间职责分工或属于项目级/跨模块决策时，由主控整合更新薄主 `DESIGN.md` 地图及主文档的 `## Key Decisions`；
+   - 依据真实代码、测试与实测输出，更新受影响模块的 `DESIGN-<module>.md`（或小型单模块 `DESIGN.md`）；本次交付定下的决策，在写明该行为结果的那句话处内联挂上已实施提案的相对链接；
+   - 仅当本次变更引入/删除模块、调整模块间职责分工或改变模块地图时，由主控整合更新薄主 `DESIGN.md`；
    - 将对应 Proposal 从 `proposed/<class>/` 同交付迁入 `implemented/<class>/` 并改写为现在时 `Decision`/`Consequences`（若分多个 Plan 实施，仅当全部批准范围交付且用户验收通过后才迁入 `implemented/`）。
 
 ### 场景 B：无 Proposal 的日常修 Bug、小调整与内部重构
@@ -93,6 +93,10 @@
 ## 可读性校准红线、正反范例与学习闭环
 
 “写对了（事实准确）”不等于“人看得懂（阅读友好）”。交付前必须对照以下红线与范例自检。
+
+### 文档长度
+
+所有设计文档——主 `DESIGN.md`、`DESIGN-<module>.md` 以及 `AGENTS.md`——合理长度在 300 行以内。超过 500 行时文档集门禁给出告警，提示考虑精简或拆分。它只是提示你回看，不阻断交付；本规范不设任何按章节或按段落的行数预算。
 
 ### 人类可读性红线
 
