@@ -1,7 +1,7 @@
 ---
 name: <Module or Directory> AGENT RULES
 description: Local engineering rules auto-injected whenever an agent works inside <relative-dir-path>
-maintenance: Keep only durable constraints unique to this directory; delete this file if no local constraints remain beyond the parent AGENTS.md
+maintenance: Keep only durable constraints unique to this directory; delete this file if no local constraints remain beyond the parent AGENTS.md. Maintaining this file must follow the agent-rules maintenance specification in space-master
 ---
 
 # Agent Rules — <Module or Directory>

@@ -86,6 +86,7 @@ AGENTS.md 只写已安装的工具和命令。缺脚手架就先建，再写依�
 - 偏好语言版本照抄英文模板的每个标题；只翻译正文、表格单元格、示例和解释性文字。标题绝不翻译、不改名。
 - 只用 Markdown 标题层级，不加 `## 1.` 这类章节编号。
 - 结构按层级取自对应模板（项目根：`templates/agent-rules.md`；文档目录：`templates/agent-rules-docs.md`；模块/子目录：`templates/agent-rules-subdir.md`），它们是唯一真相源。
+- 每个层级的 `maintenance` frontmatter 都写明本文件何时该改、哪些内容永不入库，并指向本维护规范：`维护本文件须遵循 space-master 的 agent-rules 维护规范`。每个层级模板都带这句指针，改写模板时绝不丢弃。
 
 ## 3. Content Boundary Rules
 
@@ -271,6 +272,7 @@ AGENTS.md 只写已安装的工具和命令。缺脚手架就先建，再写依�
 - [ ] 目标路径明确或已安全推断
 - [ ] 每条现有规则都已对照代码和权威文档审计；结果在方案中展示
 - [ ] frontmatter `name` 与 `description` 存在；正文不重复
+- [ ] frontmatter `maintenance` 写明何时维护、哪些内容永不入库，并指向 space-master 的 agent-rules 维护规范
 - [ ] `description` 单行、稳定，适合自动发现
 - [ ] 存在时，已考虑目标与父级 `AGENTS.md`，且父子之间无重复约束（子目录无独特长期约束则未新建文件）
 - [ ] 存在时，已引用相关 PRD 与现状 DESIGN；存量 `BUSINESS_RULES.md` 仅作只读历史参考，不作为新建规则来源

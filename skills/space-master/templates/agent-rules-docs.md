@@ -1,7 +1,7 @@
 ---
 name: <Project> DOCS AGENT RULES
 description: Documentation guardrails auto-injected whenever an agent reads or edits files under docs/
-maintenance: Update only when project-local doc scripts, glossary terms, target reader conventions, or doc gates change; never copy dev-doc-master templates or guides verbatim here
+maintenance: Update only when project-local doc scripts, glossary terms, target reader conventions, or doc gates change; never copy dev-doc-master templates or guides verbatim here. Maintaining this file must follow the agent-rules maintenance specification in space-master
 ---
 
 # Documentation Agent Rules

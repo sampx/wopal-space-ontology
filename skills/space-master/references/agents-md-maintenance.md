@@ -86,6 +86,7 @@ Use only the applicable rows and record project-specific choices.
 - The preferred-language version copies every heading from the English template; translate only body text, table cells, examples, and explanatory prose. Never translate or rename a heading.
 - Markdown heading levels only; no chapter numbers such as `## 1.`.
 - Structure comes from the tier-matched template (`templates/agent-rules.md` for project root, `templates/agent-rules-docs.md` for `<project>/docs/`, `templates/agent-rules-subdir.md` for module/subdirectories), the single sources of truth.
+- Every tier's `maintenance` frontmatter states when the file should change, what never belongs in it, and a pointer to this maintenance specification: `Maintaining this file must follow the agent-rules maintenance specification in space-master`. Every tier template carries the exact sentence; never drop it when adapting a template.
 
 ## 3. Content Boundary Rules
 
@@ -271,6 +272,7 @@ It cannot decide whether a rule should exist, whether it restates implementation
 - [ ] Target path explicit or safely inferred
 - [ ] Every existing rule audited against code and authoritative documents; result shown in the plan
 - [ ] frontmatter `name` and `description` present; body does not repeat them
+- [ ] frontmatter `maintenance` states when to update, what never belongs, and points at the space-master agent-rules maintenance specification
 - [ ] `description` is single-line, stable, and suitable for automated discovery
 - [ ] Target and parent `AGENTS.md` considered when present, with zero cross-tier duplication (no subdirectory `AGENTS.md` created without unique local constraints)
 - [ ] Related PRD and present-state DESIGN referenced when present; any legacy `BUSINESS_RULES.md` treated strictly as read-only historical reference
