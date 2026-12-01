@@ -26,7 +26,7 @@
 
 ### Architecture Context
 
-coding 默认装配目前仍声明 dsh-adapter，外部包使用独立 Plugin SDK。Ellamaka unified-sdk Task 4 先完成内置实现与旧条目的提前接管；本提案随后调整声明并准备其联合验收视图，无需等待正式 SDK 发布。runtime-consumer 的 SDK 模板消费在正式发布后再做，避免循环依赖。
+coding 默认装配目前仍声明 dsh-adapter，外部包使用独立 Plugin SDK。Ellamaka unified-sdk Task 4 先完成内置实现与旧条目的提前接管；本提案随后调整声明并准备其联合验收视图，无需等待正式 SDK 发布。
 
 ### Key Decisions
 
@@ -124,4 +124,4 @@ coding 默认装配目前仍声明 dsh-adapter，外部包使用独立 Plugin SD
 
 ## Delivery
 
-本提案位于 Ellamaka Task 4 与其联合 UV 之间；不等待新 SDK 发布。正式 SDK 发布后再实施 runtime-consumer 与 Wopal SDK 消费。同步与上游贡献由用户另行决定。
+本提案位于 Ellamaka Task 4 与其联合 UV 之间；不等待新 SDK 发布。同步与上游贡献由用户另行决定。
