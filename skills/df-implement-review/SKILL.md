@@ -1,99 +1,150 @@
 ---
 name: df-implement-review
 description: >
-  Independent review and verification of delivered code, tests, design documents and
-  engineering rules across the full change or delivery baseline. Use for
-  implementation, commit, PR, delivery quality or repository debt reviews.
-  Pre-implementation proposal and Plan review belongs to df-proposal-review.
+  Independently review code correctness, code quality and delivery quality.
+  Use for implementation, commit, PR and full-delivery reviews, and audits of an existing repository or a specified directory.
+  Use df-proposal-review for pre-implementation Proposal and Plan reviews.
 ---
 
 # Implementation Review
 
-## Authority and review scope
+## Review basis and boundaries
 
-A Proposal-driven delivery is judged against the current user-approved Proposal: its goals, design decisions, authorized scope, acceptance criteria, and unchanged governing design constraints. The Plan organizes execution within that scope. An Issue authorizes work within a settled design; legacy in-flight Plans retain their original contract. Confirm explicit user decisions made during testing or validation, even when the Proposal has not yet been updated. A present-state DESIGN is a delivered artifact, not a substitute for the Proposal target.
+Proposal review assesses the correctness, reasonableness and completeness of the design and its functionality. This skill assesses implemented code for correctness, code quality and delivery quality. Do not reassess approved requirements or architecture. If a design change is necessary, explain its actual impact to the user for a decision; do not treat a design trade-off as an implementation defect.
 
-Review and verify independently without modifying delivery artifacts. Find the actual authorization, applicable rules, delivery baseline, governing architecture, affected DESIGNs and glossary/companion contracts before judging. Use these sources and explicit user decisions to understand the product's purpose, target users, deployment and usage scale, trust boundaries and current stage; do not assume requirements from other products or future scenarios.
+Review and verify independently without modifying code or deliverables. Follow the applicable design specifications and engineering rules, taking into account the product's current stage, actual use cases, scale and trust boundaries.
 
-Align review with the minimal implementation principle in `df-implement`: deliver reliably within the settled design and real usage scenarios. Prioritize whether users can complete their tasks, important behavior is correct, and necessary risk controls work. Accept reasonable simplifications within the current scope. Do not use correctness, security, performance or testing to justify unauthorized requirements, excessive defenses, abstractions or low-value fixes. Findings themselves must follow the minimalism principle: explain their practical value and prefer the smallest direct, reliable correction; refer necessary changes to settled design to the user.
+Minimalism: base reviews on actual requirements and problems. Avoid overengineering, excessive defenses and refactoring without practical benefit. Follow the minimalism principle in df-implement when suggesting fixes.
 
-- **Delivery review:** check all authorized behavior across the whole delivery.
-- **Change review:** check the requested diff, governing decisions and affected contracts; do not enlarge its scope.
-- **Repo audit:** when asked for whole-repository debt rather than a delivery, use the Q4 debt sweep in the rubric, with ranked actionable cuts.
+## Review modes
 
-Use the supplied `delivery_base` or recorded branch-start baseline; inspect the full diff `git diff <delivery-base>...HEAD` and any explicitly included uncommitted changes. A single working-tree change may use its diff directly. Never substitute the latest commit for a multi-commit delivery. If the baseline is missing, resolve it with the controller; if unavailable, disclose coverage limits.
+Choose the mode according to the user's task. Both modes use the three review dimensions, severity levels and evidence requirements below, but differ in scope, basis and conclusion.
 
-## Review method
+| Mode | Scope and basis | Purpose and output |
+|---|---|---|
+| Implementation review | Specified code changes, commits, PR or full delivery; user requirements or relevant Proposal, Issue, Plan, design specifications and engineering rules | Determine whether the change can be delivered; output PASS / REVISE / BLOCK |
+| Repository audit | Current state of the specified repository or directory; current design specifications and engineering rules, independent of a particular change | Identify existing defects, code quality issues, technical debt and delivery quality issues; prioritize by impact, repair benefit and cost, without issuing a delivery verdict |
 
-Read the full diff within the review scope once, list claims, changed contracts and suspicious paths, then trace callers and probe targeted evidence. Open `references/review-rubric.md` for detailed checks. Choose review depth by real business impact and risk, not by exhaustively enumerating defect patterns; complete all four checks before issuing a verdict or disclose what could not be completed. When a problem is found, trace its common root cause, affected similar operations and direct call chains in the same round; merge findings to cover the full repair boundary and key acceptance scenarios. Do not stop at the first defect or expand scope to increase the finding count.
+### Implementation review
 
-| Question | Check |
-|---|---|
-| Q1 — Is the target delivered? | Compare current authorization with real behavior in both directions: missing or unwired features, scope additions, exclusions, placeholders and false completion claims. |
-| Q2 — Does existing behavior still work? | Trace affected public/internal contracts, callers outside the diff, shared data and test fixtures. Identify concrete regressions, not hypothetical redesigns. |
-| Q3 — Is the implementation correct? | Follow real inputs and state transitions, including errors, concurrency, lifecycle, validation, authorization, privacy and resource cleanup. |
-| Q4 — Do tests and delivery artifacts substantiate the result? | Check meaningful assertions, required coverage, actual gate evidence, documentation and rules, and newly orphaned code/dependencies. A test that asserts on a product source file's raw text instead of exercising behavior does not substantiate anything — see the Q4 rubric row for the allowed boundaries. |
+Review against the user's implementation requirements or the relevant Proposal, Plan or Issue, together with applicable design specifications and engineering rules. Include adjustments explicitly approved by the user during implementation. The scope may be uncommitted changes, specified commits, a PR or a full delivery.
 
-Prefer verifying delivery through observable behavior, then use code review to explain or locate defects. Choose the lowest-cost verification sufficient to prove the behavior under the authorized acceptance criteria and `rules/testing.md`: verify existing evidence and actually run applicable targeted tests, replays, CLI/API or UI checks for key behavior and suspicious or missing evidence. Verify public operations from real entry points to observable outcomes, meaningful failures and state-safety invariants; mocked internals alone are not end-to-end proof. Reuse existing project tests and isolated environments; respect user authorization and project environment constraints, keep temporary verification artifacts out of delivery source, and do not access unauthorized real accounts, data or production services. A regression test must fail if the protected behavior breaks. Do not rerun all gates just to repeat CI. Record actual execution, observations and unverified items; distinguish not verified, environment blockers and product failures.
+Use the supplied `delivery_base` or recorded branch starting point to inspect the full `git diff <delivery-base>...HEAD` and any explicitly included uncommitted changes. For a single commit or working-tree change, inspect the specified diff. Never review only the last commit of a multi-commit delivery.
 
-### Verify the delivery artifacts in order
+Read the full diff within scope. Identify authorized behavior, changed contracts, engineering rule requirements and suspicious areas, then trace actual entry points, callers and verification evidence. Check direct impacts outside the diff. Report only issues introduced or worsened by the change, or issues that impede this authorized delivery; do not count unrelated historical debt as a delivery defect. When replacing an implementation, check whether the replaced code, dependencies and associated orphan tests still serve production use.
 
-1. **Proposal → implementation.** Compare approved design decisions, governing unchanged constraints, goals, behavior, scope and acceptance criteria with code and tests in both directions; trace material ownership, dependencies, interfaces, state, defaults, failures and risk controls to real behavior and proof; account for explicit user-authorized adjustments. Report target deviations and identify whether code or Proposal needs correction. Do not authorize an unapproved change by rewriting the Proposal to match code.
-2. **Code → present-state DESIGN.** Verify affected project/module DESIGNs accurately describe delivered interfaces, business rules, responsibilities and failure behavior. Check any affected glossary, including missing required synchronization, under `dev-doc-master/references/glossary.md`; compare canonical terminology and definitions against the authorized target and actual delivered design, without requiring vocabulary-only churn. Load `dev-doc-master` for its actual SOP, required semantic coverage, newcomer readability, evidence and Slop Checklist. Verify the full-baseline doc gate and any `--pure-refactor` claim against actual changes.
-3. **DESIGN → engineering rules.** Load `space-master` and its AGENTS.md maintenance standards. Inspect all affected tiers (project, module, directory, docs, scripts and other applicable rules), including unchanged rules invalidated by the delivery. Check rules against implementation, DESIGN and each other, as well as scope, ownership, references, executable gates, durable constraints, required language versions and all applicable SOP/quality requirements. Check omitted necessary updates as well as changed files. Respect parallel write sets and report shared-document conflicts to the controller.
+If the baseline or authorization is unclear, confirm with the user. If unavailable, state which delivery requirements cannot be assessed and continue checking independently verifiable defects and code quality issues.
 
-For Proposal lifecycle, use `dev-proposal`: update an approved, unaccepted Proposal in place for explicit user-authorized adjustments. Verify the current document incorporates decisions coherently. Keep historical protection: full delivery and user acceptance before migration; required supersession links/disposal; never demote implemented decisions or edit frozen archives.
+### Repository audit
 
-For ontology capability deliveries, also check applicable asset standards: required frontmatter, trigger scope, workflow clarity, reference integrity, localized consistency and capability-specific rules. Use the governing SOP rather than duplicating its checklist.
+Use the current code, design specifications, engineering rules and actual use cases as the basis. Cover the repository or directory specified by the user and necessary cross-module dependencies. No diff or approved Proposal is required. Do not reconstruct unrelated historical delivery processes.
 
-## Severity
+First understand the project's entry points, module responsibilities, dependencies, existing tests and documentation. Then review the three dimensions below. Technical debt checks include:
 
-Classify each finding once by its actual nature and impact. Require a source location, concrete evidence, reachable triggering conditions, affected user behavior or constraint, and actual consequences; do not require a Proposal clause to prove a real bug. Proving a defect exists is not the same as proving it should block delivery. Judge against actual deployment, input sources, likelihood, consequences, existing safeguards and repair cost; do not dismiss real high-consequence security risks because they are unlikely. Do not demand fixes for merely extreme assumptions, issues without practical impact, or issues with insufficient repair benefit.
+- **Dependencies**: inspect dependency manifests and actual usage to identify unused dependencies; assess direct replacements using existing implementations, the standard library or native capabilities.
+- **Dead code**: find files, functions and exports without production callers, and orphan implementations referenced only by tests. Verify dynamic loading, registered entry points, external consumers and build-time usage before recommending removal.
+- **Complexity**: inspect duplicated implementations, unnecessary abstractions and wrappers, unclear responsibilities and hard-to-maintain code. Assess actual maintenance costs; file size or a single implementation is not evidence of a defect by itself.
+- **Outstanding debt**: inspect incomplete implementations, temporary simplifications, ineffective or disabled tests, and outdated design specifications and engineering rules. Establish the actual impact and distinguish reasonable simplifications with explicit upgrade triggers from debt without a clear maintenance plan.
 
-- **Blocker:** evidence shows a defect prevents reliable completion of important current promised behavior, causes a material business regression or serious stability, data, security or privacy consequences, or involves fake implementation/test/verification evidence or false completion; for business Proposal-driven delivery, material unauthorized departure from approved design decisions or unchanged governing architectural constraints, whether or not the code works; confirmed violations of affected DESIGN, glossary or rule consistency or their governing mandatory quality standards (including omitted required sync), failure of a required gate; unauthorized edits to protected historical records, false lifecycle claims or write-set violations. Explain why the issue cannot ship. Do not present wording preferences, internal implementation details or theoretical risks as mandatory standards.
-- **Warning:** a defect with clear practical impact worth correcting but not severe enough to block delivery; a noncritical target discrepancy, a user-authorized change not yet incorporated into the Proposal, or a maintenance or test-coverage issue with practical value. Noncritical unauthorized drift still requires correction or explicit user decision; ordinary implementation freedom is not drift. Explain the benefit of correcting a Warning; the controller may accept it and record follow-up under the owning workflow. Do not list low-value issues as Warnings or duplicate an independently established Blocker.
-- **Info / suggestion:** useful technical tradeoffs, selection alternatives or design concerns that are not defects. Omit noise and unsupported suspicions. Accepted limitations and ordinary correct technical behavior are not findings.
+Before recommending a dependency replacement or system tool, confirm that the project's minimum runtime version and all target platforms support it. For each debt item, provide its location, impact, feasible simplification and verification requirements. Estimate net reductions in code lines and dependencies when supported by evidence; do not target line counts.
 
-Do not inflate a target discrepancy into a code defect, or overlook a confirmed violation of mandatory standards because the code works. Confirm conventional semantics before flagging them (e.g. severity thresholds intentionally suppress lower-level logs). A question of product intent is a question for the user, not a proven bug. Clearly qualify unverified serious risks. Do not report limitations allowed by the design; if the current design's risk controls are clearly inadequate, refer that as design feedback to the user rather than unilaterally raising implementation review standards.
+## Review dimensions
 
-## Report
+Choose review depth according to actual impact and risk. Complete all three applicable dimensions before reporting valid findings together. Trace direct impacts and similar operations for issues sharing a root cause, and consolidate them. Disclose incomplete checks. Do not aim for a particular finding count or exhaustively enumerate defect patterns.
 
-Write in the user's preferred language for a human decision first. Explain plainly what the user will encounter, why it is worth fixing now and whether it affects delivery, then provide file/line evidence for the implementer. State the minimum repair outcome and observable acceptance criteria. Merge findings with the same root cause; do not prescribe a new architecture when a small correction suffices.
+### 1. Code correctness
+
+- Compare design specifications with actual behavior: expected features must be reachable from real entry points, without fake implementations, missing wiring or violations of explicit design constraints. In implementation review, also verify the approved scope, acceptance requirements and exclusions in both directions: nothing missing and nothing outside scope. Preserve implementation freedom where contracts remain intact.
+- Inspect contracts such as interfaces, data, configuration, defaults, side effects, invocation order and failure behavior. Trace affected callers, including functions whose behavior changes without a signature change, shared test infrastructure and existing features outside the diff. When callers are numerous, select representative paths by contract and usage category, and disclose unchecked scope.
+- Inspect logic, exceptions, boundaries, concurrency, lifecycle, validation, authorization, privacy, resource cleanup and performance under real inputs and state transitions. Follow the established design and actual risks rather than inventing additional defensive requirements.
+
+### 2. Code quality
+
+Check independently even when all functionality works:
+
+- Does the code strictly follow applicable engineering rules and coding standards? Is it clear, concise and maintainable?
+- Has the change introduced dead code, orphan tests or unused dependencies? After replacing old logic, check whether the old implementation and its tests still serve production use.
+- Has the change introduced duplicated rules, unclear responsibilities, excessive abstraction, temporary implementations or technical debt with actual maintenance costs? Identify specific reusable code or the most direct simplification. Reasonable simplifications (including compliant `simplified:` markers with upgrade triggers) are not defects.
+
+### 3. Delivery quality
+
+Check consistency and validity across code, tests, Proposal, design specifications and engineering rules:
+
+1. **Proposal consistency (implementation review)**: if the implementation involves a Proposal, use dev-proposal to check that necessary updates are made and that Proposal management requirements are met.
+2. **Design specifications**: use `dev-doc-master` to check that affected DESIGN documents and glossaries match the actual code, have received necessary updates and meet documentation standards.
+3. **Engineering rules**: use `space-master` to check that affected engineering rules match the current code and design specifications and meet the standards for writing those rules.
+4. **Tests and verification**: use `rules/testing.md` to check required coverage, meaningful assertions and genuine gate evidence. A test protecting a behavior must fail when that behavior breaks. Circular proofs, placeholder assertions and product-source text matching presented as behavioral verification are not valid evidence. Legitimate static contract checks, executing source in a VM or subprocess, AST checks and reviewed static-audit exceptions with a stated reason are not defects. Accept equivalent verification; do not require tests for every internal implementation branch.
+
+Implementation review must verify required documentation-sync gates and the validity of pure internal refactor exemptions against the full delivery baseline. Inspect both changed files and design specifications or engineering rules invalidated by the change but left untouched. Verify authorized write sets and refer shared-document conflicts to the controller. Repository audit checks the current documentation and rules within scope; it does not require reconstructing historical synchronization records.
+
+For ontology capability deliveries, also check frontmatter, trigger scope, workflow clarity, references, language versions and capability-specific requirements against the applicable asset standards. Refer to authoritative SOPs rather than redefining standards.
+
+## Verification requirements
+
+Prefer observable behavior from real entry points, then use code analysis to locate causes. Select the lowest-cost sufficient verification under applicable design specifications, acceptance requirements and `rules/testing.md`. Check existing evidence and run appropriate targeted tests, replays, CLI/API or UI checks for key behaviors and suspicious or missing evidence. Internal mocks alone do not prove end-to-end delivery. Sufficient static evidence can establish a specific defect; do not require an extra test for every finding.
+
+Reuse existing tests and isolated environments. Keep temporary artifacts out of delivery source code. Do not access unauthorized accounts, data or production services, or modify delivery code to obtain passing results. Do not mechanically repeat reliable CI gates. Record the methods actually used and their results; distinguish product failures, environmental blockers and unverified items. Never claim unexecuted or invalid verification passed.
+
+## Severity levels
+
+Use the table below. Report each finding once, associate it with multiple dimensions when appropriate, and assign the highest severity whose criteria it meets. Provide a specific location and evidence: for behavior defects, reachable triggering conditions and consequences; for code quality defects, the violated standard or maintenance cost; for delivery defects, the inconsistent contract or invalid evidence. Judge by actual use and impact; do not dismiss a serious real risk merely because it is unlikely.
+
+| Dimension | Blocker (must be fixed before delivery) | Warning (should be corrected or explicitly accepted) |
+|---|---|---|
+| Code correctness | Missing or unreliable important authorized behavior; material business regression; serious stability, data, security or privacy defect; material unauthorized deviation from approved design or governing architecture; fake implementation. | Noncritical behavior defect or target discrepancy with clear practical impact. |
+| Code quality | Violation of mandatory engineering rules, explicitly applicable mandatory coding standards or established architectural constraints; code quality defect with serious practical consequences. | Code quality issues, duplicated rules, dead code and orphan tests, unnecessary abstractions or technical debt with practical maintenance impact. |
+| Delivery quality | Code, DESIGN, glossary or engineering rules violate applicable mandatory consistency or quality standards (including missing required synchronization); required gate fails; false verification or completion claims; unauthorized modifications to protected history, write-set violations or false lifecycle claims. | Authorized adjustment not yet reflected in the Proposal; noncritical delivery maintenance discrepancy or meaningful test coverage gap that does not violate a mandatory gate. |
+
+Noncritical unauthorized deviations still require correction or a user decision. Warnings may be accepted and tracked under the owning workflow. Info / suggestions are valuable technical choices that are not defects. Repository audit uses the same defect severity criteria, but Blocker means a serious defect or mandatory standard violation that must be prioritized, not a blocked delivery. Existing implementations with only optional simplification benefits and no actual defect are suggestions, not Warnings. Do not report normal implementation freedom, accepted limitations, personal preferences, issues without practical benefit or unsupported speculation. Disclose uncertainty about important unconfirmed risks.
+
+## Review reports
+
+Review thoroughly and report concisely in the user's preferred language. For each dimension, state actual scope, status and related finding IDs. Statuses: passed, findings, partially verified, not verified. If findings exist but coverage is incomplete, also indicate partial verification. Describe each finding once even if it spans multiple dimensions. Expand complex cases only as needed for understanding or repair.
+
+### Implementation review report
 
 ```markdown
-# Implementation review
-Scope: {baseline and authority}
+# Implementation Review Report
+Scope: {baseline and authorization}
 Verdict: PASS | REVISE | BLOCK ({N} Blocker / {N} Warning)
 
+## Review dimensions and results
+| Dimension | Actual scope | Status and finding IDs |
+|---|---|---|
+| Code correctness | {checks} | {status; IDs} |
+| Code quality | {checks} | {status; IDs} |
+| Delivery quality | {checks} | {status; IDs} |
+
 ## Blocker
-### B-01: {plain-language problem}
+### B-01: {finding title} ({dimension})
 - Location: {file:line}
-- Problem: {evidence, governing basis if applicable, concrete impact}
-- Fix: {required outcome}
+- Problem: {evidence, applicable basis and actual impact}
+- Required fix: {minimal, direct, reliable correction}
 - Acceptance: {observable check}
 
 ## Warning
-### W-01: {problem}
-{same information, compactly}
+### W-01: {finding title} ({dimension})
+{same as above}
 
 ## Verification results
-{key behavior, actual verification methods and outcomes; explicitly mark items not executed}
+{methods actually used and results; explicitly mark unexecuted checks}
 
 ## Other notes
-{only necessary user decisions, human validation, unverified scope or limitations}
+{only necessary user decisions, manual acceptance, unchecked scope or limitations}
 ```
 
-Omit empty sections. Info, positive findings and technical suggestions together take at most one or two sentences; on PASS briefly state what was verified. Explicitly disclose uncompleted checks; never imply exhaustive coverage or a verified pass when material scope was not reviewed. No internal reasoning trace, process history, or superseded findings.
+Omit empty sections. Limit Info, positive observations and technical suggestions together to one or two sentences. State each fact once. Do not add separate finding summaries, architecture evaluations, debt summaries, repeated conclusions, reasoning logs or withdrawn findings. Do not omit valid findings to shorten the report. No findings does not mean the review passed; do not imply full coverage or successful verification when significant scope remains unchecked.
 
-PASS: no Blocker or Warning in the covered scope; non-blocking suggestions are allowed. REVISE: Warning(s) worth revising but no Blocker; the controller may record accepted Warnings and conditionally pass under the owning workflow. BLOCK: at least one Blocker. Technical suggestions, accepted limitations and pending human-only checks are not defects by themselves; state remaining acceptance limitations. For repo audit, provide ranked concise findings and realistic net reduction when supported.
+PASS: no Blockers or Warnings in the reviewed scope. REVISE: no Blockers, but Warnings worth correcting; the controller may record acceptance and conditionally pass under the owning workflow. BLOCK: at least one Blocker. Unverified items, technical suggestions and accepted limitations are not defects in themselves; disclose remaining acceptance limitations.
+
+### Repository audit report
+
+Reuse the three dimensions and individual finding format. State the audited repository or directory, current revision and actual coverage. Replace PASS / REVISE / BLOCK with finding counts and the main audit conclusions.
+
+Organize findings into serious defects, general defects and optional simplification suggestions; prioritize each group by actual impact, benefit and cost. For each defect, provide the minimal fix and acceptance conditions. For optional suggestions, provide the location, practical benefit and feasible replacement. Include net simplification estimates at the end when supported by reliable evidence. List verification results and unchecked scope. Do not impose delivery gates or decide for the user whether to implement optimizations.
 
 ## After review
 
-The reviewer does not edit or approve delivery. Return findings to the controller/implementer. Complete all applicable checks and report all issues of practical value in the first round. In the second round verify only reported issues and the direct impact of fixes against the same authority, prioritizing agreed acceptance criteria; do not restart the full review. Aim for convergence within two rounds. If not converged, distinguish unresolved original defects, new regressions and first-round omissions; consolidate remaining material issues for the controller. Follow round limits in the owning workflow (e.g. `dev-flow`); if none applies, let the controller decide whether to continue after two rounds. At the limit, stop automatic review cycles and refer the decision to the user. Do not conceal material risks or reopen review for minor issues. The controlling workflow owns user acceptance and integration.
+Implementation reviewers do not modify deliverables or approve delivery. Complete all applicable checks in the first round and report worthwhile findings together to the controller or implementer. In the second round, verify only reported issues and direct impacts of their fixes against the agreed acceptance conditions; do not restart the full review. Aim to converge in two rounds. If not resolved, distinguish unfixed issues, new regressions and first-round omissions, and consolidate remaining material issues. Follow the owning workflow's review-round and acceptance requirements.
 
-## References
-
-- `references/review-rubric.md` — detailed probes, evidence, tests, documentation and debt review.
-- `df-implement`, `rules/testing.md` — minimal implementation and risk-proportionate verification.
-- `dev-proposal` — Proposal authorization and lifecycle.
-- `dev-doc-master`, `space-master` — governing documentation and rule quality standards.
+For repository audits, present findings and optimization suggestions for the user's decision. Do not automatically enter a fix or re-review loop.

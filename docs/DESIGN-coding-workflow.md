@@ -21,7 +21,7 @@
 实施与实施后评审两个流程技能的**现状契约**（授权输入、隔离工作树入口、交付门禁、对抗式评审范围）也由本模块描述：
 
 - **实施** `df-implement`：三种授权来源统一输入，`direct` 默认 `git-worktrees` 隔离实施，交付出口跑覆盖整次交付基线的机械门禁，交付报告携带必填 `DESIGN Sync` 证据块。
-- **实施后评审** `df-implement-review`：对覆盖整次交付基线的完整 diff 做对抗式双向核验，文档质量标准直接引用 `dev-doc-master` 清单。
+- **实施后评审** `df-implement-review`：提供实施评审和全仓审计两种模式，独立检查代码正确性、代码规范性和交付质量。
 
 `Owned Here`：以上五个技能的状态机、目录契约、校验规则与相互路由边界；`df-implement` / `df-implement-review` 不含自有状态机，本模块只约束其输入输出契约与路由位置。
 
@@ -42,7 +42,7 @@
 | `dev-proposal` | 分析讨论设计、编写确定的目标规格、判断是否需要 Proposal、记录批准与 `Delivery`、迁移或归档已交付决策 | `/cupdate-proposal` | `skills/dev-proposal/scripts/verify-proposals.py` |
 | `df-proposal-review` | 实施前独立只读评审 Plan、本体进化提案、业务 Proposal、设计文档 | 无独立命令，由请求方直接加载 | 复用上述两个脚本，自身不带脚本 |
 | `df-implement` | 实施已批准 Proposal（`Delivery: direct`）、明确 Issue 或 Plan Task：实施代码、测试，维护 Proposal 并依次同步现状 DESIGN 与各层级规约 | 无独立命令，由请求方直接加载 | 复用上述两个校验器，自身不带脚本 |
-| `df-implement-review` | 实施后独立只读评审：对照授权来源与完整交付基线 diff 核查提案目标、代码与测试、现状 DESIGN 和各级规约 | 无独立命令，由请求方直接加载 | 复用上述两个校验器，自身不带脚本 |
+| `df-implement-review` | 独立只读评审：检查指定变更或完整交付，或审计指定仓库或目录的当前质量 | 无独立命令，由请求方直接加载 | 复用上述两个校验器，自身不带脚本 |
 
 五个技能都随 `coding` 类型装配单分发（`assembly/archetypes/coding.yaml` 的 `skills` 与 `commands` 段）。装配单引用任一不存在的能力会让空间装配 fail closed，因此挂载与资产必须同批落地。
 
@@ -69,12 +69,11 @@
 
 评审技能同样无自有状态机，只读。它的现状契约：
 
-- **评审范围**：覆盖整次交付基线的完整 `git diff <delivery_base>...HEAD`，与交付出口 `--check-sync --base` 检查同一范围；只有单次未提交改动可直接用 `git diff`。多提交交付只审最后一个提交是评审失效的头号形态。
-- **三段核验**：当前授权 Proposal → 代码及测试，代码 → 项目/模块现状 DESIGN 与术语表，DESIGN → 各级规约；检查受影响但未更新的文档/规约，核实 `DESIGN Sync` 的真实证据和 `--pure-refactor` 理由。
-- **Proposal 生命周期核查**：全交付且有用户验收才迁入 `implemented/`；部分替代全交付时双向互链；完全替代当场吸收删除或归档冻结；未验收的当前提案融入用户明确授权的调整；提前改被替代的历史提案、回退 `implemented/`、改动 `archived/` 均为 Blocker。
-- **质量标准**：现状 DESIGN 按 `dev-doc-master` 审核；各级规约按 `space-master` 审核，不复制两套底座的细则。
-- **严重度**：单纯提案目标偏差为 Warning；真实 Bug、回归、安全缺陷、虚假证据、代码与现状 DESIGN 不一致、DESIGN 与规约或规约之间不一致，以及任一受影响 DESIGN/规约违反适用技能 SOP 和质量要求，均为 Blocker。历史保护和写集违规仍阻断。技术取舍与选型建议为 Info，不冒充缺陷。
-- **报告**：Q1–Q4 检查、PASS/REVISE/BLOCK、只读与两轮收敛目标保持；默认简报使用用户偏好语言，按位置、问题、修复要求、验收组织发现，Info、积极发现和技术建议合计最多一两句话，披露未覆盖范围。
+- **实施评审**：以用户实施要求或相关 Proposal、Plan、Issue、设计规约和工程守则为依据，检查指定未提交变更、提交、PR 或完整交付。多提交交付覆盖完整基线，与交付出口 `--check-sync --base` 范围一致；检查变更的直接影响，不将无关历史技术债列为交付缺陷。
+- **全仓审计**：以指定仓库或目录的当前代码、设计规约和工程守则为依据，检查现有缺陷、规范问题及技术债，不要求存在 diff 或 Proposal，不作交付通过裁决。
+- **三个维度**：代码正确性、代码规范性、交付质量。交付质量检查测试及验证证据、适用的 Proposal、DESIGN、术语表和工程守则；实施评审核实完整基线上的文档同步门禁及纯内部重构豁免。分别引用 `dev-proposal`、`dev-doc-master`、`space-master` 和 `rules/testing.md` 的权威要求。
+- **严重度**：按技能中的三维度定级表判断实际影响和强制要求；一个问题只报告一次，取满足的最高级别。严重缺陷、强制标准违约及虚假验证为 Blocker，非关键缺陷和有实际维护影响的问题为 Warning，非缺陷的可选优化为建议。
+- **报告**：实施评审使用 PASS / REVISE / BLOCK 并以两轮收敛为目标；全仓审计按影响、收益和成本排列缺陷及优化建议，由用户决定是否实施。两种模式均报告实际检查范围、问题证据、修复与验收要求及验证限制。
 
 ### 路由契约
 
@@ -279,8 +278,7 @@ python3 skills/dev-proposal/scripts/verify-proposals.py <proposals-root> [--json
 | `skills/df-proposal-review/SKILL.md` | 三种评审模式与问题清单 |
 | `skills/df-proposal-review/references/review-rubric.md` | 分模式流程、严重度校准与实例 |
 | `skills/df-implement/SKILL.md` | 实施契约入口：授权来源、隔离工作树、交付门禁与 `DESIGN Sync` 报告 |
-| `skills/df-implement-review/SKILL.md` | 实施后评审契约入口：完整基线范围、对抗式核验与严重度校准 |
-| `skills/df-implement-review/references/review-rubric.md` | 评审排查细则：基线范围程序、DESIGN/Proposal 核查清单与严重度标尺 |
+| `skills/df-implement-review/SKILL.md` | 实施评审与全仓审计：范围、三个评审维度、验证、定级及报告要求 |
 | `commands/cupdate-proposal.md` | Proposal 薄命令入口 |
 | `rules/coding-workflow.md` | 跨技能路由与禁止越界 |
 | `assembly/archetypes/coding.yaml` | coding 类型装配单 |
