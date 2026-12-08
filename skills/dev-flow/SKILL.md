@@ -10,7 +10,7 @@ description: >
 
 This skill owns Issue management and the Plan lifecycle. For Issue management alone, use Issue commands under `references/issue-guide.md` without entering the Plan lifecycle. The controller advances the Plan lifecycle, organizes implementation and review, enforces workflow gates, and handles decisions that require user confirmation.
 
-The controller may implement or review directly, or delegate:
+The controller may implement directly or delegate. Arrange review under the handoff rules below:
 
 - Implementation follows `df-implement`.
 - Implementation review follows `df-implement-review`.
@@ -165,7 +165,9 @@ Plan progress, AC commands, and Done evidence are controller-owned acceptance re
 
 ### Implementation review
 
-After all Tasks are implemented, run an implementation review. The controller may load `df-implement-review` and review directly or delegate a reviewer; **the review skill, not an agent name, defines the review rules**.
+After all Tasks are implemented, arrange independent review under `df-implement-review`. For Proposal-driven delivery, hand the Proposal path, delivery candidate, and evidence to the reviewer appointed by the user. The reviewer records the result; the controller does not transcribe it. Issue-driven Plans retain their existing review arrangements. **The review skill, not an agent name, defines the review rules**.
+
+The reviewer does not commit. When the Proposal record is written in the delivery worktree, the controller preserves the reviewer’s text using the authorized delivery commit path before a clean-worktree gate such as `complete` or integration. First confirm that only the record section changed. If committing is not authorized, pause rather than bypass the gate.
 
 #### Review iteration governance
 

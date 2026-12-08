@@ -708,6 +708,103 @@ class ApprovalFormatTests(BaseCase):
         self.assertPass()
 
 
+class ReviewRecordTests(BaseCase):
+    """Review sections are stage markers: the name states the stage that owns it."""
+
+    REVIEW = "\n## Review\n\n- **Verdict**: PASS\n\nNo defects found.\n"
+    VERIFICATION = (
+        "\n## Review and Verification\n\n- **Verdict**: PASS\n\n"
+        "Delivery version checked: working tree.\n"
+    )
+
+    def test_unapproved_proposal_with_review_passes(self) -> None:
+        self.tree.write(
+            "proposed/architecture/2026-11-20-event-bus.md",
+            proposal("Adopt an event bus", "Status: proposed", body=PROPOSED_BODY + self.REVIEW),
+        )
+        self.assertPass()
+
+    def test_approved_proposal_with_review_and_verification_passes(self) -> None:
+        self.tree.write(
+            "proposed/feature/2026-11-21-x.md",
+            proposal("Delivered", "Status: approved", cls="feature",
+                     body=PROPOSED_BODY + self.VERIFICATION,
+                     extra_header=APPROVAL.format(scope="two tables", delivery="direct").strip()),
+        )
+        self.assertPass()
+
+    def test_proposal_without_a_review_record_passes(self) -> None:
+        # Absence is a stage fact, not a defect: no result is recorded yet.
+        self.tree.write("proposed/architecture/2026-11-20-event-bus.md",
+                        proposal("Adopt an event bus", "Status: proposed"))
+        self.assertPass()
+
+    def test_review_left_on_an_approved_proposal_is_rejected(self) -> None:
+        self.tree.write(
+            "proposed/feature/2026-11-21-x.md",
+            proposal("Delivered", "Status: approved", cls="feature",
+                     body=PROPOSED_BODY + self.REVIEW,
+                     extra_header=APPROVAL.format(scope="two tables", delivery="direct").strip()),
+        )
+        self.assertFailsWith("REVIEW_SECTION_WRONG_STAGE")
+
+    def test_verification_on_an_unapproved_proposal_is_rejected(self) -> None:
+        self.tree.write(
+            "proposed/architecture/2026-11-20-event-bus.md",
+            proposal("Adopt an event bus", "Status: proposed", body=PROPOSED_BODY + self.VERIFICATION),
+        )
+        self.assertFailsWith("REVIEW_SECTION_WRONG_STAGE")
+
+    def test_verification_left_after_migration_is_rejected(self) -> None:
+        # The migration step removes the record; a leftover is a contradiction.
+        self.tree.write(
+            "implemented/architecture/2026-10-02-single-loader.md",
+            proposal("Single loader", "Status: implemented",
+                     body=IMPLEMENTED_BODY + self.VERIFICATION),
+        )
+        self.assertFailsWith("REVIEW_SECTION_WRONG_STAGE")
+
+    def test_both_records_on_one_file_are_rejected(self) -> None:
+        self.tree.write(
+            "proposed/feature/2026-11-21-x.md",
+            proposal("Delivered", "Status: approved", cls="feature",
+                     body=PROPOSED_BODY + self.REVIEW + self.VERIFICATION,
+                     extra_header=APPROVAL.format(scope="two tables", delivery="direct").strip()),
+        )
+        self.assertFailsWith("REVIEW_SECTION_WRONG_STAGE")
+
+    def test_review_record_without_a_verdict_is_rejected(self) -> None:
+        self.tree.write(
+            "proposed/architecture/2026-11-20-event-bus.md",
+            proposal("Adopt an event bus", "Status: proposed",
+                     body=PROPOSED_BODY + "\n## Review\n\nNo defects found.\n"),
+        )
+        self.assertFailsWith("REVIEW_VERDICT_MISSING")
+
+    def test_verdict_accepts_every_documented_value(self) -> None:
+        for verdict, name in (("PASS", "a"), ("REVISE", "b"), ("BLOCK", "c")):
+            with self.subTest(verdict=verdict):
+                self.tree.write(
+                    f"proposed/architecture/2026-11-2{len(name)}-{name}-{verdict.lower()}.md",
+                    proposal(name, "Status: proposed",
+                             body=PROPOSED_BODY + f"\n## Review\n\n- **Verdict**: {verdict}\n"),
+                )
+        self.assertPass()
+
+    def test_rejected_and_archived_records_are_exempt(self) -> None:
+        self.tree.write(
+            "rejected/bug-fix/2026-11-15-retry.md",
+            proposal("Retry validation", "Status: rejected — parse errors are deterministic",
+                     cls="bug-fix", body=REJECTED_BODY + self.REVIEW),
+        )
+        self.tree.write(
+            "archived/process/2026-09-01-weekly-release.md",
+            proposal("Weekly release", "Status: implemented\nArchived: 2026-11-20",
+                     cls="process", body=IMPLEMENTED_BODY + self.VERIFICATION),
+        )
+        self.assertPass()
+
+
 class ArchiveAdjacencyTests(BaseCase):
     def test_archive_date_on_the_next_line_passes(self) -> None:
         self.tree.write(

@@ -12,7 +12,7 @@ description: >
 
 Proposal review assesses the correctness, reasonableness and completeness of the design and its functionality. This skill assesses implemented code for correctness, code quality and delivery quality. Do not reassess approved requirements or architecture. If a design change is necessary, explain its actual impact to the user for a decision; do not treat a design trade-off as an implementation defect.
 
-Review and verify independently without modifying code or deliverables. Follow the applicable design specifications and engineering rules, taking into account the product's current stage, actual use cases, scale and trust boundaries.
+Review and verify independently without revising the reviewed material. See After review for the Proposal record write boundary. Follow the applicable design specifications and engineering rules, taking into account the product's current stage, actual use cases, scale and trust boundaries.
 
 Minimalism: base reviews on actual requirements and problems. Avoid overengineering, excessive defenses and refactoring without practical benefit. Follow the minimalism principle in df-implement when suggesting fixes.
 
@@ -145,6 +145,8 @@ Organize findings into serious defects, general defects and optional simplificat
 
 ## After review
 
-Implementation reviewers do not modify deliverables or approve delivery. Complete all applicable checks in the first round and report worthwhile findings together to the controller or implementer. In the second round, verify only reported issues and direct impacts of their fixes against the agreed acceptance conditions; do not restart the full review. Aim to converge in two rounds. If not resolved, distinguish unfixed issues, new regressions and first-round omissions, and consolidate remaining material issues. Follow the owning workflow's review-round and acceptance requirements.
+Reviewers do not revise deliverables or approve delivery. After implementation of a Proposal-driven delivery is complete, the user arranges its independent review and verification; no agent name is required. Work from the designated Proposal path and the actual delivery candidate. Run the verification needed for the assigned scope and distinguish checks you ran, evidence you inspected, and items you could not verify. The reviewer writes or replaces `## Review and Verification` in that Proposal under `dev-proposal/references/lifecycle.md`. Edit only that section; do not change the target design or acceptance criteria or substitute for user acceptance. Interim checks, implementation reviews without a business Proposal, and repository audits only return reports.
+
+Complete all applicable checks in the first round and report worthwhile findings together to the controller or implementer. In the second round, verify only reported issues and direct impacts of their fixes against the agreed acceptance conditions; do not restart the full review. Aim to converge in two rounds. If not resolved, distinguish unfixed issues, new regressions and first-round omissions, and consolidate remaining material issues. Follow the owning workflow's review-round and acceptance requirements.
 
 For repository audits, present findings and optimization suggestions for the user's decision. Do not automatically enter a fix or re-review loop.

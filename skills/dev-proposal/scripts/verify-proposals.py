@@ -23,11 +23,16 @@ Single-snapshot, static, deterministic checks only:
      sections in `implemented/` with planning-era headings forbidden, and the
      proposal-time sections in `rejected/`. Active records use the Design
      Basis skeleton. Archived bodies are frozen and not checked.
-  4. Authorization: `Status: approved` carries `Approved`, `Authorized scope`
+  4. Review records: `## Review` only while the proposal is unapproved,
+     `## Review and Verification` only while it is approved, and either one
+     starts with a `- **Verdict**: PASS | REVISE | BLOCK` line. The section
+     name is the stage, so a record left behind after a migration fails
+     instead of surviving on trust.
+  5. Authorization: `Status: approved` carries `Approved`, `Authorized scope`
      and `Delivery: direct | plan`, with a real calendar date and a named
      approver. This checks shape only; it can never prove that a human approved
      anything.
-  5. Links: relative outbound links resolve inside a non-frozen tree, with no
+  6. Links: relative outbound links resolve inside a non-frozen tree, with no
      local absolute paths. A path segment inside an HTTP(S) URL is a remote
      reference, not a local coordinate, so it is exempt. Archived records are
      excluded from both, because a frozen
@@ -66,6 +71,12 @@ LIFECYCLES = ("proposed", "implemented", "rejected", "archived")
 CLASSES = ("feature", "bug-fix", "simplification", "architecture", "process", "testing")
 
 IMPLEMENTED_FORBIDDEN = ("Proposal", "Plan", "Migration plan", "Acceptance criteria")
+
+# Temporary review records are stage markers: the section name states the stage
+# it belongs to, so a record left behind after a migration is a contradiction
+# rather than a harmless leftover. Archived bodies are frozen and not checked.
+REVIEW_SECTION_PROPOSED = "Review"
+REVIEW_SECTION_APPROVED = "Review and Verification"
 
 REQUIRED_BY_LIFECYCLE = {
     "proposed": ("Problem", "Design Basis", "Proposal", "Acceptance criteria"),
@@ -106,6 +117,8 @@ FIX_HINTS = {
     "STATUS_PATH_MISMATCH": "align the Status value with the lifecycle directory that holds the file",
     "SKELETON_MISSING_SECTION": "add the required section for this lifecycle",
     "SKELETON_FORBIDDEN_SECTION": "remove the planning-era heading and fold it into '## Consequences'",
+    "REVIEW_SECTION_WRONG_STAGE": "move the record to the stage it describes, or remove it once that stage is over",
+    "REVIEW_VERDICT_MISSING": "start the review record with '- **Verdict**: PASS', 'REVISE' or 'BLOCK'",
     "APPROVAL_MISSING": "add 'Approved', 'Authorized scope' and 'Delivery' before treating it as authorized",
     "APPROVAL_BAD_DELIVERY": "set 'Delivery' to 'direct' or 'plan'",
     "APPROVAL_BAD_DATE": "write '- **Approved**: YYYY-MM-DD \u2014 <approver>' with a real calendar date",
@@ -290,6 +303,86 @@ def _check_link_scope(scope: Path, report: Report, seen: set[Path]) -> None:
         _check_links(path, path.read_text(encoding="utf-8"), report)
 
 
+def _section_body(text: str, name: str) -> tuple[int | None, list[str]]:
+    """First `## <name>` section: (heading line number, body lines)."""
+    lines = text.splitlines()
+    start = None
+    for number, line, in_fence in _fence_aware_lines(text):
+        if in_fence:
+            continue
+        match = _H2_RE.match(line)
+        if not match:
+            continue
+        if start is not None:
+            return start, lines[start:number - 1]
+        if match.group(1).strip() == name:
+            start = number
+    if start is None:
+        return None, []
+    return start, lines[start:]
+
+
+def _check_review_records(
+    path: Path, text: str, lifecycle: str, status: str, report: Report
+) -> None:
+    """Stage markers and the verdict line of temporary review records.
+
+    The section name is the stage: `## Review` belongs to an unapproved
+    proposal, `## Review and Verification` to an approved one. Leaving either
+    behind after the stage ends is a contradiction the removal steps are meant
+    to prevent, so a stale record must fail here instead of surviving on
+    trust. Archived bodies are frozen, and a rejected record is a closed
+    decision whose review verdict no longer governs anything, so both are
+    exempt.
+    """
+    if lifecycle in ("archived", "rejected"):
+        return
+    if not status:
+        return  # an unknown stage cannot host a stage-specific section
+    present = _h2_sections(text)
+    forbidden: list[str] = []
+    allowed: str | None = None
+    if lifecycle == "proposed" and status == "proposed":
+        forbidden, allowed = [REVIEW_SECTION_APPROVED], REVIEW_SECTION_PROPOSED
+    elif lifecycle == "proposed" and status == "approved":
+        forbidden, allowed = [REVIEW_SECTION_PROPOSED], REVIEW_SECTION_APPROVED
+    else:
+        forbidden = [REVIEW_SECTION_PROPOSED, REVIEW_SECTION_APPROVED]
+    for name in forbidden:
+        if name in present:
+            report.add(
+                "REVIEW_SECTION_WRONG_STAGE",
+                path,
+                f"'## {name}' does not belong to a {lifecycle}/{status or 'unknown'} record; "
+                "the stage that owned it is over",
+            )
+    if allowed is None or allowed not in present:
+        return
+    if present.count(allowed) > 1:
+        report.add(
+            "REVIEW_SECTION_WRONG_STAGE",
+            path,
+            f"'## {allowed}' appears {present.count(allowed)} times; keep one section for the current stage",
+        )
+    heading_line, body = _section_body(text, allowed)
+    verdict_offset = None
+    for offset, line in enumerate(body):
+        if line.strip():
+            verdict_offset = offset
+            break
+    expected = r"^- \*\*Verdict\*\*:\s*(PASS|REVISE|BLOCK)\b"
+    if verdict_offset is None or not re.match(expected, body[verdict_offset].strip()):
+        line_number = heading_line
+        if heading_line is not None and verdict_offset is not None:
+            line_number = heading_line + verdict_offset + 1
+        report.add(
+            "REVIEW_VERDICT_MISSING",
+            path,
+            f"'## {allowed}' must start with '- **Verdict**: PASS | REVISE | BLOCK'",
+            line_number,
+        )
+
+
 def _check_skeleton(path: Path, text: str, lifecycle: str, report: Report) -> None:
     if lifecycle == "archived":
         return
@@ -453,6 +546,7 @@ def inspect_file(path: Path, lifecycle: str, class_dir: str, report: Report) -> 
 
     _check_skeleton(path, text, lifecycle, report)
     _check_authorization(path, header, normalized, report)
+    _check_review_records(path, text, lifecycle, normalized, report)
     _check_links(path, text, report)
 
 

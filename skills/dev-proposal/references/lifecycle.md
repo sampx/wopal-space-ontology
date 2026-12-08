@@ -107,6 +107,15 @@ Fixed entry and exit sections; `Design Decisions` is optional:
 - `## Design Decisions` (optional): rationale only. Record a choice here only when changing it would be costly, a future reader would find it puzzling without context, and real alternatives were weighed; state context, choice and reason in one to three sentences. Never restate behavior already stated in `## Proposal` — the target solution owns it. Put risk controls in target contracts.
 - `## Acceptance criteria`: cover important contracts; a third party can judge met or unmet.
 
+### Temporary review records
+
+The reviewer writes their own record in the designated business Proposal. The implementer does not self-review, and the controller does not transcribe the result. Place the record at the end, before `## References` if present. Keep one section for the current stage, starting with `- **Verdict**: PASS`, `REVISE`, or `BLOCK`, followed by findings and evidence. Store no reviewer name, date, or round history. Absence means no result is recorded for the current stage. A review record does not change `Status` or substitute for approval or acceptance. Use repository-relative evidence locations and run this skill’s Proposal validation after writing the record; the verifier rejects a section that belongs to a stage the file has already left.
+
+- `Status: proposed`: The proposal reviewer writes `## Review`. The verdict applies only to the design reviewed. After a material revision, do not rely on the prior verdict as evidence of a current pass; the reviewer replaces the record after re-review.
+- `Status: approved`: After implementation is complete, the reviewer appointed by the user writes `## Review and Verification`. Record the delivery version checked, checks actually performed and their results, findings, and unverified items. After rework, do not rely on the prior verdict for a changed candidate; the reviewer replaces the record after re-review.
+
+Before writing, confirm that the Proposal is still at the applicable stage and the reviewed design or candidate has not been replaced. If write access is unavailable, the task is explicitly read-only, or a conflict exists, return the report and state why it was not written. Do not bypass the restriction or have the controller transcribe it.
+
 ### `implemented/` — present tense
 
 Fixed entry and exit sections; `Design Decisions` is optional:
@@ -157,10 +166,11 @@ Keep the body and sections as they stood at archiving, plus the `Archived` line.
 ### `proposed` → `approved`
 
 1. Confirm the user explicitly agreed, and what scope they agreed to.
-2. Add `Approved`, `Authorized scope`, `Delivery`.
-3. Set `Status` to `approved`.
-4. **Keep the location**: it stays in `proposed/<class>/`.
-5. **Commit the approved Proposal before creating the delivery branch or worktree.** Commit it on the integration branch so it becomes part of the delivery baseline.
+2. Confirm that the text being approved is the version the current `## Review` covers. A material revision after that review needs a fresh review first; if the user decides to approve without one, say so plainly instead of carrying an unreviewed version forward as reviewed.
+3. Add `Approved`, `Authorized scope`, `Delivery`.
+4. Set `Status` to `approved` and remove `## Review` in the same change.
+5. **Keep the location**: it stays in `proposed/<class>/`.
+6. **Commit the approved Proposal before creating the delivery branch or worktree.** Commit it on the integration branch so it becomes part of the delivery baseline.
 
 Staying in `proposed/` is deliberate: during delivery, Plans and sibling proposals point at the original path, and moving it breaks them. Present-state `DESIGN.md` / `DESIGN-<module>.md` (including `## References`) must never back-link to a proposal while it sits in `proposed/` or `rejected/`; DESIGN documents link only after it moves into `implemented/` (or sealed `archived/`).
 
@@ -174,7 +184,7 @@ Preconditions: the approved scope is **fully** delivered and the user has accept
 
 1. Move to `implemented/<class>/` without renaming.
 2. Set `Status` to `implemented`.
-3. In the same change, rewrite the skeleton: `## Proposal` to `## Decision`; put the material residual risks and costs in `## Consequences`, remove planning-era headings, and retain the design basis and important decisions.
+3. In the same change, rewrite the skeleton: `## Proposal` to `## Decision`; put the material residual risks and costs in `## Consequences`, remove planning-era headings, and retain the design basis and important decisions. Once final verification and acceptance pass, remove `## Review and Verification` in this transition; keep it for partial delivery or pending acceptance.
 4. Convert the prose to the present tense; remove "planned", "pending", "v1 for now".
 5. Sync the affected present-state DESIGN (`DESIGN.md` / `DESIGN-<module>.md`) in the same delivery and add the relative link inline at the sentence whose behavior the record justifies. DESIGN carries no decision-log section.
 6. Repair every inbound link pointing at the old path.
@@ -231,6 +241,7 @@ The verifier checks relative outbound links in non-frozen directories and local 
 - `{lifecycle}` matches the header `Status`, and the header carries exactly one status line;
 - The identity fields every formatted file needs (`Class`, `Created`) and their values;
 - Required and forbidden skeleton headings;
+- Temporary review records as stage markers: `## Review` only while the proposal is unapproved, `## Review and Verification` only while it is approved, neither in `implemented/`, and either one starting with a `- **Verdict**: PASS | REVISE | BLOCK` line. `rejected/` and `archived/` are not checked;
 - The three authorization fields, a real `Approved` date with a named approver, and the `Delivery` value for `Status: approved`;
 - `archived/` requires `Status: implemented` with `Archived: YYYY-MM-DD` on the line directly below it, and its outbound links are not checked;
 - Non-frozen relative outbound links resolve, no local absolute paths (a segment inside an HTTP(S) URL is not a local path), local inbound links are not broken.

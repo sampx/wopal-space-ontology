@@ -1,7 +1,7 @@
 # DESIGN — Coding Workflow
 
 > **Status**: Active
-> **Updated**: 2026-11-28
+> **Updated**: 2026-12-08
 > **Parent**: `./DESIGN.md`（ontology overall design: Module Architecture section）
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
@@ -16,7 +16,7 @@
 
 - **文档底座** `dev-doc-master`：产品 PRD、产品 DESIGN、项目/模块现状 DESIGN 的写作与确定性校验，是正文表达标准的**唯一**来源。
 - **决定记录** `dev-proposal`：业务/项目 Proposal 的设计分析、分轮讨论、确定目标规格、批准记录、验收前授权调整维护、生命周期迁移、已实施决策的再变更分流，配套确定性校验器 `verify-proposals.py` 与薄命令 `/cupdate-proposal`。
-- **实施前评审** `df-proposal-review`：对 Plan、本体进化提案、业务 Proposal、设计文档的独立只读评审，三种模式分流。
+- **实施前评审** `df-proposal-review`：对 Plan、本体进化提案、业务 Proposal、设计文档的独立评审，三种模式分流。
 
 实施与实施后评审两个流程技能的**现状契约**（授权输入、隔离工作树入口、交付门禁、对抗式评审范围）也由本模块描述：
 
@@ -40,9 +40,9 @@
 |---|---|---|---|
 | `dev-doc-master` | 编写、更新、按模块拆分或校验 PRD、产品 DESIGN、项目/模块现状 DESIGN 及领域术语表 GLOSSARY | `/cupdate-prd`、`/cupdate-design` | `skills/dev-doc-master/scripts/verify-docset.py` |
 | `dev-proposal` | 分析讨论设计、编写确定的目标规格、判断是否需要 Proposal、记录批准与 `Delivery`、迁移或归档已交付决策 | `/cupdate-proposal` | `skills/dev-proposal/scripts/verify-proposals.py` |
-| `df-proposal-review` | 实施前独立只读评审 Plan、本体进化提案、业务 Proposal、设计文档 | 无独立命令，由请求方直接加载 | 复用上述两个脚本，自身不带脚本 |
+| `df-proposal-review` | 实施前独立评审 Plan、本体进化提案、业务 Proposal、设计文档 | 无独立命令，由请求方直接加载 | 复用上述两个脚本，自身不带脚本 |
 | `df-implement` | 实施已批准 Proposal（`Delivery: direct`）、明确 Issue 或 Plan Task：实施代码、测试，维护 Proposal 并依次同步现状 DESIGN 与各层级规约 | 无独立命令，由请求方直接加载 | 复用上述两个校验器，自身不带脚本 |
-| `df-implement-review` | 独立只读评审：检查指定变更或完整交付，或审计指定仓库或目录的当前质量 | 无独立命令，由请求方直接加载 | 复用上述两个校验器，自身不带脚本 |
+| `df-implement-review` | 独立评审和验证指定变更或完整交付，或审计指定仓库或目录的当前质量 | 无独立命令，由请求方直接加载 | 复用上述两个校验器，自身不带脚本 |
 
 五个技能都随 `coding` 类型装配单分发（`assembly/archetypes/coding.yaml` 的 `skills` 与 `commands` 段）。装配单引用任一不存在的能力会让空间装配 fail closed，因此挂载与资产必须同批落地。
 
@@ -52,7 +52,7 @@
 
 评审先核查实质，再复用适用机械门禁。错误方案、关键目标或验收缺失、未授权的 Plan 范围、虚假证据，以及受评审现状 DESIGN 或各级规约违反权威技能 SOP、质量要求或相互不一致，判为 Blocker；非关键验证缺口、已授权调整尚未同步提案或有证据的冗余成本判为 Warning；合理技术建议为 Info。未验证事项不冒充缺陷或已通过。
 
-报告与实施评审采用相同的简明结构：用户偏好语言、范围与结论、问题位置、依据和影响、修正要求、验收方式；Info、积极发现和建议合计最多一两句话。评审只读，不授权实施或审批。
+报告与实施评审采用相同的简明结构：用户偏好语言、范围与结论、问题位置、依据和影响、修正要求、验收方式；Info、积极发现和建议合计最多一两句话。业务 Proposal 批准前，由实际评审者写回方案评审意见及结论。评审者只维护自己的记录，不修订方案，也不授权实施或替用户审批。
 
 ### `df-implement` 实施契约
 
@@ -67,9 +67,10 @@
 
 ### `df-implement-review` 评审契约
 
-评审技能同样无自有状态机，只读。它的现状契约：
+评审技能没有自有状态机。它的现状契约：
 
 - **实施评审**：以用户实施要求或相关 Proposal、Plan、Issue、设计规约和工程守则为依据，检查指定未提交变更、提交、PR 或完整交付。多提交交付覆盖完整基线，与交付出口 `--check-sync --base` 范围一致；检查变更的直接影响，不将无关历史技术债列为交付缺陷。
+- **提案交付的评审和验证**：实施完成后，由用户安排独立评审者。实施者交出对应提案、交付版本和验证证据；评审者亲自核查并写回验证结果和结论，不改交付成果。其他评审只返回报告。
 - **全仓审计**：以指定仓库或目录的当前代码、设计规约和工程守则为依据，检查现有缺陷、规范问题及技术债，不要求存在 diff 或 Proposal，不作交付通过裁决。
 - **三个维度**：代码正确性、代码规范性、交付质量。交付质量检查测试及验证证据、适用的 Proposal、DESIGN、术语表和工程守则；实施评审核实完整基线上的文档同步门禁及纯内部重构豁免。分别引用 `dev-proposal`、`dev-doc-master`、`space-master` 和 `rules/testing.md` 的权威要求。
 - **严重度**：按技能中的三维度定级表判断实际影响和强制要求；一个问题只报告一次，取满足的最高级别。严重缺陷、强制标准违约及虚假验证为 Blocker，非关键缺陷和有实际维护影响的问题为 Warning，非缺陷的可选优化为建议。
@@ -196,7 +197,7 @@ python3 skills/dev-proposal/scripts/verify-proposals.py <proposals-root> [--json
 
 `<proposals-root>` 可以是 `proposals/` 本身，也可以是包含它的目录（自动下探一级）。
 
-报告 28 个分类校验码，分五组；另有一个用法错误码 `ROOT_MISSING`（退出码 2，不进入问题列表）：
+报告 30 个分类校验码，分六组；另有一个用法错误码 `ROOT_MISSING`（退出码 2，不进入问题列表）：
 
 | 组 | 问题码 | 检查内容 |
 |---|---|---|
@@ -204,6 +205,7 @@ python3 skills/dev-proposal/scripts/verify-proposals.py <proposals-root> [--json
 | 状态 | `STATUS_MISSING`、`STATUS_DUPLICATE`、`STATUS_UNKNOWN_VALUE`、`STATUS_REJECTED_NO_REASON`、`STATUS_PATH_MISMATCH` | 状态行唯一性与取值是否匹配所在目录 |
 | 字段 | `CLASS_MISSING`、`CLASS_UNKNOWN_VALUE`、`CLASS_FIELD_MISMATCH`、`CREATED_MISSING`、`CREATED_BAD_DATE`、`APPROVAL_MISSING`、`APPROVAL_BAD_DATE`、`APPROVAL_BAD_DELIVERY`、`ARCHIVE_MISSING_DATE`、`ARCHIVE_DATE_MISPLACED` | 身份字段完整性、授权三字段与归档日期位置 |
 | 骨架 | `SKELETON_MISSING_SECTION`、`SKELETON_FORBIDDEN_SECTION` | 各生命周期必填与禁用章节 |
+| 评审记录 | `REVIEW_SECTION_WRONG_STAGE`、`REVIEW_VERDICT_MISSING` | `## Review` 只在未批准时、`## Review and Verification` 只在已批准时存在，且首行为 `- **Verdict**: PASS \| REVISE \| BLOCK` |
 | 链接 | `LINK_BROKEN_OUTBOUND`、`LINK_ABSOLUTE_PATH`、`LINK_SCOPE_MISSING` | 相对出链可达、无本地绝对路径（HTTP(S) URL 不参与判定）、`--link-scope` 目录存在 |
 
 三条边界：
@@ -212,9 +214,11 @@ python3 skills/dev-proposal/scripts/verify-proposals.py <proposals-root> [--json
 - **归档不查出链**。`archived/` 只校验位置、`Status: implemented` 与 `Archived: YYYY-MM-DD`；历史快照允许指向已不存在的路径。
 - **统一当前格式**。所有非归档提案按当前骨架校验，`Design Basis` 必填；位置错误、根目录游离 Markdown、缺少头部元数据均失败，不跳过。归档正文保持冻结，不要求重写骨架。
 
+评审段用章节名表示阶段，脚本据此禁止串段：未批准的 Proposal 只许有 `## Review`，已批准只许有 `## Review and Verification`，`implemented/` 两者皆禁；`rejected/` 与 `archived/` 是已关闭或冻结的记录，不查评审段。这样"批准时删 `## Review`、迁入 `implemented/` 时删 `## Review and Verification`"从写作约定变成确定性门禁。校验器只认段名与结论行，评审人、日期、轮次仍由写作规范约束。
+
 `--link-scope <docs-dir>`（可重复）把引用 Proposal 的外部文档一并纳入扫描，使移动或删除造成的断链在调用方被发现。退出码 0 通过、1 有问题、2 用法错误。
 
-回归套件 `scripts/test_verify_proposals.py` 含 91 条隔离用例，每条在临时目录自建树，不触碰真实仓库；每个可输出的问题码都有能独立失败的用例。
+回归套件 `scripts/test_verify_proposals.py` 含 101 条隔离用例，每条在临时目录自建树，不触碰真实仓库；每个可输出的问题码都有能独立失败的用例。
 
 ### `verify-docset.py`
 
@@ -230,6 +234,7 @@ python3 skills/dev-proposal/scripts/verify-proposals.py <proposals-root> [--json
 |---|---|---|---|
 | Proposal 生命周期 | 文件头 `Status` 行 | `dev-proposal` 契约 | 只能取四个生命周期值，须与所在目录匹配 |
 | 批准与交付方式 | 文件头 `Approved` / `Authorized scope` / `Delivery` | 用户 | 只有用户批准后由 Agent 录入；格式通过不等于授权 |
+| 临时评审记录 | 业务 Proposal 的评审段 | 实际评审者写入；`dev-proposal` 在迁移时清理 | 只留当前阶段最新一轮；段名即阶段，未批准用 `## Review`、已批准用 `## Review and Verification`、`implemented/` 皆禁，由校验器强制 |
 | 决定归属 | `proposals/{lifecycle}/{class}/` 路径 | 目录布局 | 一项决定只有一个归属，主文档不另建索引 |
 | 设计现状 | `docs/**/DESIGN*.md` | `dev-doc-master` 契约 | 只写已交付、经核实的现实；未落地方案不预写 |
 | 归档冻结 | `archived/<class>/` 路径 + `Archived` 行 | 归档流程 | 冻结后字节稳定，不再接受任何内容改动 |
@@ -246,6 +251,7 @@ python3 skills/dev-proposal/scripts/verify-proposals.py <proposals-root> [--json
 5. **部分不冒充全部**：批准范围未全部交付时不得迁入 `implemented/`，也不得在正文声称已完成。
 6. **装配引用必须解析**：装配单引用的能力缺失会让空间装配 fail closed。
 7. **评审不做二次审批**：审阅已批准 Proposal 派生的 Plan 只核查实施方案与范围忠实度，不重开设计决策。
+8. **评审记录标明阶段**：评审段只在它描述的阶段存在。批准前确认被批准的正文就是 `## Review` 覆盖的版本；批准与迁入 `implemented/` 时同步清理对应评审段，残留由校验器判失败。
 
 失败与恢复：
 
@@ -254,6 +260,8 @@ python3 skills/dev-proposal/scripts/verify-proposals.py <proposals-root> [--json
 | 路径与 `Status` 不匹配 | 校验器报 `STATUS_PATH_MISMATCH`，退出码 1 | 按所在目录改 `Status`，或把文件移回对应目录 |
 | 已实施记录被原地改写决策 | 校验器不报（单快照看不到"曾经是什么"）；由评审报 Blocker | 回退改动，改为新建 `proposed/` 提案并在全交付时双向互链 |
 | 部分交付被迁入 `implemented/` | 骨架可能合法，校验器通过 | 移回 `proposed/` 并恢复 `Status: approved`，或经用户确认收窄范围 |
+| 评审段残留在错误阶段 | 校验器报 `REVIEW_SECTION_WRONG_STAGE` 或 `REVIEW_VERDICT_MISSING` | 批准时删除 `## Review`，迁入 `implemented/` 时删除 `## Review and Verification`；结论行置顶 |
+| 评审记录无法写回 | 没有写权限、要求只读或候选发生变化 | 评审者返回报告并说明未写入原因；主控不代填，旧结论不适用于变更后的候选 |
 | 更名或删除留下断链 | 校验器报 `LINK_BROKEN_OUTBOUND` | 修好入链；外部引用靠 `--link-scope` 覆盖 |
 | 归档记录缺日期 | 校验器报 `ARCHIVE_MISSING_DATE` | 补 `Archived: YYYY-MM-DD`；若已冻结则不得为补字段而解冻，需先确认归档是否真的已完成 |
 | 装配引用悬空 | 空间装配 fail closed，进入不了 coding 空间 | 补齐资产或修正装配单；两者必须同批落地 |

@@ -110,7 +110,7 @@ Proposal（提案）记录本次变更的**确定目标方案、重要决策和�
 - 逐项核对讨论结论，防止遗漏、弱化、未授权扩张、术语冲突和架构偏离。
 - 模拟未参与讨论的实施者：仅看提案及权威引用，能否得到实质一致的职责、接口、状态和行为？仍需猜测的重要决定回到讨论。
 
-自检通过后交独立评审。提案保持 `Status: proposed`，评审通过也不代替用户批准。
+自检通过后交独立评审。评审者按 `references/lifecycle.md` 记录当前阶段的结论，提案保持 `Status: proposed`，评审通过也不代替用户批准。
 
 ## 归属、路径与生命周期
 
@@ -133,7 +133,7 @@ Proposal（提案）记录本次变更的**确定目标方案、重要决策和�
 
 ## 批准与交付
 
-用户批准后补齐 `Approved: YYYY-MM-DD — <approver>`、`Authorized scope`（含明确排除项）及 `Delivery`。状态改为 approved，仍在 proposed 目录。
+用户批准后，先确认要批准的正文就是 `## Review` 覆盖的版本——评审后有过实质修改，先复审再批准。再补齐 `Approved: YYYY-MM-DD — <approver>`、`Authorized scope`（含明确排除项）及 `Delivery`，同一次改动删除 `## Review`。状态改为 approved，仍在 proposed 目录。
 
 `Delivery` 必须由用户选择：
 
@@ -150,7 +150,7 @@ Proposal（提案）记录本次变更的**确定目标方案、重要决策和�
 
 ### 验收后迁移
 
-仅当批准范围全部交付并经用户验收时，迁入 implemented，改 Status，使用 `templates/proposal-implemented.md`：Proposal → Decision，保留 Design Basis 与有价值的决策理由。`## Consequences` 只写仍约束将来工作的实质性遗留风险与代价，不写验收记录、测试或门禁结果，不复述交付内容；清除计划期标题及表述。
+仅当批准范围全部交付并经用户验收时，迁入 implemented，改 Status，使用 `templates/proposal-implemented.md`：Proposal → Decision，保留 Design Basis 与有价值的决策理由。`## Consequences` 只写仍约束将来工作的实质性遗留风险与代价，不写验收记录、测试或门禁结果，不复述交付内容；清除计划期标题及表述，并删除 `## Review and Verification`——交付记录到此结束；部分交付或验收未通过时保留。
 
 同一交付同步受影响的现状 DESIGN 和术语表，在解释该行为的那句 DESIGN 正文处内联挂上已实施记录，并修复所有旧路径入链。DESIGN 不设决策清单章节。部分交付保持 approved。单个 Plan 完成不能触发整个 Proposal 迁移。
 

@@ -151,7 +151,7 @@ DSH_HOME=~/.wopal/dsh/home ellamaka dsh plugin --profile web add <本目录绝�
 
 曾踩过的坑（留此备忘）：为了让 fae/rook 看到 `.wopal/skills`，早期版本在此写死了工作区绝对路径，导致包不可分发。正确解法是删掉声明、由装配补齐 `.dsh/skills`。
 
-角色边界：fae 禁止提问、规划、委派；rook 的只读边界由 fs 沙箱执行策略承担，不因技能可见而放宽。
+角色边界：fae 禁止提问、规划、委派；rook 按评审技能核查并记录，不修订被评审成果。权限仍由宿主沙箱决定，不因技能可见而放宽。
 
 `order` 用 11/12/13，避开内置 standard/ptc/minimal/cordis 的 1..4。
 

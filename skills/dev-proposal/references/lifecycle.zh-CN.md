@@ -107,6 +107,15 @@ Archived: 2026-11-22
 - `## Design Decisions`（可选）：只写理由。仅当改变该选择代价高、读者不看理由会觉得奇怪、且当时确有备选时才写，用一两句说明背景、选择与原因。不要复述 `## Proposal` 已写明的行为，方案本体归它所有。风险控制写进目标契约。
 - `## Acceptance criteria`：覆盖重要契约，第三方可判定。
 
+### 临时评审记录
+
+评审者本人只在本次指定的业务 Proposal 里写自己的记录；实施者不自评，主控不代填。记录放在文末（有 `## References` 时放在其前），对应章节只保留一份，第一行写 `- **Verdict**: PASS`、`REVISE` 或 `BLOCK`，随后写本轮意见和证据。不记评审人、日期或轮次历史。没有记录表示当前阶段无已落盘的结论；记录不改变 `Status`，也不代替批准或验收。证据位置使用仓库相对路径，写回后执行本技能的提案校验；文件已离开的阶段，其评审段会被校验器拒绝。
+
+- `Status: proposed`：方案评审者写 `## Review`，结论只适用于实际审过的方案。实质修改后，旧结论不能用作当前方案通过的证据；复审后由评审者覆盖记录。
+- `Status: approved`：实施完成后，由用户安排的评审和验证者在 `## Review and Verification` 记录所核查的交付版本、实际验证及结果、发现和未验证项。返工后，旧结论不能用于变化后的候选；复核后由评审者覆盖记录。
+
+写回前核对目标仍处于对应阶段、所审方案或候选未被替换。若无写权限、接到只读要求或发现冲突，返回报告并说明未写入和原因，不绕过限制或请主控代填。
+
 ### `implemented/` — 现在时
 
 固定入口与出口，`Design Decisions` 按需保留：
@@ -157,10 +166,11 @@ Archived: 2026-11-22
 ### `proposed` → `approved`
 
 1. 确认用户已明确同意，并明确同意了什么范围。
-2. 追加 `Approved`、`Authorized scope`、`Delivery`。
-3. `Status` 改为 `approved`。
-4. **文件位置不变**，仍在 `proposed/<class>/`。
-5. **创建交付分支或工作树前，先提交已批准的 Proposal**：在集成分支上提交，让它进入交付基线。
+2. 确认要批准的正文就是当前 `## Review` 结论覆盖的版本。评审后有过实质修改，先复审再批准；用户决定不复审直接批准时，明确说明这一事实，不要把未复审的版本当作已评审版本推进。
+3. 追加 `Approved`、`Authorized scope`、`Delivery`。
+4. `Status` 改为 `approved`，同一次改动删除 `## Review`。
+5. **文件位置不变**，仍在 `proposed/<class>/`。
+6. **创建交付分支或工作树前，先提交已批准的 Proposal**：在集成分支上提交，让它进入交付基线。
 
 留在 `proposed/` 是刻意的：实施期内 Plan 与其他关联提案都指向原路径，搬走就会断链。注意：现状 `DESIGN.md` / `DESIGN-<module>.md`（含 `## References`）严禁在 `proposed/` 或 `rejected/` 期间反向链接该提案——只有迁入 `implemented/`（或封存 `archived/`）后才由现状 DESIGN 链接。
 
@@ -174,7 +184,7 @@ Archived: 2026-11-22
 
 1. 移动到 `implemented/<class>/`，文件名不变。
 2. `Status` 改为 `implemented`。
-3. 同一次改动内改写骨架：`## Proposal` → `## Decision`；实质性遗留风险与代价写入 `## Consequences`，删除计划期标题，保留设计依据和重要决策。
+3. 同一次改动内改写骨架：`## Proposal` → `## Decision`；实质性遗留风险与代价写入 `## Consequences`，删除计划期标题，保留设计依据和重要决策。最终验证及验收通过后，在这次迁移中删除 `## Review and Verification`；部分交付或等待验收不提前清理。
 4. 正文转现在时，删掉"计划""待定""v1 先这样"这类计划期表述。
 5. 同交付同步受影响的现状 DESIGN（`DESIGN.md` / `DESIGN-<module>.md`），在解释该行为的那句话处内联挂上相对链接。DESIGN 不设决策清单章节。
 6. 修好所有指向旧路径的入链。
@@ -231,6 +241,7 @@ python3 scripts/verify-proposals.py <proposals-root> --link-scope <文档根目�
 - 路径 `{lifecycle}` 与文件头 `Status` 一致，且文件头只有一条状态行；
 - 每个格式化文件的身份字段（`Class`、`Created`）及其取值；
 - 骨架必填章节与禁用章节；
+- 临时评审记录的阶段标记：未批准只许 `## Review`，已批准只许 `## Review and Verification`，`implemented/` 两者皆禁，且首行为 `- **Verdict**: PASS | REVISE | BLOCK`；`rejected/` 与 `archived/` 不查；
 - `Status: approved` 的三条授权字段、`Approved` 的真实日期与批准人、`Delivery` 取值；
 - `archived/` 的 `Status: implemented` 与紧贴其下一行的 `Archived: YYYY-MM-DD`，不查其出链；
 - 非冻结目录的相对出链可达、无本地绝对路径（HTTP(S) URL 里的路径段不算本地路径）、本地入链不断链。

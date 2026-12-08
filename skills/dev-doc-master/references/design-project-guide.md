@@ -136,6 +136,6 @@ Documentation standards only work when backed by mechanical gates and adversaria
    - Run the structural gate in `consistency.md`; use the actual result and correct failures before handoff.
 3. **Stage 3 — Structured Handoff Gate (`DESIGN Sync` in `df-implement` / `dev-flow`)**:
    - Implementation handoff reports require a non-empty `DESIGN Sync` field attaching either (a) the `verify-docset.py --check-sync` output, updated `DESIGN-<module>.md` sections, and live verification evidence, or (b) an explicit `--pure-refactor` justification and any out-of-scope drift escalated to the coordinator. Coordinators reject handoffs lacking this block.
-4. **Stage 4 — Adversarial Read-Only Review (`df-implement-review`)**:
-   - The isolated read-only reviewer inspects the actual `git diff` against owning DESIGNs: missing DESIGN updates for observable contract/config/error changes or false "pure-refactor" claims raise a **Blocker**.
+4. **Stage 4 — Adversarial Independent Review (`df-implement-review`)**:
+   - The independent reviewer inspects the actual `git diff` against owning DESIGNs: missing DESIGN updates for observable contract/config/error changes or false "pure-refactor" claims raise a **Blocker**.
    - Every updated DESIGN is audited against the **5-Point Required Coverage Checklist**, **Newcomer Test**, **Evidence Review** (checking claimed commands/defaults/paths against real code and test runs), and **Slop Checklist**.

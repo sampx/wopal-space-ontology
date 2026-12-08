@@ -211,7 +211,7 @@ Approval trail:
 | Substantive adjustment after approval lacks user authorization | unapproved new scope → BLOCKER; explicit user authorization not yet integrated into current Proposal → WARNING |
 | `Status: approved` with no approval block | the verifier catches the shape; report it as unauthorized content, not a formatting nit |
 
-**Do not accept a valid format as proof of approval.** The verifier checks that the fields exist and read correctly. Only the conversation establishes that a human granted them. When the authorization evidence is unavailable, disclose it in other notes rather than assuming either way. Before acceptance, integrate explicit user-authorized adjustments under dev-proposal without duplicate approval.
+**Do not accept a valid format as proof of approval.** The verifier checks that the fields exist and read correctly. Only the conversation establishes that a human granted them. When the authorization evidence is unavailable, disclose it in other notes rather than assuming either way. Before acceptance, the Proposal owner integrates explicit user-authorized adjustments under `dev-proposal` without duplicate approval.
 
 ### 6.2 P2 — Do the stated facts hold?
 

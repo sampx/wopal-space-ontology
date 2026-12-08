@@ -212,4 +212,6 @@ Three typical fills: a direct isolated delivery records the worktree, the branch
 
 ## Decisions outside implementation
 
+Once a Proposal-driven implementation is complete, hand over its Proposal path, delivery candidate version, and verification evidence so the user can arrange independent review and verification. The implementer does not fill in the Proposal's review record.
+
 Do not autonomously decide product requirements, expand approved scope, rewrite approved targets or acceptance requirements, or issue the final review verdict while acting under this skill. When delegated by a controlling workflow, also do not commit code or update Plan/progress records; return the implementation and evidence to the controller. Stop and return higher-level decisions to the controlling workflow. A delegated implementation agent submits code, tests, documentation changes inside the authorized write set, and verification evidence — never approvals, never a self-signed task completion, never Plan Done records; the controller verifies and writes those back.

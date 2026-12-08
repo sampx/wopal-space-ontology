@@ -114,7 +114,7 @@ Record the choice itself in the target solution. Separate rationale is useful wh
 - Reconcile the specification with confirmed decisions; detect omissions, weakening, unauthorized expansion, terminology conflicts, and architectural drift.
 - Simulate an implementer absent from discussion: can the Proposal and its authority references determine materially equivalent responsibilities, interfaces, state, and behavior? Return to discussion if a material choice still requires guessing.
 
-After self-check, send for independent review. Keep `Status: proposed`; a review pass is not user approval.
+After self-check, send for independent review. The reviewer records the current-stage verdict under `references/lifecycle.md`. Keep `Status: proposed`; a review pass is not user approval.
 
 ## Ownership, path, and lifecycle
 
@@ -137,7 +137,7 @@ Archiving does not introduce another Status. Handle rejected or obsolete records
 
 ## Approval and delivery
 
-Once the user approves, add `Approved: YYYY-MM-DD — <approver>`, `Authorized scope` (including explicit exclusions), and `Delivery`. Set approved and retain the proposed path.
+Once the user approves, confirm the approved text is the version `## Review` covered — a material revision after that review needs a fresh review first. Then add `Approved: YYYY-MM-DD — <approver>`, `Authorized scope` (including explicit exclusions), and `Delivery`; remove `## Review` in the same change. Set approved and retain the proposed path.
 
 The user must choose `Delivery`:
 
@@ -154,7 +154,7 @@ Integrate changes into the existing scope, design basis, target solution, accept
 
 ### Migrate after acceptance
 
-Only after full approved delivery and user acceptance, move to implemented, change Status and use `templates/proposal-implemented.md`: Proposal → Decision, preserving Design Basis and important rationale. `## Consequences` carries only the material residual risks and costs that still constrain future work — never acceptance logs, test or gate results, or restated delivery. Remove planning-era headings and prose.
+Only after full approved delivery and user acceptance, move to implemented, change Status and use `templates/proposal-implemented.md`: Proposal → Decision, preserving Design Basis and important rationale. `## Consequences` carries only the material residual risks and costs that still constrain future work — never acceptance logs, test or gate results, or restated delivery. Remove planning-era headings and prose, and remove `## Review and Verification` — the delivery record ends here. Keep it when the delivery is partial or acceptance is still pending.
 
 In the same delivery, synchronize affected present-state DESIGNs and glossary, link the implemented record inline from the DESIGN sentence whose behavior it justifies, and repair inbound links. Partial delivery stays approved. Completing one Plan cannot migrate the entire Proposal.
 

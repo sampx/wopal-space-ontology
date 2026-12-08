@@ -10,7 +10,7 @@ description: >
 
 本技能负责 Issue 管理与 Plan 生命周期。仅管理 Issue 时，按 `references/issue-guide.md` 使用 Issue 命令，不进入 Plan 生命周期。主控者负责推进 Plan 生命周期、组织实施与评审、执行流程门禁，并处理需要用户确认的决策。
 
-主控者可以自行实施或评审，也可以委派：
+主控者可以自行实施或委派。评审按下文的交接规则安排：
 
 - 实施工作遵循 `df-implement`。
 - 实施评审遵循 `df-implement-review`。
@@ -165,7 +165,9 @@ Plan 进度、AC 命令和 Done 证据是主控者的验收记录，不是实施
 
 ### Implementation review
 
-所有 Task 完成后，必须执行一次实施评审。主控者可以自己加载 `df-implement-review` 评审，也可以委派评审者；**评审技能而不是 Agent 名字定义评审规则**。
+所有 Task 实施完成后，按 `df-implement-review` 执行独立评审。提案驱动的交付把对应提案路径、交付候选和证据交给用户安排的评审者；实际评审者写回结果，主控不代填。Issue 驱动的 Plan 沿用现有评审安排。**评审技能而不是 Agent 名字定义评审规则**。
+
+评审者不提交。若提案记录写在交付工作树，主控在要求工作树干净的 `complete` 或集成前，沿用已授权的交付提交路径保存评审者原文。先确认只有记录段变化；未取得提交授权就暂停，不绕过门禁。
 
 #### Review iteration governance
 

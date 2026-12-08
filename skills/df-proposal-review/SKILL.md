@@ -1,7 +1,7 @@
 ---
 name: df-proposal-review
 description: >
-  Independent read-only review of business/project Proposals, Plans, ontology
+  Independent review of business/project Proposals, Plans, ontology
   evolution proposals, PRDs, DESIGN documents, and domain glossaries. Use to assess design
   correctness, feasibility, acceptance and unnecessary complexity.
   Proposal authoring and maintenance belong to dev-proposal or
@@ -13,7 +13,7 @@ description: >
 
 ## Review object and authority
 
-Judge whether the proposal can achieve the user's goal correctly, completely and simply, and whether it is implementable and verifiable. Review substance before facts and format. Stay independent and read-only; do not decide product direction or edit for the author.
+Judge whether the proposal can achieve the user's goal correctly, completely and simply, and whether it is implementable and verifiable. Review substance before facts and format. Stay independent; do not decide product direction or revise the material for the author.
 
 Choose the mode from the actual object:
 
@@ -45,7 +45,7 @@ Reuse applicable mechanical gates (`flow.sh plan check`, `wopal space evo check`
 
 Load `dev-proposal` and its `references/specification.md` and relevant `references/practices.md`, plus the applicable `dev-doc-master` contract and glossary standards. Follow rubric §6; independently discover governing documents rather than trusting the Design Basis list. Check confirmed discussion decisions when available. Apply the current skeleton to every non-archived Proposal. Do not require a separate Design Decisions, Alternatives considered or Risks section just to fill a template.
 
-An unapproved draft may identify open decisions; a material unresolved choice prevents a readiness PASS even if honestly disclosed. For approved Proposals, actual user decisions establish authorization, not valid formatting. Before acceptance, integrate explicit user-authorized decisions (including expanded scope or a change of direction) into the existing Proposal without duplicate approval. Undecided substantive changes still require the user's decision; disclose unavailable authorization evidence instead of assuming a violation. Protect historical `implemented/` decisions and frozen archives under `dev-proposal`.
+An unapproved draft may identify open decisions; a material unresolved choice prevents a readiness PASS even if honestly disclosed. For approved Proposals, actual user decisions establish authorization, not valid formatting. Before acceptance, the Proposal owner integrates explicit user-authorized decisions (including expanded scope or a change of direction) under `dev-proposal` without duplicate approval. Undecided substantive changes still require the user's decision; disclose unavailable authorization evidence instead of assuming a violation. Protect historical `implemented/` decisions and frozen archives under `dev-proposal`.
 
 Use the user's preferred language and clear, concise, affirmative target-state prose. Replace superseded statements, maintain coherent scope, design basis, target contracts, acceptance and material rationale/residual risks, and avoid appended process history or invented alternatives.
 
@@ -112,6 +112,8 @@ Omit empty sections. Info, positive findings and technical suggestions together 
 PASS: no Blocker or Warning in covered scope. REVISE: Warning(s), no Blocker. BLOCK: at least one Blocker. Unverified items are not defects by themselves, but material unverified checks cannot be represented as passed.
 
 ## After review
+
+For the designated, not-yet-approved business Proposal, the reviewer writes or replaces `## Review` in that Proposal under `dev-proposal/references/lifecycle.md`. Put the verdict first and summarize the report within that section. Do not modify anything outside it. For other review objects, return the report without writing it into the artifact.
 
 Review does not authorize implementation, approval or status changes. Return findings to the document owner. Re-review fixes and their direct impact; aim to converge in two rounds without hiding grounded findings or reopening accepted choices. The controlling workflow handles approval, implementation and acceptance.
 
