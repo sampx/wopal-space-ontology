@@ -54,7 +54,7 @@ Enter at the stage the user requests; simple approval, migration, or fact mainte
 | 1. Investigate | Determine need and ownership; verify facts, decisions, governing constraints | Problem and design basis understood |
 | 2. Discuss | Model domain, discuss decision dependencies in rounds, test scenarios and risks | All material decisions settled |
 | 3. Write | Synthesize Proposal specification, acceptance and verification boundaries; self-check | `Status: proposed` |
-| 4. Review | Independent `df-proposal-review`; resolve material findings | Ready for user decision |
+| 4. Review (optional) | Independent `df-proposal-review`; resolve material findings; the user may skip it | Ready for user decision |
 | 5. Approve | User approves scope and selects Delivery; commit approved record | `Status: approved` |
 | 6. Deliver | Route implementation; maintain explicitly authorized adjustments | Evidence matches authorization |
 | 7. Close | Migrate after full delivery and user acceptance; handle supersession | `Status: implemented` |
@@ -114,7 +114,26 @@ Record the choice itself in the target solution. Separate rationale is useful wh
 - Reconcile the specification with confirmed decisions; detect omissions, weakening, unauthorized expansion, terminology conflicts, and architectural drift.
 - Simulate an implementer absent from discussion: can the Proposal and its authority references determine materially equivalent responsibilities, interfaces, state, and behavior? Return to discussion if a material choice still requires guessing.
 
-After self-check, send for independent review. The reviewer records the current-stage verdict under `references/lifecycle.md`. Keep `Status: proposed`; a review pass is not user approval.
+After self-check you may send the Proposal for independent review; the user may also skip it, which does not block approval. The reviewer records the verdict under `references/lifecycle.md` and mirrors that verdict into the file header. Keep `Status: proposed`; a review pass is not user approval.
+
+### Two gates
+
+| Gate | When | What it judges | Where it is recorded | Who decides |
+|---|---|---|---|---|
+| Design review | Before approval | Whether the direction is right | `## Review` at the end plus the header `Review` line | The user decides whether to review and how many rounds |
+| Delivery verification | After implementation | Whether the result is right | `## Review and Verification` plus the header `Verification` line | The user decides the verification form |
+
+A Proposal can be approved only after design review passes, and moves to `implemented` only after delivery verification passes.
+
+### Status governs design decisions only
+
+`Status` tracks the lifecycle of the design decision (proposed / approved / implemented / rejected); it never describes implementation progress. Whether and how far work has progressed belongs to Plans and the Flow Graph, not to the Proposal.
+
+### An umbrella Proposal does not copy its children's status
+
+An umbrella Proposal that governs several child Proposals records only the authorized scope and dependency order, never the children's statuses — a copied status is a second source of truth that disagrees as soon as anyone edits one side. The umbrella status changes in exactly two places: `approved` when the user approves the overall contract, and `implemented` when every child Proposal in the authorized scope has been delivered and verified. Nothing changes in between.
+
+Attach that check to an action: **each time a child Proposal closes out its delivery**, check whether every child listed in the umbrella's authorized scope is now `implemented`. If all are, propose moving the umbrella to `implemented`; otherwise leave it alone. Do not rely on remembering to synchronize, and do not record progress in the umbrella.
 
 ## Ownership, path, and lifecycle
 
@@ -138,7 +157,13 @@ Archiving does not introduce another Status. Handle rejected or obsolete records
 
 ## Approval and delivery
 
-Once the user approves, confirm the approved text is the version `## Review` covered — a material revision after that review needs a fresh review first. Then add `Approved: YYYY-MM-DD — <approver>`, `Authorized scope` (including explicit exclusions), and `Delivery`; remove `## Review` in the same change. Set approved and retain the proposed path.
+Once the user approves, confirm the approved text is the version `## Review` covered — a material revision after that review needs a fresh review first. Then add `Approved: YYYY-MM-DD — <approver>`, `Authorized scope` (including explicit exclusions), and `Delivery`; in the same change remove the detailed `## Review` section at the end. Set approved and retain the proposed path. The header `Review` verdict line stays: it only records whether this Proposal was reviewed, not the review's detail.
+
+### Re-reviewing after approval
+
+The user may still ask for another review after approving, whether or not the text changed. In that case return the status to `proposed`, drop `Approved`, `Authorized scope`, and `Delivery`, run the review again, and let the user approve once more. Returning and re-approving are ordinary round trips, not an error state, and they need no extra explanation in the file.
+
+While it is back at `proposed` the Proposal no longer authorizes implementation; work already started keeps its current state under the pre-acceptance rules and waits for the new verdict.
 
 The user must choose `Delivery`:
 

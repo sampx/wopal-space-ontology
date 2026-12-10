@@ -89,7 +89,25 @@ A file with `Status: approved` needs all three, and a missing one means it is no
 - `Authorized scope`: one sentence that answers what was approved and what was not. "Everything" with no boundary is not a scope.
 - `Delivery`: `direct` or `plan` only, and it must be the user's choice.
 
-The script can check that all three exist and are well-formed, but **a passing check does not mean anyone approved**. Approval is a human act; an agent never fills it in.
+The script can check that all three exist and are well-formed, but **a passing check does not mean anyone approved**. Approval is the user's decision; recording it is the agent's job. Once the user makes the call the agent writes these three lines, and the agent never makes the approval decision for the user.
+
+### Review verdict line (optional)
+
+```markdown
+- **Review**: PASS — 2026-12-10
+```
+
+Record one verdict line when the Proposal went through design review; when the user skips review, omit the line entirely — absence means it was not reviewed, and no "skipped" placeholder is needed. The line records only the verdict; findings and evidence live in the `## Review` section at the end, and a verdict here that disagrees with that section is a contradiction the validator reports.
+
+This line is the Proposal's own history, so it **survives approval**. What approval removes is the detailed `## Review` section, because those findings do not help implementation and only consume the implementer's context. A new Proposal starts without this line.
+
+### Delivery verification verdict line (optional)
+
+```markdown
+- **Verification**: PASS — 2026-12-20
+```
+
+Record one line after implementation completes and the user verifies, paired with `## Review and Verification` at the end. Omit it for partial delivery or pending acceptance.
 
 ### Archive fields
 
@@ -123,10 +141,12 @@ Fixed entry and exit sections; `Design Decisions` is optional:
 
 ### Temporary review records
 
-The reviewer writes their own record in the designated business Proposal. The implementer does not self-review, and the controller does not transcribe the result. Place the record at the end, before `## References` if present. Keep one section for the current stage, starting with `- **Verdict**: PASS`, `REVISE`, or `BLOCK`, followed by findings and evidence. Store no reviewer name, date, or round history. Absence means no result is recorded for the current stage. A review record does not change `Status` or substitute for approval or acceptance. Use repository-relative evidence locations and run this skill’s Proposal validation after writing the record; the verifier rejects a section that belongs to a stage the file has already left.
+Design review is optional: when the user skips it the Proposal can still be approved. The reviewer writes their own record in the designated business Proposal. The implementer does not self-review, and the controller does not transcribe the result. Place the record at the end, before `## References` if present. Keep one section for the current stage, starting with `- **Verdict**: PASS`, `REVISE`, or `BLOCK`, followed by findings and evidence. Store no reviewer name, date, or round history. Absence means no result is recorded for the current stage. A review record does not change `Status` or substitute for approval or acceptance. Mirror the verdict into the header `Review` line. Use repository-relative evidence locations and run this skill’s Proposal validation after writing the record; the verifier rejects a section that belongs to a stage the file has already left.
 
-- `Status: proposed`: The proposal reviewer writes `## Review`. The verdict applies only to the design reviewed. After a material revision, do not rely on the prior verdict as evidence of a current pass; the reviewer replaces the record after re-review.
-- `Status: approved`: After implementation is complete, the reviewer appointed by the user writes `## Review and Verification`. Record the delivery version checked, checks actually performed and their results, findings, and unverified items. After rework, do not rely on the prior verdict for a changed candidate; the reviewer replaces the record after re-review.
+- `Status: proposed`: The proposal reviewer writes `## Review`. The verdict applies only to the design reviewed. After a material revision, do not rely on the prior verdict as evidence of a current pass; whether to re-review is the user's call, and after re-review the reviewer replaces both the record and the header verdict line.
+- `Status: approved`: The reviewer appointed by the user writes `## Review and Verification`. Record the delivery version checked, checks actually performed and their results, findings, and unverified items. After rework, do not rely on the prior verdict for a changed candidate; the reviewer replaces the record after re-review.
+
+Approval removes the detailed `## Review` section but keeps the header `Review` verdict line. If the user wants another review after approval, return the status to `proposed` (see the return step in the migration checklist) instead of attaching `## Review` to an `approved` file.
 
 Before writing, confirm that the Proposal is still at the applicable stage and the reviewed design or candidate has not been replaced. If write access is unavailable, the task is explicitly read-only, or a conflict exists, return the report and state why it was not written. Do not bypass the restriction or have the controller transcribe it.
 
@@ -182,9 +202,20 @@ Keep the body and sections as they stood at archiving, plus the `Archived` line.
 1. Confirm the user explicitly agreed, and what scope they agreed to.
 2. Confirm that the text being approved is the version the current `## Review` covers. A material revision after that review needs a fresh review first; if the user decides to approve without one, say so plainly instead of carrying an unreviewed version forward as reviewed.
 3. Add `Approved`, `Authorized scope`, `Delivery`.
-4. Set `Status` to `approved` and remove `## Review` in the same change.
+4. Set `Status` to `approved` and remove the detailed `## Review` section in the same change; keep the header `Review` verdict line.
 5. **Keep the location**: it stays in `proposed/<class>/`.
 6. **Commit the approved Proposal before creating the delivery branch or worktree.** Commit it on the integration branch so it becomes part of the delivery baseline.
+
+### `approved` → `proposed` (the user asks for another review)
+
+The user may ask for another review after approving, whether or not the text changed. Then:
+
+1. Set `Status` back to `proposed`.
+2. Remove `Approved`, `Authorized scope`, and `Delivery`.
+3. Keep the header `Review` verdict line as-is until the new review replaces it.
+4. Keep the location.
+
+While it is back at `proposed` the Proposal no longer authorizes implementation. After the new review passes, the user approves again through the `proposed` → `approved` checklist above. This is an ordinary round trip, not an error state.
 
 Staying in `proposed/` is deliberate: during delivery, Plans and sibling proposals point at the original path, and moving it breaks them. Present-state `DESIGN.md` / `DESIGN-<module>.md` (including `## References`) must never back-link to a proposal while it sits in `proposed/` or `rejected/`; DESIGN documents link only after it moves into `implemented/` (or sealed `archived/`).
 

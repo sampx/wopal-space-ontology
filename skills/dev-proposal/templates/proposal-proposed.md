@@ -7,6 +7,8 @@ Status: proposed
 
 <!-- Resolve material design decisions before writing the formal specification per specification.md. Use the user's preferred language and determinate target-state prose. Progress belongs to Plans and Issues. -->
 
+<!-- Optional: when the Proposal went through design review, add `- **Review**: PASS — YYYY-MM-DD` under Created, matching the `## Review` section. Omit the line when the user skips review. -->
+
 ## Problem
 
 <!-- Current problem, impact, and change goal. -->

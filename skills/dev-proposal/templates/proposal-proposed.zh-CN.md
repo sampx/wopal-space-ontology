@@ -7,6 +7,8 @@ Status: proposed
 
 <!-- 先完成重要设计讨论，再按 specification.md 整理正式规格。使用用户偏好语言和明确的目标态；执行进度归 Plan 与 Issue。 -->
 
+<!-- 可选：做过方案评审时在 Created 下补一行 `- **Review**: PASS — YYYY-MM-DD`，结论与文末 ## Review 段一致；用户跳过评审则不需要此行。 -->
+
 ## Problem
 
 <!-- 当前问题、影响及变更目标。 -->
