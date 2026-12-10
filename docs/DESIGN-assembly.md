@@ -1,12 +1,20 @@
 # DESIGN — Assembly Model
 
 > **Status**: Active
-> **Updated**: 2026-10-31
+> **Updated**: 2026-12-10
 > **Parent**: `./DESIGN.md`（ontology overall design: Module Architecture section）
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
 
 ---
+
+## Overview and Scope
+
+装配模型回答一个问题：一个新空间该长什么样、该装哪些能力。空间类型用一份装配单（archetype）声明它要哪些 Agent、技能、规则、命令、插件与通用路径；同类型再用一份骨架（schema）声明运行态和空间根的目录结构；模板负责把文件渲染到目标位置。共享本地服务读这三样输入，在 `<space>/.wopal/` 物化出一个可写的能力视图。
+
+最重要的限制是：装配定义本身不进入空间。空间里只有物化结果，装配源头始终留在中央仓库，因此升级装配规则不会散落进各空间副本。
+
+本文件拥有装配单、骨架、模板的字段语义，能力引用与通用路径的解析规则，稀疏物化机制，以及三层配置的写权限划分。能力资产本身的内容归 `./DESIGN-capabilities.md`；来源输入与运行时加载衔接归 `./DESIGN-distribution.md`；装配选择如何随进化演进归 `./DESIGN-evolution.md`。
 
 ## Assembly Definitions vs Capability Assets
 
@@ -96,7 +104,7 @@ paths:
 
 装配单覆盖五类可装配能力：`agents`、`skills`、`rules`、`commands`、`plugins`，以及类目之外资产用的 `paths` 段。前四类按**能力引用**声明（语法见 Capability Reference Syntax and Resolution）；`plugins` 按「settings 段名 → 插件名列表」的映射声明，键是装配目标段名（`ellamaka` 段对应引擎的 server 插件装配，`tui` 段对应 TUI 插件装配），值是物化时在能力资产目录下解析为对应资产、并写入该段 `plugin` 数组的插件名。物化规则对每个段键一致：`settings[<段>].plugin += ../plugins/<插件名>`。`paths` 段声明五类之外的任意目录与文件，语法与能力引用一致（无类目前缀）。
 
-类目之外的资产由 `paths` 段装配；新的类型化扩展类目（如 `scripts`）在出现真实需求时按后续演进定义。
+类目之外的资产由 `paths` 段装配；五类能力之外的内容一律走 `paths`，不另开类目目录。
 
 ## Space Schema
 
@@ -261,13 +269,13 @@ Agent 可以直接在空间 `.wopal` worktree 中创建新能力。`space capabi
 
 `space sync` 的进度与对齐情况由本体 `main` 和 `space/<name>` refs 的祖先关系计算。上次同步提交可作为本地诊断记录，但不是下行决策输入，也不作为根仓库受跟踪文件的高频字段。状态显示分别报告双向提交差异、稀疏健康、本地装配覆盖与未跟踪文件，不使用一个混合含义的 revision 一致性布尔值。
 
-`space-meta.json` 的最小结构为 `version`、`type`、`schema`、`source.ontology` 与 `include`、`exclude` 两组规范引用身份（如 `skill:dev-flow`、`path:dsh`）。`include` 挂载未在类型默认组合中的已提交共享资产；`exclude` 仅在本空间停用类型默认的完整声明。两组互斥，引用以其规范形态校验；`include` 在候选本体树中必须存在。快照 revision、时间戳和物化能力清单均由 refs、当前装配单及选择计算，不作为持久判定输入。状态维护服务原子替换文件，状态缺失或损坏时拒绝重算，不用空集合修复。有效装配按完整资产身份计算：
+`space-meta.json`（当前格式版本 2）的最小结构为 `version`、`type`、`schema`、`source.ontology` 与 `include`、`exclude`、`private` 三组规范引用身份（如 `skill:dev-flow`、`path:dsh`）。`include` 挂载未在类型默认组合中的已提交共享资产；`exclude` 仅在本空间停用类型默认的完整声明；`private` 记录显式持有、尚未提交的本地内容，其内容由 CLI 在 `.wopal-space/state/held/` 下备份。三组互斥，引用以其规范形态校验；`include` 在候选本体树中必须存在。快照 revision、时间戳和物化能力清单均由 refs、当前装配单及选择计算，不作为持久判定输入。状态维护服务原子替换文件，状态缺失或损坏时拒绝重算，不用空集合修复。有效装配按完整资产身份计算：
 
 ```text
-物化资产 =（当前类型装配单的能力与 paths ∪ include）− exclude
+物化资产 =（当前类型装配单的能力与 paths ∪ include ∪ private）− exclude
 ```
 
-**本地选择读法**：`include` = 额外挂载（类型默认之外、额外要的共享资产），`exclude` = 本地停用（类型默认之内、本空间不要的）。两组都是相对类型默认的**差量**，不是完整清单。内容进入 local main 但仅在一个空间选择挂载，属于装配隔离；不执行原生 Git/GitHub PR 只影响上游发布，不影响本机其他空间主动挂载。
+**本地选择读法**：`include` = 额外挂载（类型默认之外、额外要的共享资产），`exclude` = 本地停用（类型默认之内、本空间不要的），`private` = 显式持有的本地内容。三组都是相对类型默认的**差量**，不是完整清单。内容进入 local main 但仅在一个空间选择挂载，属于装配隔离；不执行原生 Git/GitHub PR 只影响上游发布，不影响本机其他空间主动挂载。
 
 稀疏范围由有效资产的路径、必要装配定义以及当前未跟踪文件的临时保盘路径派生；状态只持有资产身份，不存资产内部文件路径。`include` 的共享文件即使仅本空间挂载，仍能随空间分支提交进入 local main。未跟踪文件只是 working-tree 事实：同步和重物化在触及这些路径前先做碰撞检查，既不自动提交，也不覆盖或删除。
 
@@ -289,7 +297,7 @@ Agent 可以直接在空间 `.wopal` worktree 中创建新能力。`space capabi
 | 删除     | 恢复             | 文件级删除作为共享内容变更；完整能力的本地卸载由显式 `remove --local` 执行 | 正常删除         |
 | 重命名   | 恢复             | 按遮蔽旧路径 + 新增新路径处理                                              | 正常重命名       |
 
-受保护路径的删除或重命名由写入命令在提交前从索引与工作区一并恢复，不产生提交。恢复使用路径级操作（`git restore --staged --worktree <path>`），不触碰用户的其他未提交改动。
+受保护路径的删除或重命名由写入命令在提交前从 `HEAD` 恢复对应文件，不产生提交；恢复是路径级操作（`git checkout HEAD -- <path>`），不触碰用户的其他未提交改动。
 
 ## Configuration Layers and Write Authority
 
@@ -313,7 +321,7 @@ Agent 可以直接在空间 `.wopal` worktree 中创建新能力。`space capabi
 
 共享 `settings.jsonc` 不硬编码插件引用。装配单的 `plugins` 字段是插件声明的唯一真相源：共享服务在 space init/API 或 CLI 装配工作流请求时读取装配单，按声明的段把插件引用生成到空间级 `settings.local.jsonc` 的对应段——`ellamaka` 段写 `ellamaka.plugin`（引擎的 server 插件装配），`tui` 段写 `tui.plugin`（TUI 插件装配）。两类装配项由消费方各自装载：引擎按 `ellamaka.plugin` 装 server 插件，TUI 运行时按 `tui.plugin` 装 TUI 插件。该文件可由共享装配服务再生——换机器后重新按装配单装配即恢复，因此不进入版本控制。
 
-**插件条目只含路径引用，零内联配置。** 插件引用生成时只写路径（如 `["../plugins/wopal-plugin"]`），不携带 options——条目是纯装配事实，保证可再生。插件的行为配置统一放 settings 的 `wopal.pluginConfig.<插件名>` 节，走配置继承链（用户全局默认 → 空间覆写）。装配单可以为插件声明默认配置（`configDefaults`），共享装配服务把默认值补丁写进 `wopal.pluginConfig` 节而不是内联进条目——默认值与用户调整都落在继承链上，现有配置读取和插件参数消费保持；设置面板与通用 config schema 属于阶段 3，不在本轮实现。
+**插件条目只含路径引用，零内联配置。** 插件引用生成时只写路径（如 `["../plugins/wopal-plugin"]`），不携带 options——条目是纯装配事实，保证可再生。插件的行为配置统一放 settings 的 `wopal.pluginConfig.<插件名>` 节，走配置继承链（用户全局默认 → 空间覆写），由用户与 CLI `config` 命令族维护。
 
 插件在 settings 中的引用使用相对空间 config 目录的路径（`../plugins/<name>`），使同一份配置在所有空间与机器上一致。
 
@@ -423,7 +431,7 @@ Markdown table 维护规则：
 
 工作容器（如 `projects/`、`contents/`、`docs/`）由骨架声明决定，随空间类型不同。`labs/`、`external/`、`scripts/` 属于特定 space 的组织扩展，不进入最小模板；若用户后续创建这些目录，由 `/init` 扫描后再写入实例 `STRUCTURE.md`。
 
-空间骨架声明确定性创建结构与模板映射，Consumption rules are in Schema Consumption Rules.
+空间骨架声明确定性创建结构与模板映射，消费规则见 Schema Consumption Rules。
 
 `.gitignore` 由共享服务首次渲染；重复初始化时若已存在 .gitignore，共享服务保留现有内容，并报告缺失的 WopalSpace 建议忽略项。
 
@@ -457,3 +465,33 @@ Markdown table 维护规则：
 | `space-master`  | 空间技能根与流程路由总入口 | 任务意图不清、空间运维、技能体系、流程选择、多 Space 管理；本体维护与进化路由至 `ontology-evolution` |
 | `agents-collab` | 子代理协作协议             | 任何 fae、rook 或 general 子代理委派前                                                               |
 | `dev-flow`      | Issue/Plan 驱动开发状态机  | Issue、Plan、审批、执行、验证、归档                                                                  |
+
+## Business Rules and Failure Boundaries
+
+生效规则：
+
+1. **装配单是空间初始化的唯一依据**：类型、能力组合、插件段与通用路径全部从 `assembly/archetypes/<type>.yaml` 读出，不存在第二处默认清单。
+2. **能力引用严格解析**：`<kind>:<path>` 按结尾形态机械判定为文件、无扩展名文件、一级文件集合或目录，逐项检查存在性；不隐式补扩展名、不做候选探测。任一引用解析失败即 fail fast。
+3. **`.gitignore` 必须物化**：它落在稀疏范围外时磁盘上不存在，忽略规则失效，用户放入的敏感文件会被当成普通文件纳入版本控制。这是安全约束。
+4. **稀疏范围是白名单**：不在范围内的文件不落盘；范围由类型装配单、空间级选择与未跟踪保盘路径共同派生。
+5. **保护路径只防删改不防改内容**：装配单、骨架、模板、根 `.gitignore`、根 `AGENTS.md` / `AGENTS.zh-CN.md` 的删除或重命名由写入命令在提交前恢复，内容本身可自由修改并随同步上行。
+6. **运行时配置只写 `settings.local.jsonc`**：`settings.jsonc` 随空间分支汇入中央能力池，任何实例内容写入都会污染所有空间。
+7. **插件条目零内联配置**：条目只含 `../plugins/<name>` 路径，行为参数统一走 `wopal.pluginConfig.<插件名>`。
+8. **能力内容与装配选择正交**：文件是否共享由是否进入本体 Git 决定，能力是否被某空间使用由装配单与 `space-meta.json` 的 `include` / `exclude` / `private` 决定；两者互不暗示。
+
+失败与恢复：
+
+| 失败 | 表现 | 恢复 |
+| --- | --- | --- |
+| 必需模板缺失 | 共享服务 fail fast，报告缺失模板与 ontology source/path，registry 与 active space 保持不变 | 在 `assembly/templates/` 补齐模板后重跑 `space init` |
+| 能力引用无法解析 | fail fast，报告引用、类目与可操作提示（缺扩展名补 `<ext>` 或 `.noext`，指向目录补 `/`） | 修正装配单或补齐资产 |
+| 引用碰撞 | 重算在写入前拒绝，列出碰撞路径 | 纳管提交保留的内容，或移走/删除临时文件 |
+| 未跟踪路径被触及 | 同步或重物化在首个文件变更前停止，绝不覆盖或删除 | 用户决定保留则先纳管，否则自行移动或删除 |
+| 受保护路径被删/改名 | 写入命令在提交前从索引与工作区恢复，不产生提交 | 无需人工介入；已提交时按内容变更修回 |
+| `space-meta.json` 缺失或损坏 | 状态维护服务拒绝重算，不用空集合修复 | 从空间根仓库恢复该文件后重试 |
+
+已知边界：
+
+- 装配定义不物化，空间内没有装配单副本；查看当前类型装配组合须读本体仓库或 `wopal space capability list`。
+- `paths` 段不承诺被任何运行时自动加载，消费方式由使用方自行约定。
+- 装配的跨仓库与网络写入不存在单一 Git 原子事务，失败按记录的回执与幂等重试入口处理。

@@ -1,16 +1,9 @@
 # Ontology — Space Soul, Regulations and Capability Genome Toolkit
 
 > **Status**: Active
-> **Updated**: 2026-10-25
+> **Updated**: 2026-12-10
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
-> **Sub-DESIGNs**:
->
-> - `./DESIGN-assembly.md` — Assembly model: manifest, schema, template and configuration layers
-> - `./DESIGN-capabilities.md` — Capability system: Agent, skill, command, rule, plugin and script
-> - `./DESIGN-distribution.md` — Distribution contract: source input, materialization and runtime loading
-> - `./DESIGN-evolution.md` — Evolution loop: collaboration model, self-evolution and design knowledge layering
-> - `./DESIGN-wopal-plugin.md` — wopal-plugin overall design
 
 ---
 
@@ -26,53 +19,38 @@ ontology 是 WopalSpace 的 Space Ontology 层，也是空间灵魂、规约与�
 
 ## Capability Scope
 
-ontology 拥有的目标态能力组：
+ontology 提供的已交付能力组：
 
-| 能力域     | 拥有的目标能力                                                                                                                             | 明确边界                                    |
+| 能力域     | 已交付能力                                                                                                                             | 明确边界                                    |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
 | Agent 体系 | 4 维核心角色（Wopal/Fae/Rook + Maka）跨类型常驻；类型差异由 skills / rules 能力装配承载，不靠新增代理切分                                  | 不持有 Agent runtime 实现；不硬编码微型工种 |
 | 技能生态   | 空间根 / 工作流 / 专用技能池，通过空间装配清单（BOM）按需物化与 JIT 动态注入                                                               | 不判断技能产品价值，不负责 skill 内容设计   |
-| 命令体系   | 覆盖空间维护、自进化、项目管理、开发支持、上下文管理，可覆盖内置命令                                                                       | 不实现命令执行引擎                          |
+| 命令体系   | 覆盖空间维护、自进化、文档管理、开发支持与上下文管理，可覆盖内置命令                                                                       | 不实现命令执行引擎                          |
 | 规则体系   | 项目级 + 空间级 + 领域专属规则，wopal-plugin 条件匹配注入                                                                                  | 不修改 ellamaka 核心行为                    |
-| 运行时插件 | wopal-plugin 提供规则注入、任务委派、记忆系统、上下文管理四大能力，8 个 plugin tools                                                       | 仅限插件内部，不侵入技能/规则/命令          |
+| 运行时插件 | wopal-plugin 提供规则注入、任务委派、记忆系统、上下文管理与 Skill 动态装配，共 8 个工具                                                     | 仅限插件内部，不侵入技能/规则/命令          |
 | 模板与装配 | 空间骨架与模板 + 类型装配单（`assembly/archetypes/*.yaml`，声明 agents / skills / rules / commands / plugins 五类能力与 `paths` 通用路径） | 不持有空间运行态实例                        |
 | 辅助脚本   | ontology 维护、git hooks 与辅助自动化脚本                                                                                                  | 仅承担辅助维护动作                          |
 
 ---
 
-## Key Decisions
-
-| Decision                                                     | Rationale                                                                                                                                                                                                                                  |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 声明式优于命令式                                             | 本体声明"空间应该有什么"，引擎负责解释执行。Markdown + YAML 是一等公民。                                                                                                                                                                   |
-| 灵魂与操作分离                                               | Agent 灵魂文件只定义角色边界与决策原则（"我是谁"），操作知识由技能承载（"我怎么做"）。                                                                                                                                                     |
-| 提示词目标化（Outcome-Oriented）优于过程干涉（Hand-Holding） | 面向 2026 前沿模型原生推理与测试时计算（TTC），提示词只给目标与验证门禁，不承载操作说教，不干涉过程。                                                                                                                                      |
-| 中央能力池集中维护 + 空间装配 worktree（BOM 装配模型）       | 本体资产在单一 `main` 分支集中维护，通过 `assembly/archetypes/*.yaml` 声明装配单，空间端以装配 worktree（sparse-checkout）按需物化。一处优化全域受益，进化经 `space sync` 汇入 local main。                                                |
-| 提案与落地分离                                               | Maka 负责分析会话错误、用户纠偏与记忆经验并撰写提案，Wopal 也可以撰写；落地由 Wopal 主控、Fae 在空间 worktree 内规范提交、Rook 审查守门。                                                                                                  |
-| 本体进化与代码开发分流                                       | 本体能力进化的执行流程由 `ontology-evolution` 技能拥有，代码项目开发流程由 `dev-flow` 拥有。两条流程的对象不同，状态词汇互不重合。本体能力是全空间类型的常驻关注点，代码开发工作流属于 coding 类型，分流后每个空间只装配其实际需要的流程。 |
-| 插件适配原则                                                 | wopal-plugin 是运行时插件，集中提供规则注入、任务委派、记忆系统和上下文管理，插件能实现尽量不改造 engine。                                                                                                                                 |
-| 运行时装配经会话级权限落地                                   | 能力装配以会话级权限为注入通道，会话创建时授予、生命周期内稳定。装配参数只接受能力名称，权限规则由插件构造，Agent 不接触权限细节。                                                                                                         |
-| Plugin instance 隔离                                         | Ellamaka 通过 `PluginInput.wopalSpaceRoot` 传递可选空间根。wopal-plugin 为每次 `server(input)` 调用构造独立 RuntimeContext、effective env、logger 与 memory client。                                                                       |
-
----
-
 ## Module Architecture
 
-ontology 由装配定义与六类能力资产构成。模块细节分见各子设计。
+ontology 由装配定义与多类能力资产构成。下表把每个模块映射到它的载体目录（`Source Carrier`）与详细设计，`--check-sync` 据此把代码改动分配给对应的子设计。
 
-| 模块       | 职责                                               | 载体                | 详细设计                   |
-| ---------- | -------------------------------------------------- | ------------------- | -------------------------- |
-| 装配定义   | 类型装配单、空间骨架与模板，是空间初始化的唯一依据 | `assembly/`         | `./DESIGN-assembly.md`     |
-| Agent 体系 | 四维核心角色的灵魂定义与权限基线                   | `agents/*.md`       | `./DESIGN-capabilities.md` |
-| 技能体系   | 三级技能池，按触发条件注入                         | `skills/*/SKILL.md` | `./DESIGN-capabilities.md` |
-| 命令体系   | 空间维护、进化、文档、开发支持与上下文管理命令     | `commands/`         | `./DESIGN-capabilities.md` |
-| 规则体系   | 项目级、空间级与 Agent 专属规则                    | `rules/`            | `./DESIGN-capabilities.md` |
-| 插件体系   | wopal-plugin 与 TUI 品牌插件                       | `plugins/<name>/`   | `./DESIGN-wopal-plugin.md` |
-| 辅助脚本   | ontology 维护与开发辅助                            | `scripts/`          | `./DESIGN-capabilities.md` |
-| 进化闭环   | 能力演化、同步与防污染审查                         | 跨模块              | `./DESIGN-evolution.md`    |
-| 开发工作流 | 决定记录、实施前评审与文档底座的协作契约           | 跨模块              | `./DESIGN-coding-workflow.md` |
+| 模块       | 职责                                                    | Source Carrier                | 详细设计                     |
+| ---------- | ------------------------------------------------------- | ----------------------------- | ---------------------------- |
+| 装配定义   | 类型装配单、空间骨架与模板，是空间初始化的唯一依据      | `assembly/`                   | `./DESIGN-assembly.md`       |
+| Agent 体系 | 四维核心角色的灵魂定义与权限基线                        | `agents/`                     | `./DESIGN-capabilities.md`   |
+| 技能体系   | 三级技能池，按触发条件注入                              | `skills/`                     | `./DESIGN-capabilities.md`   |
+| 命令体系   | 空间维护、进化、文档、开发支持与上下文管理命令          | `commands/`                   | `./DESIGN-capabilities.md`   |
+| 规则体系   | 项目级、空间级与 Agent 专属规则                         | `rules/`                      | `./DESIGN-capabilities.md`   |
+| 插件体系   | wopal-plugin 与 TUI 品牌插件                            | `plugins/`                    | `./DESIGN-wopal-plugin.md`   |
+| 辅助脚本   | ontology 维护与开发辅助                                 | `scripts/`                    | `./DESIGN-capabilities.md`   |
+| 分发与物化 | 来源输入、装配 worktree 物化与运行时加载衔接            | -                             | `./DESIGN-distribution.md`   |
+| 进化闭环   | 能力演化、同步与防污染审查                              | `skills/ontology-evolution/`  | `./DESIGN-evolution.md`      |
+| 开发工作流 | 决定记录、实施前评审与文档底座的协作契约                | `skills/dev-doc-master/`、`skills/dev-proposal/`、`skills/df-proposal-review/`、`skills/df-implement/`、`skills/df-implement-review/`、`rules/coding-workflow.md`、`commands/cupdate-proposal.md` | `./DESIGN-coding-workflow.md` |
 
-装配定义与能力资产是两个层级的语义：装配定义回答「空间该长什么样、该装什么能力」，能力资产是「可被装配的武器本身」。装配定义本身不作为能力资产被装配单声明；其内容作为始终装配清单成员无条件物化进空间（清单与机制见 `./DESIGN-assembly.md` 的 Sparse Materialization Mechanics）。
+装配定义与能力资产是两个层级的语义：装配定义回答「空间该长什么样、该装什么能力」，能力资产是「可被装配的武器本身」。装配定义本身不作为能力资产被装配单声明；其内容作为始终装配清单成员无条件物化进空间（清单与机制见 `./DESIGN-assembly.md` 的 Sparse Materialization Mechanics）。分发与物化模块的大部分实现位于 Ellamaka 与 Wopal CLI 仓库，本设计只描述其契约，因此没有本体侧的载体目录。
 
 ---
 
@@ -111,10 +89,11 @@ ellamaka 在 wopal-space mode 下从 ontology 加载：
 | `wopal_task_reply`  | 双向通信与恢复                                                               |
 | `wopal_task_abort`  | 任务终止                                                                     |
 | `wopal_task_finish` | 任务完成清理                                                                 |
+| `wopal_skill_grant` | 向当前或指定子会话的 Skill Overlay 追加已发现 Skill（只增不减）               |
 | `memory_manage`     | LanceDB 记忆 CRUD 与语义检索（list/stats/search/add/update/delete/injected） |
 | `context_manage`    | 会话上下文管理（status/dump/compact）+ 蒸馏（distill/confirm/cancel）        |
 
-`wopal_task` 的装配参数只接受能力名称数组。武器库查询由 wopal-cli 的 `wopal space capability list` 命令承载，真相源为 ellamaka 引擎发现层。清单字段、清单契约与派发契约的完整定义见 `./DESIGN-wopal-plugin.md` 的 Capability Assembly Module 章节。
+`wopal_task` 的装配参数只接受能力名称数组。武器库查询由 wopal-cli 的 `wopal space capability list` 命令承载，真相源为 ellamaka 引擎发现层，按 `skill` / `rule` / `tool` 三类返回全局与空间的有效能力集。清单字段、清单契约与派发契约的完整定义见 `./DESIGN-wopal-plugin.md` 的 Skill Dynamic Assembly 章节。
 
 ### CLI Command Surface
 
@@ -124,8 +103,10 @@ ellamaka 在 wopal-space mode 下从 ontology 加载：
 | `wopal space status`                       | 只读空间状态与装配状态                          |
 | `wopal space sync`                         | 与 local main 双向对齐                          |
 | `wopal space capability add/remove`        | 增删空间装配能力                                |
-| `wopal space capability list`              | 查询空间武器库有效能力集（四类武器，全局+空间） |
-| `wopal ontology install/status/sync` | 本体安装、状态与来源链对齐                    |
+| `wopal space capability list`              | 查询空间有效能力集（skill / rule / tool，全局+空间） |
+| `wopal space evo <family>`                 | 本体进化提案状态机、隔离实施与集成              |
+| `wopal ontology install/list/status/sync`  | 本体安装、列举、来源链状态与对齐                |
+| `wopal ontology capability list`           | 只读列出本体能力池的全部能力                    |
 
 命令语义与边界见 `./DESIGN-evolution.md` 的 Maintenance and Distribution Command Surface 章节。
 
@@ -147,11 +128,11 @@ wopal space init my-space --type content
 
 clone 模式为默认，`--fork` 进入 fork 模式（详见 `./DESIGN-evolution.md`）。`STRUCTURE.md` 模板中的 ontology source 使用 `${ONTOLOGY_REPO}` 占位符。
 
-User 解析：fork 模式优先从 `origin` remote 解析 GitHub owner；clone 模式尝试 `gh api user`；fallback OS 用户名 slug 化。
+User 解析：fork 模式优先从 `origin` remote 解析 GitHub owner；clone 模式依次尝试 `gh api user` 与带 token 的 GitHub API；都失败时回退到 slug 化后的 OS 用户名。
 
 空间装配记录：空间根仓库跟踪 `.wopal-space/space-meta.json` 中的类型、骨架、ontology 来源与本空间能力/通用路径的选择；CLI 只提交其管理的状态变更。同步进度由本体 Git refs 计算，装配详情见 `./DESIGN-assembly.md`。
 
-配置写入 `$WOPAL_HOME/config/settings.jsonc` 的 `ontologies.<name>` 节点（含 `path`、`origin`、`upstream`、`fork`）和 `spaces.<name>` 节点（含 `ontology`、`branch`、`user`、`type`）。
+配置写入 `$WOPAL_HOME/config/settings.jsonc` 的 `ontologies.<name>` 节点（含 `upstream`、`path`、`origin`、`fork`）和 `spaces.<name>` 节点（含 `path`、`name`、`ontology`、`branch`、`type`、`createdAt` 与可选 `skillsDir` / `skillsInboxDir`）。
 
 共享服务负责确定性空间准备；CLI 负责命令编排和输出：
 
@@ -236,18 +217,41 @@ Runtime 维护由 ontology commands 驱动：`/init`（结构校准）、`/wopal
 
 ## Plan Workflow Contract
 
-开发流程由 dev-flow 拥有：planning → reviewing → approved → executing → verifying → done。approve 保存语义版本绑定的用户授权并停留 approved；显式 begin 在实际环境准备后进入 executing。计划批准、图构建和排期均不创建 worktree。通用 Provider 提供规范化 Plan 描述、审批与幂等 prepare/begin，时间与服务归 Wopal CLI。
+代码项目开发流程由 `dev-flow` 拥有，状态机为 `planning → reviewing → executing → verifying → done → archived`。`approve --confirm` 确认当前 Plan 版本并进入 `executing`，`complete` 进入 `verifying`，`verify --confirm` 进入 `done`，`archive` 结束。Plan 内容与生命周期状态记在 Plan 文件的 `Status` 字段；`submit` 到 `archive` 之间的实施依赖与顺序记在 `.wopal-space/plans/active-graph.json`。每个 Plan Task 固定目标、范围、公开契约与可验证完成条件，内部实施步骤由实施 Agent 依据最新代码确定。
 
-本体能力进化流程由 `ontology-evolution` 拥有：draft → accepted → implementing → validating → archived。提案默认不带 Issue 载体，用户明确要求时才引入评审。进化流程的推进状态记在提案的 `Stage` 字段，代码开发的 Plan 记在 `Status` 字段，两套字段名与词表都不重叠，使同一空间内的两类工作在流程上不会被混淆。进化提案文档位于本体仓库 `docs/evolutions/`，与它所改变的能力资产同行一条分发链路；实施、隔离与交付纪律见 `./DESIGN-evolution.md`。
+本体能力进化流程由 `ontology-evolution` 拥有，状态机为 `draft → accepted → implementing → validating → archived`。提案默认不带 Issue 载体；推进状态记在提案的 `Stage` 字段，由 `wopal space evo` 命令族维护。两套流程的对象不同：前者面向 `projects/` 下的代码仓库，后者面向空间自身的本体能力资产，字段名与词表都不重叠。进化提案文档位于本体仓库 `docs/evolutions/`，与它所改变的能力资产同行一条分发链路；实施、隔离与交付纪律见 `./DESIGN-evolution.md`。
 
-Plan 支持 outcome-driven 与 detailed 格式。前者固定目标、范围、依赖、公开契约和可验证完成条件，内部文件与实施步骤由 Agent 根据最新代码确定；所有校验/审查/完成入口遵循相同 profile 语义。上游成果变化时细化实现，目标/权限/依赖契约变化时重新评审。
+跨项目 Plan 编排方向（依赖 DAG、排期与受控自动实施）尚在产品设计阶段，其范围与验收记录在产品仓库 `docs/products/wopal-space/phases/wopal-space-p4-plan-orchestration.md`。ontology 只发布能力装配与版本，不含工作流状态机，技能也不依赖调度器才能独立使用。
 
-跨项目边界遵循 [Plan Orchestration](../../docs/products/wopal-space/DESIGN-plan-orchestration.md)。ontology 装配发布 Provider 能力与版本，CLI 不复制工作流状态机，技能不依赖调度器才能独立使用。
+## Business Rules and Failure Boundaries
 
-## Reference Documents
+生效规则：
+
+1. **local main 是能力唯一真相源**：共享能力只在中央仓库维护，空间独有提交是待集成的进化，不是第二套能力池。
+2. **装配引用必须解析**：装配单、骨架或模板引用的任何能力缺失，都会让空间装配 fail closed，空间无法初始化。
+3. **`.gitignore` 与根 `AGENTS.md` 必须物化**：它们落在稀疏范围外会让敏感文件被误提交、启动入口缺失；删除或重命名由写入命令在提交前从 `HEAD` 恢复。
+4. **运行时配置只写 `settings.local.jsonc`**：`settings.jsonc` 随空间分支汇入中央能力池，实例相关内容写入会污染所有空间。
+5. **能力内容与装配选择正交**：文件是否共享由是否进入本体 Git 决定，能力是否被某空间使用由装配单与 `space-meta.json` 的 `include` / `exclude` / `private` 决定。
+6. **加载链路改动以重启验证为准**：涉及 `agents/`、`skills/`、`commands/`、`rules/`、`plugins/` 的加载方式变化，须在用户重启 ellamaka 后确认实际加载结果。
+
+失败与恢复：
+
+| 失败 | 表现 | 恢复 |
+| --- | --- | --- |
+| 装配引用悬空 | 空间初始化 fail closed，报缺失引用与 ontology source | 补齐能力资产或修正装配单，两者同批落地 |
+| 必需模板缺失 | 共享服务 fail fast，报告缺失模板，registry 与 active space 不变 | 在 `assembly/templates/` 补文件后重跑 |
+| 保护路径被删除或重命名 | 写入命令在提交前恢复，不产生提交 | 无需人工介入；若已提交，按内容变更修回 |
+| 配置文件被误改 | `settings.jsonc` 被写入实例内容，污染中央能力池 | 回退该文件，改写到 `settings.local.jsonc` |
+| 同步碰撞未跟踪文件 | `space sync` 在首个文件变更前拒绝并列出路径 | 用户决定保留则先纳管提交，否则移走或删除 |
+
+已知边界：
+
+- ontology 本身不持有运行态：记忆、会话、空间结构、`space-meta.json` 均归各自 owner，本设计只描述契约。
+- 阶段范围与验收归产品仓库 `docs/products/wopal-space/phases/`，架构细节不在其中查找。
+- 业务规则统一收在本节与各子设计的 `## Business Rules and Failure Boundaries`，不另设独立规则文件。
+
+## References
 
 | 文档                                | 说明                                |
 | ----------------------------------- | ----------------------------------- |
-| `projects/wopal-cli/docs/DESIGN.md` | wopal-cli 子系统设计 — 统一操作入口 |
-| `.wopal/docs/GAPS.md`               | 设计优化落地追踪                    |
-| `.wopal/docs/BUSINESS_RULES.md`     | 本体业务规则                        |
+| `../../projects/wopal-cli/docs/DESIGN.md` | wopal-cli 子系统设计 — 统一操作入口 |

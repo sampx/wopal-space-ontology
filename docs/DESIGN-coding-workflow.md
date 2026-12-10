@@ -1,7 +1,7 @@
 # DESIGN — Coding Workflow
 
 > **Status**: Active
-> **Updated**: 2026-12-08
+> **Updated**: 2026-12-10
 > **Parent**: `./DESIGN.md`（ontology overall design: Module Architecture section）
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
@@ -162,7 +162,7 @@ Agent 可以陈述客观事实（涉及几个仓库、是否需要并行、是�
 
 ### 验收前的授权调整
 
-已批准但未验收的 Proposal 是当前交付目标、设计决定、范围和验收要求的唯一来源。自动化实施不自行改目标；用户参与测试、验证时明确授权的新增、扩围或方向调整，优先在代码变更前融入原提案，已经实施的在交付前补齐。提案以用户偏好语言、正向肯定的目标态写作，原地替换失效内容并同步授权范围、验收、重要决策理由及剩余风险，保持状态、路径、基线不变，不重复审批。共享成果由主控协调。
+已批准但未验收的 Proposal 是当前交付目标、设计决定、范围和验收要求的唯一来源。自动化实施不自行改目标；用户参与测试、验证时明确授权的新增、扩围或方向调整，优先在代码变更前融入原提案，已经实施的在交付前补齐。提案以用户偏好语言、正向肯定的措辞写作，原地替换失效内容并同步授权范围、验收、重要决策理由及剩余风险，保持状态、路径、基线不变，不重复审批。共享成果由主控协调。
 
 ### 已实施决策的再变更
 
@@ -197,7 +197,7 @@ python3 skills/dev-proposal/scripts/verify-proposals.py <proposals-root> [--json
 
 `<proposals-root>` 可以是 `proposals/` 本身，也可以是包含它的目录（自动下探一级）。
 
-报告 30 个分类校验码，分六组；另有一个用法错误码 `ROOT_MISSING`（退出码 2，不进入问题列表）：
+报告 32 个分类校验码，分六组；另有一个用法错误码 `ROOT_MISSING`（退出码 2，不进入问题列表）：
 
 | 组 | 问题码 | 检查内容 |
 |---|---|---|
@@ -206,7 +206,7 @@ python3 skills/dev-proposal/scripts/verify-proposals.py <proposals-root> [--json
 | 字段 | `CLASS_MISSING`、`CLASS_UNKNOWN_VALUE`、`CLASS_FIELD_MISMATCH`、`CREATED_MISSING`、`CREATED_BAD_DATE`、`APPROVAL_MISSING`、`APPROVAL_BAD_DATE`、`APPROVAL_BAD_DELIVERY`、`ARCHIVE_MISSING_DATE`、`ARCHIVE_DATE_MISPLACED` | 身份字段完整性、授权三字段与归档日期位置 |
 | 骨架 | `SKELETON_MISSING_SECTION`、`SKELETON_FORBIDDEN_SECTION` | 各生命周期必填与禁用章节 |
 | 评审记录 | `REVIEW_SECTION_WRONG_STAGE`、`REVIEW_VERDICT_MISSING` | `## Review` 只在未批准时、`## Review and Verification` 只在已批准时存在，且首行为 `- **Verdict**: PASS \| REVISE \| BLOCK` |
-| 链接 | `LINK_BROKEN_OUTBOUND`、`LINK_ABSOLUTE_PATH`、`LINK_SCOPE_MISSING` | 相对出链可达、无本地绝对路径（HTTP(S) URL 不参与判定）、`--link-scope` 目录存在 |
+| 链接 | `LINK_BROKEN_OUTBOUND`、`LINK_ABSOLUTE_PATH`、`LINK_SCOPE_MISSING`、`LINK_UNANCHORED_CROSS_PROJECT`、`LINK_OUTSIDE_REPOSITORY` | 相对出链可达、无本地绝对路径（HTTP(S) URL 不参与判定）、`--link-scope` 目录存在、跨仓链接锚定在空间根（不可见时降级为 warning） |
 
 三条边界：
 
@@ -218,7 +218,7 @@ python3 skills/dev-proposal/scripts/verify-proposals.py <proposals-root> [--json
 
 `--link-scope <docs-dir>`（可重复）把引用 Proposal 的外部文档一并纳入扫描，使移动或删除造成的断链在调用方被发现。退出码 0 通过、1 有问题、2 用法错误。
 
-回归套件 `scripts/test_verify_proposals.py` 含 101 条隔离用例，每条在临时目录自建树，不触碰真实仓库；每个可输出的问题码都有能独立失败的用例。
+回归套件 `scripts/test_verify_proposals.py` 含 109 条隔离用例，每条在临时目录自建树，不触碰真实仓库；每个可输出的问题码都有能独立失败的用例。
 
 ### `verify-docset.py`
 
@@ -272,21 +272,4 @@ python3 skills/dev-proposal/scripts/verify-proposals.py <proposals-root> [--json
 - 是否值得写 Proposal 属语义判断，脚本不参与。
 - `dev-proposal` 目前不调用 `dev-flow` 派生 Plan：`Delivery: plan` 是记录在案的用户决定，具体拆解由用户安排。
 
-## Reference Documents
-
-| Document | Purpose |
-|---|---|
-| `./DESIGN-capabilities.md` | 技能、命令、规则体系总览 |
-| `./DESIGN-evolution.md` | 本体能力进化状态机（与本模块分流） |
-| `skills/dev-doc-master/SKILL.md` | 文档底座入口与路由 |
-| `skills/dev-doc-master/references/design-project-guide.md` | 现状 DESIGN 写作与审查指南 |
-| `skills/dev-proposal/SKILL.md` | Proposal 生命周期入口 |
-| `skills/dev-proposal/references/lifecycle.md` | 字段、迁移清单与校验器边界的完整细则 |
-| `skills/dev-proposal/references/supersession.md` | 再变更分流的判断细则 |
-| `skills/df-proposal-review/SKILL.md` | 三种评审模式与问题清单 |
-| `skills/df-proposal-review/references/review-rubric.md` | 分模式流程、严重度校准与实例 |
-| `skills/df-implement/SKILL.md` | 实施契约入口：授权来源、隔离工作树、交付门禁与 `DESIGN Sync` 报告 |
-| `skills/df-implement-review/SKILL.md` | 实施评审与全仓审计：范围、三个评审维度、验证、定级及报告要求 |
-| `commands/cupdate-proposal.md` | Proposal 薄命令入口 |
-| `rules/coding-workflow.md` | 跨技能路由与禁止越界 |
-| `assembly/archetypes/coding.yaml` | coding 类型装配单 |
+本模块的五个技能、两个校验器入口与装配位置见上文的技能入口表与 `Source Carrier` 行；技能、命令、规则体系的整体形态见 [`./DESIGN-capabilities.md`](./DESIGN-capabilities.md)，本体能力进化状态机与代码开发流程的分流见 [`./DESIGN-evolution.md`](./DESIGN-evolution.md)。

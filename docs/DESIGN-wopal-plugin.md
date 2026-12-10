@@ -1,49 +1,33 @@
 # DESIGN — wopal-plugin Overall Design
 
 > **Status**: Active
-> **Updated**: 2026-11-23
+> **Updated**: 2026-12-10
 > **Parent**: `./DESIGN.md`（ontology overall design: Plugin System and Configuration sections）
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
 
 ---
 
-## Project Role
+## Overview and Scope
 
-wopal-plugin 是 WopalSpace 在 ellamaka 运行时上的专用插件，以 TypeScript 编写、Bun 执行。插件在 Agent 会话生命周期内提供四项核心能力：规则注入、任务委派、记忆系统、上下文管理。
+wopal-plugin 是 WopalSpace 在 ellamaka 运行时上的专用插件，以 TypeScript 编写、Bun 执行。它在 Agent 会话生命周期内提供六项能力：规则注入、任务委派、记忆系统、上下文管理、Skill 动态装配、监控调度，对 Agent 暴露八个工具。插件不修改 ellamaka 核心行为，所有能力都以 Hook 与 Tool 的形式注入运行时。
 
-插件以声明式配置驱动自身行为。配置承载于空间配置体系，随空间分发与覆盖。插件不修改 ellamaka 核心行为，所有能力以 Hook 与 Tool 的形式注入运行时。
+最重要的限制是：插件每个 ellamaka instance 都独立构造，`PluginInput.wopalSpaceRoot` 是唯一空间根来源，字段缺失即视为非 WopalSpace instance；插件自身不持有记忆与会话数据，只提供访问手段。
 
-每个 ellamaka instance 加载独立插件实例。`PluginInput.wopalSpaceRoot` 是唯一空间根来源，字段缺失表示非 WopalSpace instance。插件为每次 `server(input)` 调用构造独立的运行时上下文、配置、日志器与资源客户端。
+本文件拥有插件的能力域、模块划分、SDK 契约、配置体系、Hook 与工具接口、状态归属与日志。装配哪些插件归 `./DESIGN-assembly.md`，能力总体形态归 `./DESIGN-capabilities.md`。
 
 ## Capability Scope
 
-| 能力域 | 拥有的目标能力 | 边界 |
+| 能力域 | 已交付能力 | 边界 |
 |--------|----------------|------|
 | 规则注入 | 规则文件发现、条件匹配、用户消息注入 | 不定义规则内容 |
 | 任务委派 | 非阻塞子会话启动、状态监控、双向通信、并发控制、进程清理 | 不管理任务业务逻辑 |
 | 记忆系统 | LanceDB 持久化、语义检索、自动注入、CRUD | 不持有记忆数据 |
 | 上下文管理 | 会话摘要、上下文压缩与恢复、标题生成、会话转储、蒸馏（preview → confirm） | 不改变模型行为 |
-| Skill 动态装配 | 从 Ellamaka Skill Pool 校验任务 Skill；维护 Session Skill Overlay；创建时和运行时只做增量 grant；request-tail 发布轻量 catalog；通过 runtime permission overlay 使原生 `skill(name)` 可加载 | 不扫描/复制 Skill Registry，不直接注入 Skill body/path，不隐式授予脚本或其他工具权限；Tool/Rule 动态能力本阶段不做 |
+| Skill 动态装配 | 从 Ellamaka Skill Pool 校验任务 Skill；维护 Session Skill Overlay；创建时和运行时只做增量 grant；request-tail 发布轻量 catalog；通过 runtime permission overlay 使原生 `skill(name)` 可加载 | 不扫描/复制 Skill Registry，不直接注入 Skill body/path，不隐式授予脚本或其他工具权限；Tool/Rule 动态能力不在此范围内 |
+| 监控调度 | `MonitorEngine` 固定间隔执行已注册策略，统一会话状态视图 | 不承载业务逻辑 |
 
-插件目标态向 Agent 暴露 8 个工具：`wopal_task`、`wopal_task_output`、`wopal_task_reply`、`wopal_task_abort`、`wopal_task_finish`、`wopal_skill_grant`、`memory_manage`、`context_manage`。`wopal_skill_grant` 只管理 Skill Overlay，不承担 Tool/Rule 动态配置。
-
-## Key Decisions
-
-| Decision | Rationale |
-|----------|-----------|
-| 声明式配置优于环境变量开关 | 配置面需要类型、分组、默认值声明与注释；环境变量仅承载密钥与运行时诊断覆盖 |
-| 配置承载于 settings 体系顶层 `wopal` 节点 | 复用既有三层配置与 git 传播模型；settings.jsonc 顶层是自由容器（`tui` 先例） |
-| 资源层与模块分离 | `LLMClient`、`EmbeddingClient` 是共享资源，各模块按自身需求声明依赖 |
-| 蒸馏归属 context 模块 | 蒸馏的输入是会话上下文，与标题生成同族，统一 LLM 资源依赖 |
-| compaction 不纳入开关 | 会话安全阀，永远启用 |
-| Prompt 模板按约定路径解析，不设配置项 | 空间级与用户级路径已覆盖自定义需求，配置项会为边缘场景增加心智负担 |
-| 插件能实现尽量不改造 engine | 所有能力以 Hook/Tool 注入，不改 ellamaka 核心 |
-| 能力边界与上下文激活分层 | 本轮仅细化 Skill：Ellamaka discovery 是 Skill Pool，Agent permission 是默认能力，wopal-plugin 的 Session Skill Overlay 只做增量激活；Tool/Rule 动态能力另案设计 |
-| Skill Overlay 采用 baseline + incremental | 创建会话时与运行时都只追加 Skill，不提供 exact-set/subtract/revoke；动态 Skill 不改写 Agent 配置或 system prompt |
-| Skill catalog 与 Skill body 分离 | request-tail 只发布新增激活 Skill 的 name + description；正文、base directory、scripts/references/assets 继续由 Ellamaka 原生 `skill(name)` progressive disclosure 加载 |
-| 动态 Skill 可见性与加载授权共源 | request-tail catalog 与 `experimental.permission.rules` 都读取同一 Session Skill Overlay；后者只为 `permission=skill` 贡献临时 allow，不持久化、不改 `session.permission` |
-| Plugin instance 隔离 | 每个 instance 独立运行时上下文、配置、日志与资源 |
+插件向 Agent 暴露 8 个工具：`wopal_task`、`wopal_task_output`、`wopal_task_reply`、`wopal_task_abort`、`wopal_task_finish`、`wopal_skill_grant`、`memory_manage`、`context_manage`。`wopal_skill_grant` 只管理 Skill Overlay，不承担 Tool/Rule 动态配置。
 
 ## Plugin SDK Contract
 
@@ -124,7 +108,7 @@ Memory 模块管理 LanceDB 记忆存储与检索。`MemoryStore` 是唯一持�
 
 注入是上下文成本敏感能力。`injection` 独立可关让用户在不放弃检索的前提下消除注入开销。注入门控前置：`needsMemoryInjection` 标志仅在注入能力启用时置位，避免功能关闭时每条消息产生无效 store 写。
 
-记忆蒸馏的 `preview → confirm` 两步流程由 context 模块拥有（见 4.4），memory 模块不承担蒸馏引擎。
+记忆蒸馏的 `preview → confirm` 两步流程由 context 模块拥有（见 Context Module），memory 模块不承担蒸馏引擎。
 
 ### Context Module
 
@@ -152,7 +136,7 @@ Task 模块提供非阻塞子会话委派。`SimpleTaskManager` 是唯一公开�
 
 ### Skill Dynamic Assembly
 
-本阶段只实现 Skill 动态装配。外部 Tool、内部 Tool 与 Rule 的动态配置不属于本阶段；它们保留现状，另行设计。Skill Pool 由 Ellamaka discovery (`GET /skill` / SDK `app.skills`) 提供，wopal-plugin 不扫描 `.wopal/skills`、不复制 Skill Registry，也不重新解析 SKILL.md。
+动态装配当前只覆盖 Skill。外部 Tool、内部 Tool 与 Rule 的动态配置不在本设计范围，保留现状。Skill Pool 由 Ellamaka discovery (`GET /skill` / SDK `app.skills`) 提供，wopal-plugin 不扫描 `.wopal/skills`、不复制 Skill Registry，也不重新解析 SKILL.md。
 
 #### Baseline and Session Skill Overlay
 
@@ -160,7 +144,7 @@ Agent frontmatter 的 `permission.skill` 是默认能力配置。Wopal 选择的
 
 - 创建子会话时：`wopal_task.capabilities.skills` 写入 `initial` grants；
 - 会话运行时：主 Agent 通过插件的 skill-only grant 控制面向当前主会话或目标子会话追加 `runtime` grants；
-- effective overlay = `initial ∪ runtime`，去重并确定性排序；本阶段不提供 exact-set、subtract、deny 或 revoke；
+- effective overlay = `initial ∪ runtime`，去重并确定性排序；不提供 exact-set、subtract、deny 或 revoke；
 - overlay 只表达“额外激活的 Skill”，不复制 Agent baseline。Agent baseline 继续由 Ellamaka 原生 system catalog / permission 机制表达。
 
 所有 grant 在状态变更前使用 Ellamaka discovery 的 Skill name 校验；未知或未物化 Skill 必须原子失败。同一 Session 的 grant 通过插件内 per-session 队列串行化 read-modify-write，避免并发 tool call 互相覆盖。discovery 的 name/description 可做短 TTL 派生缓存；空 overlay 不触发 discovery，grant 在缓存中找不到 Skill 时必须强制刷新一次后再判 unknown。持久事实存入 Session metadata，SessionStore 只做可清空缓存。插件重启、resume 或 compaction 后必须能从 metadata 重建同一 overlay。
@@ -191,7 +175,7 @@ Session Skill Overlay
 
 运行时 Skill grant 在两个 model step 之间发生即可；Ellamaka run loop 不需要刷新或重建 Session 对象。下一次请求的 `messages.transform` 会读取最新 overlay，后续 `skill(name)` 的 permission ask 会再次读取同一 overlay。插件不得通过运行期频繁改写 `session.permission` 来实现 Skill 动态注入。
 
-控制面只负责追加 Skill grants。目标契约为 `wopal_skill_grant`：接收 `skills: string[]`，并可选定位一个已知子 Session；未指定目标时作用于当前 Session。调用前必须用 Ellamaka Skill discovery 验证全部名称，任一名称无效则整次 grant 原子失败。该工具本身属于 Skill 装配控制面，不扩展本阶段到 Tool/Rule 动态能力；Fae/Rook/Maka 等非主控角色默认禁止调用，由 Wopal 主 Agent 持有运行时装配权。对子任务的 `promptAsync` 工具覆盖还必须显式把 `wopal_skill_grant` 设为 false，避免未定义专用 frontmatter 的子 Agent 落入引擎 ask fallback。
+控制面只负责追加 Skill grants。工具契约为 `wopal_skill_grant`：接收 `skills: string[]`，并可选定位一个已知子 Session；未指定目标时作用于当前 Session。调用前必须用 Ellamaka Skill discovery 验证全部名称，任一名称无效则整次 grant 原子失败。该工具本身属于 Skill 装配控制面，不扩展到 Tool/Rule 动态能力；Fae/Rook/Maka 等非主控角色默认禁止调用，由 Wopal 主 Agent 持有运行时装配权。对子任务的 `promptAsync` 工具覆盖还必须显式把 `wopal_skill_grant` 设为 false，避免未定义专用 frontmatter 的子 Agent 落入引擎 ask fallback。
 
 #### Recovery and Ownership
 
@@ -204,6 +188,12 @@ Session metadata 是 Skill Overlay 的持久真相源；SessionStore 和格式�
 ### Lifecycle Module
 
 进程退出清理注册表。监控引擎与任务管理器在进程退出时统一清理，避免孤儿定时器与未关闭资源。
+
+### TUI Brand Plugin
+
+`tui-ellamaka` 是同一装配链路上的另一个插件，为 WopalSpace 模式注入 TUI 品牌元素：首页 logo 块字符画与阴影、提示行紧凑 logo、会话提示行 logo 与会话 ID，以及 Nord 系 `ellamaka-theme.json` 主题。它随 `.wopal/` ontology 分发，不属于 ellamaka 引擎仓库。
+
+静态资源（主题文件、音频）随插件目录放置，由插件按相对路径解析。装配契约与其他插件一致：装配单的 `tui` 键物化为 settings 的 `tui.plugin` 条目，只含 `../plugins/tui-ellamaka` 路径引用；行为配置放 `wopal.pluginConfig["tui-ellamaka"]`（`enabled` / `label` 等），由 TUI 配置链在三层 settings 中合并后经 `TuiPluginApi.pluginConfig` 整表交付，插件按自身配置键自取条目并做形状校验（条目为对象、已知字段类型正确），不读配置文件。
 
 ## Configuration
 
@@ -309,9 +299,9 @@ Schema 由 zod 定义，每个字段声明类型与默认值。非法配置在�
 | Hook | 用途 |
 |------|------|
 | `messages.transform` | 规则注入、记忆注入、技能重载，以及 Session Skill Overlay 的 request-tail catalog；动态 Skill 只追加 transient synthetic context，不改 system prompt |
-| `experimental.permission.rules` | 为当前 permission ask 追加临时 runtime rules；wopal-plugin 本阶段只处理 `permission=skill`，并从 Session Skill Overlay 生成精确 allow |
+| `experimental.permission.rules` | 为当前 permission ask 追加临时 runtime rules；wopal-plugin 只处理 `permission=skill`，并从 Session Skill Overlay 生成精确 allow |
 | `event` | 事件路由：消息增量、会话 idle/compacted/error 分发到专用处理器 |
-| `tool` | 工具注册表，见 6.2 |
+| `tool` | 工具注册表，见 Tool Interface |
 | `system.transform` | 会话系统提示词快照与上下文转储基础设施 |
 
 事件路由将事件分发到专用处理器：`message-token-handler`（消息增量）、`idle-compact-handler`（idle/compacted 恢复与标题生成）、`error-handler`（会话错误）。
@@ -354,11 +344,37 @@ Schema 由 zod 定义，每个字段声明类型与默认值。非法配置在�
 | 任务状态 | `SimpleTaskManager` 内存 | tasks | 任务生命周期与并发控制 |
 | 插件运行时状态 | 插件进程内 | runtime | 每个 instance 独立 |
 
-会话上下文（`session-context.ts`）采用模块化块结构：`distill` 块（提取状态）、`summary` 块（会话摘要），未来扩展不修改现有结构。
+会话上下文（`session-context.ts`）采用模块化块结构：`distill` 块（提取状态）、`summary` 块（会话摘要），新块以追加方式接入，不改动既有块结构。插件开发规范见 [`plugins/wopal-plugin/AGENTS.md`](../plugins/wopal-plugin/AGENTS.md)，规则体系使用说明见 [`plugins/wopal-plugin/docs/rules.md`](../plugins/wopal-plugin/docs/rules.md)。
 
-## Reference Documents
+## Business Rules and Failure Boundaries
 
-- `.wopal/docs/DESIGN.md` — ontology overall design (Plugin System, Configuration, Tool Interface sections)
-- `.wopal/plugins/wopal-plugin/AGENTS.md` — 插件开发规范
-- `.wopal/plugins/wopal-plugin/docs/rules.md` — 规则体系使用说明
-- Issue #225 — 配置体系重构的问题清单与来源
+生效规则：
+
+1. **instance 隔离**：每个 `server(input)` 调用构造独立的运行时上下文、配置、日志器与资源客户端；`wopalSpaceRoot` 缺失即非 WopalSpace instance。
+2. **config 优先于内联**：行为参数统一读 `wopal.pluginConfig.<插件名>`，settings 插件条目只保留路径引用。
+3. **资源按最小启用集初始化**：能力全关时零资源初始化；资源缺失时降级以模块为粒度，不连锁拖垮无关模块。
+4. **compaction 永远启用**：压缩是会话安全阀，不纳入开关。
+5. **overlay 只增不减**：Session Skill Overlay 不撤销、不重写 Agent 配置、不改 system prompt；grant 前必须经 discovery 校验，任一名称无效即原子失败。
+6. **单一事实源**：Skill 可见性（catalog）与加载授权（permission rules）读取同一 overlay，不得各自维护 grant 列表。
+7. **规则注入 opt-in**：`rules.enabled` 默认 `false`，关闭时规则发现整体跳过。
+8. **密钥不进仓库**：`apiKey` 用 `$VAR` 环境变量引用，配置文件即使进 git 也不承载明文密钥；非法配置启动即报错，不静默降级。
+9. **日志级别解析命中即止**：`WOPAL_PLUGIN_LOG_LEVEL` > 配置 `logLevel` > `ELLAMAKA_LOG_LEVEL` > `info`。
+
+失败与恢复：
+
+| 失败 | 表现 | 恢复 |
+| --- | --- | --- |
+| 非法配置 | schema 校验启动即报错，不静默降级 | 修正配置字段类型与取值 |
+| 资源缺失 | 相关模块降级并记 warn，其他模块不受影响 | 补齐 LLM / embedding 配置 |
+| Skill 名称无效 | `wopal_skill_grant` 整次原子失败，overlay 不变 | 用 `wopal space capability list --type skill` 核对名称 |
+| overlay 读取失败 | 插件贡献零规则，保留 agent/session baseline（fail-deny） | 检查 session metadata 与引擎连接 |
+| catalog 注入失败 | 记单条 WARN，跳过本轮动态目录，历史不改 | 下次请求重新生成；必要时检查引擎状态 |
+| 压缩期间 transform | 该窗口跳过动态技能目录 | 压缩完成后从 metadata 重建 overlay |
+| prompt 文件缺失 | 回退内置默认提示词 | 检查 `<pluginRoot>/prompts/` 与 `$WOPAL_HOME/prompts/` |
+| memory store 打开失败 | memory 模块不初始化，`memory_manage` 不注册 | 检查 LanceDB 路径与依赖 |
+
+已知边界：
+
+- 插件不修改 ellamaka 核心行为；所有改动以 Hook 与 Tool 注入。
+- Tool 与 Rule 的动态配置不在本设计范围，保持现状。
+- 插件自身不持有记忆与会话数据，只管理访问与派生缓存。

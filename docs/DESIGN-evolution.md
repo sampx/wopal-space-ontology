@@ -1,12 +1,20 @@
 # DESIGN — Evolution Loop
 
 > **Status**: Active
-> **Updated**: 2026-11-24
+> **Updated**: 2026-12-10
 > **Parent**: `./DESIGN.md`（ontology overall design: Module Architecture section）
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
 
 ---
+
+## Overview and Scope
+
+进化闭环回答本体怎么长大：一次会话里踩的坑、用户的纠偏、重复出现的摩擦，先被沉淀成观察，成熟后写成提案，经用户批准再实施、验证、归档，最终汇入中央能力池。落地由 Wopal 主控、Fae 实施、Rook 审查；用户掌握批准、验证、交付三个终点。
+
+最重要的限制是：进化只在被测出价值时才发生，零提案是正常结果；能力内容与装配选择是两件事——内容进 Git 就算共享，某空间用不用由装配单和空间选择决定。
+
+本文件拥有协作模型、自进化闭环、提案状态机、隔离与交付纪律、维护命令面与设计知识分层。装配字段归 `./DESIGN-assembly.md`，分发与加载归 `./DESIGN-distribution.md`，技能与命令形态归 `./DESIGN-capabilities.md`。
 
 ## Ontology Collaboration Model
 
@@ -93,7 +101,7 @@ space evo archive <name>（事务化归档 + 隔离清理）
 1. **观察与提案分离**：单次批评或失败先进入 Maka 的观察池，不立即形成提案；Wopal 不等待或向用户暴露 Maka 的中间分析。只有收尾汇总后仍成立的成熟信号才进入提案阶段，零提案是正常结果。
 2. **提案与落地分离，且提案须经用户批准**：Maka 只出提案、不动刀（`edit` 仅放开 `docs/evolutions/`；Wopal 也可以撰写提案）；具体改动经用户批准后，由 Wopal 主控、委派 Fae 规范实施，提交由主控按任务落盘，Rook 审查把关。
 3. **能力路由先于资产修改**：Maka 先判断问题应由哪个能力组件承载，优先修正已有 owner；只有现有组件都无法自然承载时才新增能力。产品 DESIGN 只在 owner 边界、加载机制或架构职责本身不清时按需读取。
-4. **进化先落在空间侧，再经 `space sync` 汇入**：空间内正常写改、提交（Agent 仅需 workspace 写权限）——isolated 的逐任务提交先落隔离分支、经 `integrate` squash 进空间分支，quick 直落空间分支；`space sync` 时申请受控提权，将空间独有提交隔离整合进 local main。
+4. **进化先落在空间侧，再经 `space sync` 汇入**：空间内正常写改、提交——isolated 的逐任务提交先落隔离分支、经 `integrate` squash 进空间分支，quick 直落空间分支；`space sync` 时申请受控提权，将空间独有提交隔离整合进 local main。
 5. **项目经验物理隔离**：属于当前项目特有的架构规范写入空间记忆或项目 `AGENTS.md`。空间选择可以只挂载当前空间所需的共享资产；尚未提交的新能力只是临时 working-tree 内容，决定保留后进入空间分支 Git。
 
 进化粒度遵循严格的防污染纪律：项目/空间局部经验留在对应局部载体，类型经验作用于类型装配，只有高度抽象且经受反污染审查的通用资产才允许回流中央。
@@ -130,7 +138,7 @@ draft → accepted → implementing → validating → archived
 
 提案默认不创建 Issue 载体，Issue 仅在用户明确要求时引入；实施评审是落地流程内的强制门、不可跳过。
 
-推进状态记在提案的 `Stage` 字段。与代码开发流程相比，字段名与词表都不重叠；与设计文档的 `Status` 字段（Draft / Proposed / Active）相比，词表出现一个同形词 `draft`，靠字段名区分。三者同处 `docs/` 之下，字段名是主要的区分依据。状态推进由机制命令承担，Agent 不手改 `Stage` 字段；机制命令的唯一操作面是 CLI `space evo` 命令族（契约见 `../../projects/wopal-cli/docs/DESIGN-evolution.md`）。
+推进状态记在提案的 `Stage` 字段。与代码开发流程相比，字段名与词表都不重叠；与设计文档的 `Status` 字段（Draft / Proposed / Active）相比，词表出现一个同形词 `draft`，靠字段名区分。三者同处 `docs/` 之下，字段名是主要的区分依据。状态推进由机制命令承担，Agent 不手改 `Stage` 字段；机制命令的唯一操作面是 CLI `space evo` 命令族。
 
 ### Evolution Documents
 
@@ -160,7 +168,7 @@ draft → accepted → implementing → validating → archived
 
 贡献流程的操作规范由 `ontology-evolution` 技能单点拥有：分支 `contribute/<slug>`，slug 为 2–4 个英文词、最多 24 个字符；worktree 固定在 `<space-root>/.worktrees/ontology-contribute-<slug>/`，从创建保留到 PR 处理及授权清理结束。Agent 用 `git` 与 `gh` 创建、修复和收尾，正文说明原因、改动、文件与增删统计、范围依据及验证结果。
 
-`ontology status` 合并本地/远端贡献分支与 worktree，按需查询对应 PR，区分未找到、查询失败、open、merged、closed 与身份歧义；不保存贡献记账文件。“已合并，待收尾”只是提示。`ontology sync` 只同步 main；Agent 取得用户删除授权后，核对合并回流、干净现场与分支 head 无额外提交，再精确清理对应资源。失败与不明状态保留现场。具体服务边界见 `../../projects/ellamaka/docs/DESIGN-wopalspace.md`。
+`ontology status` 合并本地/远端贡献分支与 worktree，按需查询对应 PR，区分未找到、查询失败、open、merged、closed 与身份歧义；不保存贡献记账文件。"已合并，待收尾"只是提示。`ontology sync` 只同步 main；Agent 取得用户删除授权后，核对合并回流、干净现场与分支 head 无额外提交，再精确清理对应资源。失败与不明状态保留现场。具体服务边界见 `../../projects/ellamaka/docs/DESIGN-wopalspace.md`。
 
 加载链路相关改动以用户重启 ellamaka 后的加载结果作为验证标准。
 
@@ -188,37 +196,6 @@ draft → accepted → implementing → validating → archived
 
 空间内普通能力维护直接在注册空间分支完成并提交，再经 `space sync` 汇入 local main。需要独立设计、跨能力契约或多阶段验证的复杂演进才进入提案流程。空间装配出的能力组合若具备类型通用性，可沉淀为类型装配单，供同类空间复用。
 
-## Distribution Boundary
-
-ontology 的分发走 Git source + worktree 模型。`wopal space init` 与 Web Onboarding 都消费同一 WopalSpace ontology/space application services，将 clone/fork/worktree 与 space runtime 初始化串联；`wopal setup` 只负责打开该 Onboarding。
-
-稳定边界：
-
-1. 默认使用 clone-based canonical source flow。
-2. `--fork` 是显式选择的替代模式。
-3. `space/<space-name>` 分支承载 space-specific 演化。
-4. `<space>/.wopal/` 是 ontology worktree，由 CLI materialize，由 ellamaka 运行时加载。
-
-详细 source 输入、materialization、template handoff 和 runtime loading handoff 见 `./DESIGN-distribution.md`。
-
-## Base Capabilities and Space Overlay
-
-Ontology 通过两层模型为 WopalSpace 提供可覆盖的能力分发：
-
-**User-level capabilities**：用户级能力目录由 setup 创建，不向它们写入 ontology 内容；本体能力通过空间装配进入各自 worktree。DSH profile 的声明模板物理复制到 SDK 返回的当前环境，再由目标产品 init 准备依赖；用户覆盖与固定路径版本数据保持。
-
-**Space overlay**：`<space>/.wopal/skills`、`<space>/.wopal/agents`、`<space>/.wopal/commands`、`<space>/.wopal/rules`、`<space>/.wopal/plugins` 承载当前 space 的定制能力。同名能力由 space overlay 覆盖 base，ellamaka 按优先级顺序加载：
-
-```text
-~/.agents/skills
--> ~/.wopal/skills           # base
--> <space>/.wopal/skills     # overlay，优先级最高
-```
-
-覆盖机制：ellamaka 先并发解析所有 `SKILL.md`，再按目录优先级顺序串行合并；后出现的同名 skill 稳定覆盖前者。Agents / commands / rules / plugins 的加载机制同理。
-
-本模型将 ontology main repo 的基础能力与各 space 的定制能力解耦：通用能力由 ontology main 统一维护，setup 只负责物化 base capabilities；space 内自由定制增量覆盖。
-
 ## System Prompt Self-Evolution
 
 提示词是核心资产。Maka 提炼并提出提案，经用户批准后，由 Wopal 主控、Fae 更新中央仓库的提示词文件，实现跨空间协同进化。
@@ -229,13 +206,44 @@ WopalSpace 的设计知识按三层分工，避免细节错位和维护混乱：
 
 | 文档 | 定位 | 内容 |
 |---|---|---|
-| 产品 DESIGN | 跨项目的稳定架构契约 | 系统分层、子系统职责边界、"谁负责什么"。详细契约和 schema 以项目 DESIGN 为准 |
-| 项目 DESIGN | 单个项目的稳定设计真相 | 命令契约、JSON schema、模块架构、数据模型、关键决策。阶段范围和验收以 Phase 文档为准 |
-| Phase 文档 | 某阶段的范围与验收条件 | Phase scope、involved projects、exit criteria、风险。架构细节以项目 DESIGN 为准 |
+| 产品 DESIGN / PRD | 跨项目的稳定架构与产品意图 | 系统分层、子系统职责边界、"谁负责什么"、能力路线 |
+| 项目 / 模块现状 DESIGN | 单个项目或模块已交付的设计真相 | 已交付能力、模块协作、契约与状态归属、生效业务规则与失败边界 |
+| Proposal | 待定的目标规格与决定理由 | 提案状态下的目标契约、备选与取舍；已实施决定转为现在时记录 |
 
 关系：
 
-- 产品 DESIGN 回答"系统如何组成"；项目 DESIGN 回答"单个项目如何实现"；Phase 文档回答"这一阶段要交付什么"。
-- 稳定契约只进项目 DESIGN，不进 Phase 文档——Phase 最终归档后不应成为查找架构细节的入口。
-- 产品 DESIGN 引用但不复制项目 DESIGN 细节；Phase 文档引用但不复制 DESIGN 契约。
-- Phase 讨论中形成的设计决策，在讨论完毕后沉淀到对应项目 DESIGN；Phase 文档只保留范围和验收。
+- 产品 DESIGN 回答"系统如何组成"；项目 DESIGN 回答"单个项目现在长什么样"；Proposal 回答"要改成什么、为什么"。
+- 稳定契约只进项目 DESIGN，进度与任务拆解归 Plan 与 Issue。
+- 产品 DESIGN 引用但不复制项目 DESIGN 细节；Proposal 引用但不复制现有契约，只写增量。
+- 讨论中形成的决定在落地时沉淀进对应项目 DESIGN，决定理由留在 Proposal。
+
+## Business Rules and Failure Boundaries
+
+生效规则：
+
+1. **提案不是实施授权**：任何提案都等用户明确批准后才落地；批准、验证、交付三个终点都归用户。
+2. **观察与提案分离**：单次失败或批评先进观察池；零提案是有效结果，不为"有产出"硬凑提案。
+3. **能力 owner 先于新资产**：优先修正已有 owner，只有现有组件都无法承载时才新增。
+4. **单个完整 Skill / Rule / Command 不构成提案理由**：owner、用途、范围、装配意图清楚且低风险时直接维护。
+5. **防污染边界**：项目/空间局部经验留在局部载体，只有通过反污染审查的通用资产才回流中央。
+6. **状态字段不可手改**：`Stage` 只由 `space evo` 命令族推进；Agent 不手改字段。
+7. **实施评审是强制门**：Rook 评审先于邀请用户验证，不可跳过。
+8. **交付不由流程自动完成**：`space sync` 与上游 PR 都是用户逐次决定的独立动作。
+
+失败与恢复：
+
+| 失败 | 表现 | 恢复 |
+| --- | --- | --- |
+| 状态跳跃或回退 | `space evo advance` 拒绝并给出合法后继，提案文件字节不变 | 按合法边重新推进 |
+| 稀疏范围外无法暂存 | Git 原生拒绝范围外文件 | 先扩宽稀疏范围，再按名暂存 |
+| skip-worktree 位被批量清除 | 全量暂存会把范围外文件记为删除 | 用 `sparse-checkout reapply` 恢复索引，通过扩展装配调整范围 |
+| 同步遇到未跟踪路径碰撞 | 首个文件变更前停止并列出路径 | 保留则先纳管提交，否则移走或删除 |
+| 合并冲突 | 冲突即停，双方保持原状 | 在隔离 worktree 中由用户决定保留哪边 |
+| 隔离 worktree 丢失 | 验证视图状态记录缺失，命令拒绝切换 | 重建隔离 worktree，或按用户授权直接集成 |
+| Graph 更新失败 | 生命周期命令成功但 Graph 未更新 | 先核对真实 Git 与文档事实，再补记录，不伪造回滚 |
+
+已知边界：
+
+- 克隆模式不向上游贡献，`ontology sync` 塌缩为单向下行拉取。
+- 进化提案与业务 Proposal 是两套系统：前者改本体能力，后者改代码项目设计；词汇与状态机不互借。
+- 本体不自动向上游推送；贡献、清理与分支删除都需单独授权。
