@@ -81,6 +81,8 @@ keywords:
 - Put test doubles at explicit external-system, transport, time, randomness, or high-cost boundaries, or where a test must isolate side effects it does not own.
 - Prefer dependency injection, services/factories/layers, or explicit seams over process-wide monkey patches or module replacement that can leak across tests.
 - Use contract tests for cross-module or cross-process protocols so both sides agree on the same facts instead of mocking incompatible worlds independently.
+- **Independence of test doubles and expected results**: derive simulated behavior and expected results from independent contracts, samples, or observable outcomes; do not reuse the logic under test to generate either, so the same defect cannot cancel itself out between the implementation and its double.
+- **Fidelity boundaries of test doubles**: faithfully simulate the external contracts and relevant failures needed for the current verification, rather than reproducing the external system for completeness. When compatibility with the real external system must be proved, perform targeted verification separately; passing tests with doubles is not evidence of that compatibility.
 
 ## Async and Time
 
