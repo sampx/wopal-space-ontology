@@ -60,7 +60,7 @@ Capability Bases (single sources of truth; load on demand, never duplicate):
   • dev-doc-master   ── Product PRDs, Product DESIGNs, Project/Module Present-State DESIGNs
                         (authoring, anti-conflict sharding, fact-checking, Slop Checklist)
   • space-master     ── Space governance, tiered AGENTS.md (hierarchy, non-empty gates, Rule Audit) & README.md
-  • rules/testing.md ── Automated testing layers and TDD decision policy
+  • rules/testing.md ── General testing and verification principles, layers, and TDD decision policy
 
 Workflow Skills (own phase advancement and gates; call capability bases explicitly when authoring/auditing docs or rules):
   • dev-proposal ──▶ df-proposal-review ──▶ [Optional: dev-flow] ──▶ df-implement ──▶ df-implement-review
@@ -79,7 +79,7 @@ Workflow Skills (own phase advancement and gates; call capability bases explicit
 | Independent pre-execution review of Proposals or Plans | `df-proposal-review` | Review decisions, feasibility, scope coverage, and document quality under the skill. Business Proposal reviewers record their verdict without revising the design or substituting for user approval |
 | Issue management (create, query, edit, merge, close) | `dev-flow` | Issue management does not start the Plan lifecycle. |
 | Implementation Plan explicitly chosen for an Issue within settled design, or approved Proposal with `Delivery: plan`; lifecycle of those Plans | `dev-flow` | Only these two Plan routes. Direct delivery, proposal writing and independent reviews alone do not trigger dev-flow. Complexity or parallelism alone does not authorize a Plan. |
-| Execute implementation, automated tests, and delivery sync | `df-implement` + `rules/testing.md` | Respect authorized targets; `direct` starts in an isolated worktree unless the user or controller specifies otherwise. Follow `df-implement`: implement and verify code, synchronize affected present-state DESIGN via `dev-doc-master`, then audit/sync all affected rule tiers via `space-master`; verify applicable delivery gates |
+| Execute implementation, testing/verification, and delivery sync | `df-implement` + `rules/testing.md` | Respect authorized targets; `direct` starts in an isolated worktree unless the user or controller specifies otherwise. Follow `df-implement`: implement and verify code, synchronize affected present-state DESIGN via `dev-doc-master`, then audit/sync all affected rule tiers via `space-master`; verify applicable delivery gates |
 | Independent review and verification after implementation | `df-implement-review` | Check the full delivery under the skill. In Proposal-driven delivery, the reviewer records verification and the verdict without modifying deliverables |
 | Create, audit, or maintain space/project/docs/module `AGENTS.md`, project `README.md`, or install/scan/remove external skills | `space-master` (`/cupdate-agent-rules`, `/cupdate-readme`) | Generates the unbypassable harness-injected `AGENTS.md` hierarchy (`<project>/AGENTS.md` wiring `Doc sync` + `DESIGN` sync, thin `<project>/docs/AGENTS.md` guardrail card, and on-demand `<dir>/AGENTS.md`); enforces zero parent-child duplication, non-empty +/- gate verification, and read-only legacy `BUSINESS_RULES.md`; does not author PRDs or DESIGNs |
 | Modify ontology capability assets (skills, rules, agents, commands, plugins, assembly) | `ontology-evolution` | **Mandatory split**: ontology changes always run through `ontology-evolution`, never `dev-flow` or business Proposals |

@@ -295,7 +295,7 @@ It cannot decide whether a rule should exist, whether it restates implementation
 - [ ] Preferred-language version generated first when applicable
 - [ ] Canonical documents referenced, not copied
 - [ ] Active business rules remain in their owning DESIGN; no rules extracted from or added into a standalone `BUSINESS_RULES.md`
-- [ ] Testing section explicitly inherits the space's canonical testing/TDD rule; it may name project-specific behavior boundaries where TDD is required, but does not restate general RED/GREEN decision theory; local commands, layers, fixtures/helpers, runner registration, and host/manual verification boundaries remain explicit
+- [ ] Testing section explicitly inherits the space's canonical testing/TDD rule; it may name project-specific behavior boundaries where TDD is required, but does not restate general RED/GREEN decision theory; when the project has an independent verification sub-design, this section only points to that local design and keeps key constraints and entry points without restating its details or space rules; otherwise local commands, layers, fixtures/helpers, runner registration, and host/manual verification boundaries remain explicit
 - [ ] Preferred-language headings identical to the English template
 - [ ] `User-Supplied Rules` unchanged: no additions, modifications, deletions, or reordering, except original specification migrations
 - [ ] Non-obsolete original rules preserved; deletions justified in the plan

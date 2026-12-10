@@ -45,7 +45,7 @@ The isolation branch's starting point is the delivery baseline; record it as `<d
 
 Complete the following in one delivery, in order:
 
-1. Implement code and tests and verify the authorized target.
+1. Implement code and tests and verify the authorized target; when the project has a verification design, follow it to synchronize regression tests and scoped check mappings in the same delivery, or fall back to `rules/testing.md` when absent.
 2. Load `dev-doc-master` and synchronize affected project/module present-state DESIGNs with the actual implementation. They describe implemented behavior, not future targets. Synchronize affected canonical terminology in an existing or needed `GLOSSARY.md` according to `dev-doc-master/references/glossary.md`, from verified delivered behavior. Pure internal changes that leave documented facts and terminology intact need no document edit.
 3. Load `space-master` to audit affected rules at every applicable tier (project, module, directory, documentation, etc.), correcting stale constraints and strengthening necessary durable rules against the resulting design. All affected documents and rules must meet their owning skill's SOP and quality standards and agree with one another; do not manufacture edits for ceremony.
 
@@ -77,7 +77,7 @@ python3 <skill-dir>/dev-proposal/scripts/verify-proposals.py <proposals-root> [-
 
 **Proposal sync** — Apply `dev-proposal`'s `references/lifecycle.md` and `references/supersession.md` to authorized adjustments, fact synchronization or migration. Migrate only after full delivery and user acceptance. The controller coordinates shared files.
 
-**Quality gate** — run the quality gates the project's `AGENTS.md` declares for the change (lint, format, typecheck, static test/architecture checks, plus the tests that cover what you changed) and put the real command and result in the report. Scale the scope to the change: run the layer that can prove it, and widen toward the project's full local replica as the change crosses module boundaries or approaches delivery. The project's rules own that ladder — do not restate or invent it here. A gate that first runs in `pre-commit` or CI has run too late: the implementer verifies the change, not the hook.
+**Quality gate** — when the project has a verification design, treat it together with `AGENTS.md` entry points as the daily guide; otherwise follow `rules/testing.md` to run the quality gates for the change (lint, format, typecheck, static test/architecture checks, plus the tests covering what you changed), and put the real command, candidate baseline, runtime environment, actual results, and `Not Verified` items in the report. Scale the scope to the change: run the layer matching the affected contracts first, and widen toward the project's full local replica only when shared foundations change or boundaries cross modules; the project's rules and verification design own that ladder — do not restate or invent it here. After dynamic scoped runs, inspect actual output to confirm new or expected tests genuinely executed (never substitute a green full suite or static listing for scoped verification). A gate that first runs in `pre-commit` or CI has run too late: the implementer verifies the change, not the hook.
 
 **Rules gate** — apply the applicable `space-master` quality checks and verifiers to affected rules at all tiers and report actual results. Testing follows the resident `rules/testing.md`.
 
@@ -91,7 +91,7 @@ Before editing, understand:
 - for an Issue: the issue's scope and applicable settled design contracts and vocabulary;
 - the Task's `Pre-read`, `Interface`, and `Constraints` when present;
 - the relevant call path and callers;
-- the current and parent `AGENTS.md` rules.
+- the current and parent `AGENTS.md` rules, plus the project verification design (such as the verification sub-design linked from main DESIGN or `AGENTS.md`).
 
 If you still cannot explain why the proposed change fits the current code, design, and task, keep investigating instead of guessing.
 
@@ -144,9 +144,9 @@ For explicit user-authorized adjustments during testing or validation, follow th
 
 ## TDD
 
-For changes to public commands or user-facing workflows, read the applicable project `AGENTS.md` acceptance contract first. Honor the Proposal's verification boundary and applicable testing rules. Map each new or changed user behavior to an observable outcome, meaningful failure case, and state-safety invariant; check whether existing tests actually prove those outcomes. Internal unit or mocked collaboration tests prove only their own boundary. When they cannot prove a user can complete the task through the real public entry point, add E2E verification of the complete journey, using isolated resources or real external services as the task requires. Report the test layer, executed commands, observed result, and CI ownership to the controller; a green suite or test filename alone is not acceptance evidence.
+For changes to public commands or user-facing workflows, read the project's verification design (when present) and applicable `AGENTS.md` acceptance contract first. Honor the Proposal's verification boundary and applicable testing rules. Map each new or changed user behavior to an observable outcome, meaningful failure case, and state-safety invariant; check whether existing tests actually prove those outcomes, and synchronize regression tests and any required scoped check/scenario mapping in the same delivery. Internal unit or mocked collaboration tests prove only their own boundary. When they cannot prove a user can complete the task through the real public entry point, add end-to-end verification of the complete journey, using isolated resources, controlled doubles, or exclusive external test services configured as the task requires. Report the test layer, executed commands (with evidence that expected cases actually ran), observed result, `Not Verified` list, and CI ownership to the controller; a test filename, zero-case pass, or green suite alone is not acceptance evidence.
 
-Follow `rules/testing.md` for TDD and risk-appropriate verification. A Plan TDD field must agree with that rule. Remove tests protecting only removed behavior and retain useful regression coverage.
+Follow the project verification design (or `rules/testing.md` when absent) for TDD and risk-appropriate verification. A Plan TDD field must agree with `rules/testing.md`. Remove tests protecting only removed behavior and retain useful regression coverage.
 
 For a dev-flow Plan, determine the real verification commands for relevant ACs during implementation/Verify and return them in the completion report; the implementer does not write them into the Plan directly. For the direct/Issue route, return the verification commands and results in the report's `DESIGN Sync` block (see below) for the controller to re-verify.
 

@@ -59,7 +59,7 @@ PRD（产品目标，dev-doc-master）
 能力底座（单一规则真相源，按需调用，不重复抄写）：
   • dev-doc-master   ── 产品 PRD、产品 DESIGN、项目/模块现状 DESIGN（写作、防并行分片、实测取证、Slop Checklist）
   • space-master     ── 空间治理、项目/目录 AGENTS.md（三级归属、门禁实证、Rule Audit）与项目 README.md
-  • rules/testing.md ── 自动化测试分层与 TDD 决策规则
+  • rules/testing.md ── 通用测试与验证原则、分层及 TDD 决策规则
 
 流程技能（只管阶段推进与质量门禁，需要写/改/审文档或规范时显式调用底座）：
   • dev-proposal ──▶ df-proposal-review ──▶ [可选: dev-flow] ──▶ df-implement ──▶ df-implement-review
@@ -78,7 +78,7 @@ PRD（产品目标，dev-doc-master）
 | 独立方案 / Proposal / Plan 评审 | `df-proposal-review` | 按该技能审查决策、可行性、范围覆盖与文档质量；业务 Proposal 的评审者记录结论，不代作者修订方案或代用户批准 |
 | Issue 管理（创建、查询、编辑、合并、关闭） | `dev-flow` | Issue 管理不启动 Plan 生命周期。 |
 | 既定设计内明确采用 Plan 的 Issue，或已批准且 `Delivery: plan` 的 Proposal；以及这些 Plan 的生命周期 | `dev-flow` | 仅这两种 Plan 入口。仅直接交付、提案编写或独立评审时不触发 dev-flow。复杂程度或并行需求本身不构成 Plan 授权。 |
-| 具体代码实现、单元测试与交付同步 | `df-implement` + `rules/testing.md` | 遵守授权目标；`direct` 默认隔离工作树，用户或主控另有指定除外。按 `df-implement` 实施并验证代码，调用 `dev-doc-master` 同步受影响现状 DESIGN，再调用 `space-master` 审查和同步各受影响层级规约；执行适用交付门禁 |
+| 具体代码实现、测试验证与交付同步 | `df-implement` + `rules/testing.md` | 遵守授权目标；`direct` 默认隔离工作树，用户或主控另有指定除外。按 `df-implement` 实施并验证代码，调用 `dev-doc-master` 同步受影响现状 DESIGN，再调用 `space-master` 审查和同步各受影响层级规约；执行适用交付门禁 |
 | 实施完成后的独立评审和验证 | `df-implement-review` | 按该技能核查完整交付；提案驱动的交付由实际评审者记录验证和结论，不修改交付成果 |
 | 创建、审计或维护空间/项目/文档/模块 `AGENTS.md`、项目 `README.md`，或装删外部技能 | `space-master`（`/cupdate-agent-rules`、`/cupdate-readme`） | 生成由 Harness 自动注入、不可绕过的分级 `AGENTS.md`（接通 `Doc sync` 与现状 `DESIGN` 同步的项目根规范、轻量 `docs/AGENTS.md` 护栏卡、按需模块子目录规范）；遵循父子不重复、机械门禁非空正反实证、历史 `BUSINESS_RULES.md` 只读兼容；不负责编写 PRD/DESIGN |
 | 修改本体能力资产（技能、规则、Agent、命令、插件、装配） | `ontology-evolution` | **强制分流**：本体仓库修改一律直接走 `ontology-evolution`，不走 `dev-flow` 或业务 Proposal |

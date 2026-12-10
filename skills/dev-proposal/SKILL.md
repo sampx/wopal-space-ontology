@@ -110,7 +110,7 @@ Record the choice itself in the target solution. Separate rationale is useful wh
 ### Acceptance and self-check
 
 - Every material changed contract and affected existing invariant needs falsifiable acceptance, including real entry points, normal behavior, material failures, and state effects.
-- Specify the entry point and observable outcome that prove the contract; choose the lowest-cost sufficient verification layer under applicable testing rules. Do not lock every test command prematurely.
+- Specify the entry point and observable outcome that prove the contract without locking every test command prematurely: calibrate against `rules/testing.md` when establishing or adjusting a project's verification mechanism; for feature or business Proposals, check acceptance coverage against the project's verification design (layers, entry points, and affected scenarios) when present, or fall back to `rules/testing.md` to choose the lowest-cost sufficient verification layer.
 - Reconcile the specification with confirmed decisions; detect omissions, weakening, unauthorized expansion, terminology conflicts, and architectural drift.
 - Simulate an implementer absent from discussion: can the Proposal and its authority references determine materially equivalent responsibilities, interfaces, state, and behavior? Return to discussion if a material choice still requires guessing.
 

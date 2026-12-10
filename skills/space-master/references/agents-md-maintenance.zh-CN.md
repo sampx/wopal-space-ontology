@@ -294,7 +294,7 @@ AGENTS.md 只写已安装的工具和命令。缺脚手架就先建，再写依�
 - [ ] 适用时已先生成偏好语言版本
 - [ ] 强制文档是引用而非复制
 - [ ] 生效业务规则留在所属 DESIGN，没有从存量 `BUSINESS_RULES.md` 抽取规则写进正文，也未向独立 `BUSINESS_RULES.md` 新增规则
-- [ ] Testing 章节显式继承空间的 canonical testing/TDD rule；可以写明项目特有的 TDD 行为边界，但不重复通用 RED/GREEN 判定理论；项目特有命令、分层、fixture/helper、runner 注册和宿主/人工验证边界继续写清楚
+- [ ] Testing 章节显式继承空间的 canonical testing/TDD rule；可以写明项目特有的 TDD 行为边界，但不重复通用 RED/GREEN 判定理论；项目已建立独立验证子设计时，该节只指向本地验证设计并保留关键约束与入口，不复述该子设计细节或空间规则；尚未建立独立验证子设计时，继续写清本地命令、分层、fixture/helper、runner 注册和宿主/人工验证边界
 - [ ] 偏好语言版本的标题与英文模板一致
 - [ ] 修改后的 `AGENTS.md` 通过规范门禁 `scripts/verify-agents.py`（exit 0）
 - [ ] `User-Supplied Rules` 未变：无增、无改、无删、无重排，原始规范迁移除外

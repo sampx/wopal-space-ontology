@@ -110,7 +110,7 @@ Never execute follow-up tasks before compaction completes.
 
 #### Testing
 
-Coding spaces use the assembled `testing.md` rule as the canonical owner of general testing principles and TDD decision semantics. Project and directory specs must make that inheritance explicit so an agent working under a nested `AGENTS.md` still sees that TDD applies; they may name local behavior boundaries where TDD is required and add genuinely local runners, fixtures/helpers, host/protocol constraints, and verification entry points, but must not redefine the general RED/GREEN decision semantics. Work that does not benefit from a RED cycle still requires risk-appropriate automated or observable verification as defined by `testing.md`.
+Coding spaces use the assembled `testing.md` rule as the canonical owner of general testing and verification principles (including TDD decision semantics). Calibrate against `testing.md` when establishing or adjusting a project's verification mechanism. Projects with an executable local verification design use it as the daily entry point for implementation and verification; their `AGENTS.md` only points to the local verification design and keeps necessary constraints (such as isolation boundaries, local TDD boundaries, and project-specific runtime limits) without restating `testing.md` or tool inventories, while keeping the inheritance from `testing.md` explicit so an agent working under nested directories still sees that TDD applies. Projects without a local verification design continue executing directly against `testing.md`; work that does not benefit from a RED cycle still requires risk-appropriate automated or observable verification as defined by `testing.md`.
 
 #### Project Workflow
 

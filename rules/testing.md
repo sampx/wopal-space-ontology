@@ -1,9 +1,11 @@
 ---
 trigger: model_decision
-description: Follow this rule when designing, writing, changing, reviewing, or debugging automated tests, CI stability, or flaky tests.
+description: Follow this rule when establishing or adjusting project verification mechanisms, and when designing, writing, changing, reviewing, or debugging tests and quality gates.
 keywords:
   - 'test'
   - 'testing'
+  - 'verification'
+  - 'quality gate'
   - 'unit test'
   - 'integration test'
   - 'e2e'
@@ -14,15 +16,22 @@ keywords:
   - 'race'
   - 'timeout'
   - '测试'
+  - '验证'
+  - '质量门禁'
+  - '单元测试'
+  - '集成测试'
 ---
 
-# Testing Best Practices
+# Testing and Verification Best Practices
 
 ## Goal
 
-- The primary value of a test is to **reliably distinguish correct behavior from incorrect behavior**: bad code should reliably fail and good code should reliably pass.
+- The primary value of testing and verification is to **reliably distinguish correct behavior from incorrect behavior**: bad code should reliably fail and good code should reliably pass.
 - The same code, inputs, and controlled environment should produce the same result repeatedly; ordering, machine load, or unrelated tests must not change the conclusion.
-- Obtain sufficient proof at the lowest practical cost. Escalate to a more expensive layer only when a lower layer cannot prove the relevant risk.
+- **Lowest-cost sufficient proof**: every gate and test must name the specific regression it prevents, its observable result, and why existing lower-cost checks are insufficient; cases, repeated runs, and evidence rituals without independent proof value do not enter routine gates.
+- **Verify how the product uses dependencies, not the dependencies themselves**: prefer controlled doubles when proving product reads/writes, error handling, or rollback; use exclusive test resources for targeted compatibility checks only when compatibility with real dependencies, systems, or environments is itself a delivery commitment.
+- **Routine acceptance inspects only the current delivery**: check affected scope and sensitive data across the baseline-to-candidate diff; whole-repo history scans or audits of pre-existing environments are targeted audits run only for an explicit goal, never prerequisites for daily verification or cross-environment transfer.
+- **The space sets principles; projects decide practices**: tools, commands, versions, runtime environments, and concrete test cases are chosen by each project according to risk; never encode project- or stack-specific exceptions in this rule.
 - Test speed is a quality attribute: give developers local, fast feedback first, then widen verification according to risk.
 
 ## Test Value
@@ -39,13 +48,21 @@ keywords:
 
 ## Lowest-Cost Sufficient Layer
 
-- Choose the lowest-cost layer that provides sufficient evidence for **the boundary that must be proved**; do not enforce fixed percentages for unit, integration, and E2E tests.
-- **Unit tests** verify isolated logic or the behavior of a single component without depending on real collaboration between components. Cheap, stable in-process dependencies may stay real.
-- **Integration tests** verify actual collaboration between components or actual interaction across boundaries such as processes, filesystems, and databases.
-- **End-to-end tests** verify a complete user journey from a public product entry point to an observable final outcome. The journey may span multiple commands and use isolated local resources or external services.
+- Choose the lowest-cost layer that provides sufficient evidence for **the boundary that must be proved**; do not enforce fixed percentages or specific tools across layers. Layers with no corresponding capability or risk may be marked inapplicable rather than forcing filler tests.
+- **L0 Static gates**: verify that source code, configuration, dependencies, or changes satisfy required constraints without starting the product; prioritize affected scope.
+- **L1 Unit tests**: verify isolated logic or the behavior of a single component without depending on real collaboration between components. Cheap, stable in-process dependencies may stay real.
+- **L2 Integration tests**: verify actual collaboration between components or actual interaction across boundaries such as processes, filesystems, and databases; keep the tested boundary real and replace other dependencies as needed.
+- **L3 End-to-end tests**: verify a complete core user journey from a public product delivery entry point to an observable final outcome using isolated local resources or controlled external services. Introduce real entry points only for high-value primary journeys that lower layers cannot sufficiently prove; verify actual state changes for stateful operations, verify state preservation on cancellation, rejection, or conflict, and do not promote auxiliary pages or low-risk branches wholesale into E2E.
+- **L4 Targeted checks and manual acceptance**: verify real-environment compatibility and human experience tied to delivery commitments; schedule separately for explicit goals and risks while preserving user authorization.
 - A contract is a verification objective, not a separate layer: a unit test can check serialized output, while an integration test can check a cross-process protocol. Runtime, host requirements, network access, and inclusion in a release gate do not determine the layer. Do not escalate to real networks, real processes, or a full system merely for realism when a lower layer can prove the behavior reliably.
 - When a high-layer test discovers a defect that can be reproduced reliably at a lower layer, add the lower-layer regression test instead of keeping only the expensive reproduction.
 - A release gate proves that a release candidate is safe to ship. It should not unconditionally repeat the complete nightly/full CI suite. If a product requires Full CI as a release prerequisite, prefer reusing a trustworthy result for the exact same SHA rather than recomputing the same expensive suite.
+
+## Project Verification Mechanisms and Localization Boundaries
+
+- **One clear entry point, scoped by impact**: each project should specify how to inspect verification scope, check changes, run relevant cases, and execute the project full suite (registered routine automated checks, excluding targeted audits or manual acceptance). Select checks by the contracts a change affects and merge shared checks; widen scope only when shared foundations change or boundaries cannot be isolated; assign executable examples and samples to their actual contracts.
+- **Project verification design as the daily entry point**: each project maintains one verification sub-design (linked from the main DESIGN, named by project convention) covering entry points, scoped selection mapping, isolation methods, evidence requirements, and uncovered boundaries, as well as how feature changes determine outcomes to prove, add regressions, register scoped mappings, and confirm actual execution.
+- **Localize first, deduplicate second**: calibrate against this rule when establishing or adjusting a project verification mechanism. Once a project has executable entry points, test-addition guidance, and inspectable evidence, daily implementation and verification use the project design as entry point, and project rules only point to local practices and retain necessary constraints without restating this rule or tool inventories. Projects without a local verification design continue verifying directly against this rule; each project cleans up redundant references as it adopts its own design.
 
 ## Determinism and Isolation
 
@@ -76,7 +93,7 @@ keywords:
 
 - A flaky test is a defect, not acceptable CI noise. Classify the root cause: product race, test pollution, resource lifecycle, incorrect synchronization, ordering dependency, real external dependency, or environmental assumption.
 - A fix must explain the root cause and remove the trigger. One successful rerun is not evidence.
-- **Never** make flaky tests green by retry/until-green, merely increasing a timeout, weakening/removing assertions, shortening an observation window, fixed sleeps, or serializing the entire test suite.
+- **Never** make flaky tests green by retry/until-green, merely increasing a timeout, weakening/removing assertions, shortening an observation window, fixed sleeps, modifying the implementation under test or substituting tested results, or serializing the entire test suite.
 - A test that inherently owns a shared resource may constrain concurrency at that test or fixture boundary; do not serialize the whole suite to hide ownership problems.
 - Verify a flaky fix against the original failure scenario, independent cold processes, and relevant combined/order-sensitive execution. Any failed run means the issue remains unresolved.
 - If the full suite still fails, inspect the failing evidence and reclassify it; do not loop until a green run appears.
@@ -93,19 +110,25 @@ keywords:
 
 - Real external accounts, repositories, services, or fixed topologies that must persist should be controlled read-only test assets; do not destroy or rebuild shared assets for a single run.
 - Temporary branches, files, data, containers, processes, listeners, and sockets created by a test remain that test's responsibility and must leave no cross-run residue.
-- Never put real credentials or production data into fixtures, logs, or assertion output. Distinguish product failures from environment failures and test-infrastructure failures.
+- Never put real credentials or production data into fixtures, logs, assertion output, diagnostics, or uploaded artifacts. Distinguish product failures from environment failures and test-infrastructure failures.
+
+## Delivery Evidence and Verification
+
+- **Status semantics**: `PASS` (required checks ran completely on the right candidate with expected results), `FAIL` (assertion, coverage, privacy, or completeness check failed; zero-case runs, omitted checks, unregistered skips, or partial runs never count as passing), `BLOCKED` (missing required tools or external conditions prevented execution; never counts as passing), `N/A` (objectively inapplicable, with stated reason).
+- **Inspectable evidence**: the implementer provides verifiable candidate identity, relevant baseline, runtime environment, actual results, and a `Not Verified` list. When selecting cases dynamically, verify that expected cases actually ran; cross-environment transfers carry only what verification needs and must prove execution matches the candidate.
+- **Result reuse and re-verification**: do not rerun trustworthy results for the same candidate under the same environment conditions; re-evaluate or re-verify affected scope when evidence is missing or stale, gates themselves changed, omissions or suspect assertions are found, or the candidate or execution conditions change. Technical passes never substitute for user acceptance, integration, or release authorization.
 
 ## Review Checklist
 
-Before delivering a test-related change, answer at least:
+Before delivering a test- or verification-related change, answer at least:
 
-1. What behavior or invariant does this test protect?
+1. What observable behavior, protocol, or invariant does this test or gate protect, and why are existing lower-cost checks insufficient?
 2. What implementation defect makes it fail reliably?
 3. Is this the lowest-cost layer that can prove the behavior?
 4. Does it depend on undeclared time, network, environment, paths, global state, or ordering?
 5. Does async synchronization use events/state rather than elapsed time?
 6. Does every resource, subprocess, and process-global mutation have an explicit owner, an independent fallback cleanup with zero-residue verification on exceptional paths, and strict isolation from live production and user environments?
 7. Is concurrency limited to genuinely independent state?
-8. Does a flaky fix have root-cause evidence rather than retry/timeout/weaker assertions/global serialization?
-9. Does verification widen from cheaper to more expensive scopes instead of jumping straight to the most expensive suite?
-10. Is the cost of the new test proportionate to the risk it proves?
+8. Does a flaky fix have root-cause evidence rather than retry/timeout/weaker assertions/substituted results/global serialization?
+9. Does verification widen from cheaper to more expensive scopes, select checks by impact, and verify expected cases actually ran (no zero-case runs or missed shared contracts)?
+10. Is the cost of the new test or gate proportionate to the risk it proves, and does delivery evidence accurately match the candidate and baseline?
