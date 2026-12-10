@@ -95,7 +95,7 @@ Proposal（提案）记录本次变更的**确定目标方案、重要决策和�
 | Design Decisions（可选） | 有长期价值的最终选择及理由 |
 | Acceptance criteria | 可观察、可核查的完成条件 |
 
-保留固定章节的英文标题，正文使用用户偏好语言。以用户场景与实际领域概念组织内容，不机械套用技术目录，不将代码文件清单或实施任务冒充方案。明确排除项及保持不变的行为，引用既有不变契约。可选的 `## References`（参考信息）只放本项目之外的参考来源——外部协议规范与厂商公开 API 文档、调研借鉴的外部项目与资料、空间内其他仓库的设计或参考资料（每条简述参考了什么）。不要重复列出本项目自己的 DESIGN 和提案（它们归 `## Design Basis`），也绝不链接本项目的源代码、测试、符号、提交、Issue、Plan 或文件清单；没有这类参考就省略本节。
+保留固定章节的英文标题，正文使用用户偏好语言。以用户场景与实际领域概念组织内容，不机械套用技术目录，不将代码文件清单或实施任务冒充方案。明确排除项及保持不变的行为，引用既有不变契约。链接指向本仓库之外时，按 `references/lifecycle.zh-CN.md` 的空间根锚定形式书写，保证 worktree 检出里同样解析得到。可选的 `## References`（参考信息）只放本项目之外的参考来源——外部协议规范与厂商公开 API 文档、调研借鉴的外部项目与资料、空间内其他仓库的设计或参考资料（每条简述参考了什么）。不要重复列出本项目自己的 DESIGN 和提案（它们归 `## Design Basis`），也绝不链接本项目的源代码、测试、符号、提交、Issue、Plan 或文件清单；没有这类参考就省略本节。
 
 ### 契约与决策
 
@@ -117,6 +117,7 @@ Proposal（提案）记录本次变更的**确定目标方案、重要决策和�
 涉及创建、批准、迁移或链接维护时读取 `references/lifecycle.md`，其中包含完整字段与操作细则。
 
 - 产品级：`docs/products/{product}/proposals/`；项目级：`projects/{project}/docs/proposals/`。一项决定只有一个归属；跨项目决定归明确主导者。
+- 跨项目链接锚定空间根，再沿空间一级目录名（`projects/`、`docs/`、`labs/`、`scripts/`）往下；绝不一步跳兄弟仓库名，那种写法在 worktree 检出里会断。脚本会拒绝未锚定的跨项目链接，因此这条是被强制的，不靠记忆。具体形式见 `references/lifecycle.zh-CN.md`。
 - 路径：`<proposals-root>/{lifecycle}/{class}/yyyy-mm-dd-<slug>.md`。日期取首次提出日，slug 用小写 kebab-case（2–4 词），迁移不改文件名。
 - 分类闭集：`feature`、`bug-fix`、`simplification`、`architecture`、`process`、`testing`。
 - 新提案必填标题、独立 `Status: proposed` 行及 `Class`、`Created`；无中央索引，不另建实施进度字段。

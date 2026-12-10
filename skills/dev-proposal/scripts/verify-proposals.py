@@ -45,11 +45,17 @@ Single-snapshot, static, deterministic checks only:
      dangling by a move or deletion is caught at its caller. A scope that does
      not exist is an error, not a silent skip.
      A relative target that resolves outside the referring file's Git
-     repository is a cross-repository reference: it is reported as a warning,
-     never a failure, because the checker cannot see the other repository and
-     proving that link is a manual check. Outside a Git repository the
-     checker keeps the strict rule, since every relative target is then a
-     path it is responsible for.
+     repository is a cross-repository reference. Its shape is enforced: it must
+     climb exactly as many levels as separate the file from the space root
+     (the nearest ancestor holding `.wopal-space/STRUCTURE.md`) and then
+     descend through a real space-level name, otherwise the link is rejected as
+     `LINK_UNANCHORED_CROSS_PROJECT` — that is the shape which survives a
+     worktree checkout. When the file is in a space but the target is absent
+     from this layout, the reachability check is reported as
+     `LINK_OUTSIDE_REPOSITORY`, a warning: the other repository cannot be seen
+     from here, so proving the link is a manual check. Outside a Git
+     repository the strict rule applies, since every relative target is then
+     this checker's responsibility.
 
 Deliberately absent: a history database, a frozen-content hash manifest, Git
 history rollback comparison, and cross-repository scans. Cross-commit rewinds
@@ -137,6 +143,7 @@ FIX_HINTS = {
     "ARCHIVE_DATE_MISPLACED": "move 'Archived: YYYY-MM-DD' to the line directly below 'Status: implemented'",
     "LINK_BROKEN_OUTBOUND": "fix or remove the relative link; repair inbound references when a file moved",
     "LINK_OUTSIDE_REPOSITORY": "cross-repository reference: verify it by hand or anchor it inside this repository's own sibling layout",
+    "LINK_UNANCHORED_CROSS_PROJECT": "anchor the target at the space root: climb exactly as many levels as separate this file from the space root, then descend through a space-level name such as 'projects/'",
     "LINK_ABSOLUTE_PATH": "use a relative link instead of an absolute path",
     "LINK_SCOPE_MISSING": "pass an existing directory to --link-scope, or omit the flag",
 }
@@ -312,6 +319,70 @@ def _repository_root(directory: str) -> Path | None:
     return Path(toplevel).resolve()
 
 
+@functools.lru_cache(maxsize=None)
+def _space_root(directory: str) -> Path | None:
+    """Nearest ancestor carrying the space marker, or None outside a space.
+
+    The space root is the one directory whose depth relative to a document does
+    not change between a repository checkout and a worktree checkout, which is
+    exactly why cross-project links must be written against it.
+    """
+    current = Path(directory).resolve()
+    for candidate in (current, *current.parents):
+        if (candidate / ".wopal-space" / "STRUCTURE.md").is_file():
+            return candidate
+    return None
+
+
+def _ascending_segments(target: str) -> tuple[int, str]:
+    """Count leading `../` segments and return the first segment after them."""
+    ups = 0
+    rest = target
+    while rest.startswith("../"):
+        ups += 1
+        rest = rest[3:]
+    return ups, rest.split("/", 1)[0] if rest else ""
+
+
+def _anchor_violation(path: Path, target: str) -> str | None:
+    """Return a reason when a cross-project target is not space-root anchored.
+
+    A cross-project reference may only be written as "climb to the space root,
+    then descend through a space-level name". Any other shape — jumping over the
+    space root, or stopping at a bare directory that is not a space-level name —
+    is the defect that breaks when the checkout becomes a worktree.
+    """
+    space = _space_root(str(path.parent))
+    if space is None:
+        return None
+    try:
+        here = path.parent.resolve().relative_to(space)
+    except ValueError:
+        return None
+    ups, first = _ascending_segments(target)
+    if not first:
+        return None
+    expected_ups = len(here.parts)
+    if ups == expected_ups and (space / first).exists():
+        # Climbed to the space root, then descended into a real space-level name.
+        return None
+    if ups < expected_ups:
+        resolved = (path.parent / target.split("#")[0]).resolve()
+        if not resolved.is_relative_to(space):
+            # Still inside the repository subtree: an ordinary in-repo link.
+            repository = _repository_root(str(path.parent))
+            if repository is not None and resolved.is_relative_to(repository):
+                return None
+        return (
+            f"cross-project link must climb {expected_ups} level(s) to the space root "
+            f"before descending, found {ups}: {target}"
+        )
+    return (
+        f"cross-project link overshoots the space root ({expected_ups} level(s) expected, "
+        f"found {ups}): {target}"
+    )
+
+
 def _check_links(path: Path, text: str, report: Report) -> None:
     repository = _repository_root(str(path.parent))
     for number, line, in_fence in _fence_aware_lines(text):
@@ -332,6 +403,11 @@ def _check_links(path: Path, text: str, report: Report) -> None:
                 continue
             resolved = (path.parent / target.split("#")[0]).resolve()
             outside_repository = repository is not None and not resolved.is_relative_to(repository)
+            if outside_repository:
+                violation = _anchor_violation(path, target)
+                if violation:
+                    report.add("LINK_UNANCHORED_CROSS_PROJECT", path, violation, number)
+                    continue
             if resolved.exists():
                 # Confirmed reachable. Whether it sits inside the repository is
                 # irrelevant once the target is really there.

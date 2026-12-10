@@ -124,6 +124,16 @@ class Tree:
     def read(self, rel: str) -> str:
         return (self.root / rel).read_text(encoding="utf-8")
 
+    def init_space(self) -> None:
+        """Mark the throwaway root as a WopalSpace root.
+
+        Cross-project link anchoring is defined against the space root, so a
+        tree that wants to exercise that rule has to declare one.
+        """
+        marker = self.root / ".wopal-space" / "STRUCTURE.md"
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text("---\nspace: test\n---\n", encoding="utf-8")
+
     def init_repository(self) -> None:
         """Make the throwaway root its own Git repository.
 
@@ -615,6 +625,62 @@ class LinkTests(BaseCase):
         result = self.assertPass()
         self.assertIn("WARN: [LINK_OUTSIDE_REPOSITORY]", result.stdout)
         self.assertIn("RESULT: PASS", result.stdout)
+
+    def _space_tree(self, link: str) -> Path:
+        """Build the real space/repository nesting and return the proposals root.
+
+        `space/projects/app/docs/proposals/proposed/architecture` sits six levels
+        below the space root, which is the layout that makes cross-project links
+        depth-sensitive: the repository sits under `projects/`, while a worktree
+        checkout would sit under `.worktrees/`, both two levels deep.
+        """
+        space = self.tree.root
+        (space / ".wopal-space" / "STRUCTURE.md").parent.mkdir(parents=True, exist_ok=True)
+        (space / ".wopal-space" / "STRUCTURE.md").write_text("---\nspace: test\n---\n", encoding="utf-8")
+        proposals = space / "projects" / "app" / "docs" / "proposals"
+        target = proposals / "proposed" / "architecture" / "2026-11-20-x.md"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(
+            proposal(
+                "Anchored",
+                "Status: proposed",
+                body=PROPOSED_BODY.replace("## Proposal\n", f"## Proposal\n\nSee [t]({link}).\n"),
+            ),
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "-C", str(space / "projects" / "app"), "init", "-q"],
+                       check=True, capture_output=True, text=True)
+        return proposals
+
+    def assertPassAt(self, root: Path, *extra: str) -> subprocess.CompletedProcess:
+        result = run(root, *extra)
+        self.assertEqual(result.returncode, 0,
+                         msg=f"expected PASS, got exit {result.returncode}\n{result.stdout}\n{result.stderr}")
+        return result
+
+    def test_space_root_anchored_cross_project_link_passes(self) -> None:
+        proposals = self._space_tree("../../../../../../projects/other/docs/x.md")
+        self.assertPassAt(proposals)
+
+    def test_cross_project_link_that_skips_the_space_root_is_rejected(self) -> None:
+        # The classic defect: climb out of the repository but stop short of the
+        # space root, landing on a bare sibling-directory name.
+        proposals = self._space_tree("../../../../../other/docs/x.md")
+        result = run(proposals, "--json")
+        self.assertNotEqual(result.returncode, 0, msg=result.stdout)
+        self.assertIn("LINK_UNANCHORED_CROSS_PROJECT", codes(result), msg=result.stdout)
+
+    def test_cross_project_link_that_overshoots_the_space_root_is_rejected(self) -> None:
+        proposals = self._space_tree("../../../../../../../projects/other/docs/x.md")
+        result = run(proposals, "--json")
+        self.assertNotEqual(result.returncode, 0, msg=result.stdout)
+        self.assertIn("LINK_UNANCHORED_CROSS_PROJECT", codes(result), msg=result.stdout)
+
+    def test_in_repo_link_is_not_held_to_the_anchor_rule(self) -> None:
+        # Ordinary intra-repository links keep their own depth and must pass.
+        proposals = self._space_tree("../../../DESIGN.md")
+        (proposals.parent / "DESIGN.md").write_text("# D\n", encoding="utf-8")
+        self.assertPassAt(proposals)
 
     def test_external_and_anchor_links_are_ignored(self) -> None:
         self.tree.write(

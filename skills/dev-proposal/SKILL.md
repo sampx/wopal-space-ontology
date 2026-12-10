@@ -99,7 +99,7 @@ Before writing, read `references/specification.md` and `references/lifecycle.md`
 | Design Decisions (optional) | Final choices and rationale with lasting value |
 | Acceptance criteria | Observable or inspectable completion conditions |
 
-Keep fixed headings in English and body prose in the user's preferred language. Organize by user scenarios and domain concepts, not a mechanical technical outline. File inventories and implementation tasks are not a solution. State exclusions and preserved behavior, reference unchanged contracts. An optional `## References` section holds only reference sources outside this project — external protocol specs or vendor API docs, external projects or materials researched, and reference materials in other repositories within the space (noting briefly what each contributed). Never repeat this project's own DESIGN documents or Proposals here (they belong in `## Design Basis`), and never link this project's source code, tests, symbols, commits, Issues, Plans, or file inventories; omit the section when none apply.
+Keep fixed headings in English and body prose in the user's preferred language. Organize by user scenarios and domain concepts, not a mechanical technical outline. File inventories and implementation tasks are not a solution. State exclusions and preserved behavior, reference unchanged contracts. When a link leaves this repository, write it in the space-root-anchored form from `references/lifecycle.md`, so it still resolves from a worktree checkout. An optional `## References` section holds only reference sources outside this project — external protocol specs or vendor API docs, external projects or materials researched, and reference materials in other repositories within the space (noting briefly what each contributed). Never repeat this project's own DESIGN documents or Proposals here (they belong in `## Design Basis`), and never link this project's source code, tests, symbols, commits, Issues, Plans, or file inventories; omit the section when none apply.
 
 ### Contracts and decisions
 
@@ -121,6 +121,7 @@ After self-check, send for independent review. The reviewer records the current-
 Read `references/lifecycle.md` for creation, approval, migration, or link maintenance; it owns complete fields and operational details.
 
 - Product: `docs/products/{product}/proposals/`; project: `projects/{project}/docs/proposals/`. One decision, one home; a cross-project decision with a clear owner belongs to the leading project.
+- Cross-project links anchor at the space root and descend through space-level names (`projects/`, `docs/`, `labs/`, `scripts/`); never jump straight to a sibling repository name, which breaks in a worktree checkout. The checker rejects an unanchored cross-project link, so this is enforced rather than remembered. The exact shape is in `references/lifecycle.md`.
 - Path: `<proposals-root>/{lifecycle}/{class}/yyyy-mm-dd-<slug>.md`. Use the first-proposed date, lowercase kebab-case slug (2–4 words), and retain the filename on migration.
 - Closed classes: `feature`, `bug-fix`, `simplification`, `architecture`, `process`, `testing`.
 - A new Proposal requires a title, standalone `Status: proposed` line, `Class`, and `Created`; no centralized index or separate execution progress fields.

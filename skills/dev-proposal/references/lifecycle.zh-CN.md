@@ -11,7 +11,21 @@ Proposal 属于**一个**归属地，二选一：
 | 产品级 | `docs/products/{product}/proposals/` | 决定影响整个产品的定位、能力边界或多项目共同约定 |
 | 项目级 | `projects/{project}/docs/proposals/` | 决定只影响单个项目或其中若干模块 |
 
-一项决定只有一个归属。跨项目但边界清楚的决定，写进主导项目的 `proposals/`，其他项目用相对链接引用。不要在两处各写一份。
+一项决定只有一个归属。跨项目但边界清楚的决定，写进主导项目的 `proposals/`，其他项目链接引用。不要在两处各写一份。
+
+### 跨项目链接怎么写
+
+把目标锚定到**空间根**，再沿空间自己的目录名往下走，这样检出在「仓库根」与「worktree 根」之间搬家时链接依然有效：
+
+```text
+# 从 projects/wopal-gateway/docs/proposals/implemented/feature/x.md 出发
+../../../../../../projects/ellamaka/docs/proposals/implemented/architecture/2026-11-27-y.md
+#  ^ 先爬到空间根          ^ 再沿空间一级目录名往下
+```
+
+用 `../` 爬出仓库后，下一段必须是空间一级目录——`projects/`、`docs/`、`labs/` 或 `scripts/`，绝不要一步直接跳到兄弟仓库名。`../../../../../ellamaka/...` 与 `../../../../../../ellamaka/...` 是同一种错误：它们假定仓库到空间之间有某个固定层数，而 worktree 检出会改变这个层数。空间根之所以稳定，是因为它始终是含 `.wopal-space/` 的那个目录，而 worktree 根本身就是仓库根。
+
+爬进空间再往下走的链接始终可验证；一步跳到兄弟仓库名的链接则不行。脚本强制锚定形式：逃出本仓的相对目标，只有「先爬到空间根、再沿真实的空间一级目录名往下」才被接受，否则报 `LINK_UNANCHORED_CROSS_PROJECT`。报错会写明该爬几层，修起来是机械动作。即使某个兄弟路径恰好在当前位置解析得通，也优先用锚定写法。
 
 本体能力进化提案不在此列，位于本体仓库 `docs/evolutions/`，由 `ontology-evolution` 拥有。
 

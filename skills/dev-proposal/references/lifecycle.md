@@ -11,7 +11,21 @@ A Proposal belongs to **one** root:
 | Product | `docs/products/{product}/proposals/` | The decision shapes product positioning, capability boundaries, or a convention shared across projects |
 | Project | `projects/{project}/docs/proposals/` | The decision affects a single project or some of its modules |
 
-One decision, one home. A cross-project decision with a clear owner lives in the leading project's `proposals/`, and other projects link to it relatively. Never keep two copies.
+One decision, one home. A cross-project decision with a clear owner lives in the leading project's `proposals/`, and other projects link to it. Never keep two copies.
+
+### Writing a cross-project link
+
+Anchor the target at the **space root** and descend through the space's own directory names, so the link survives the checkout moving between a repository root and a worktree:
+
+```text
+# from projects/wopal-gateway/docs/proposals/implemented/feature/x.md
+../../../../../../projects/ellamaka/docs/proposals/implemented/architecture/2026-11-27-y.md
+#  ^ climb to the space root   ^ then descend through space-level names
+```
+
+After climbing out with `../`, the next literal segment must be a space-level directory — `projects/`, `docs/`, `labs/`, or `scripts/` — never a sibling repository name reached in one jump. `../../../../../ellamaka/...` and `../../../../../../ellamaka/...` are the same defect: they assume a particular nesting depth between the repository and the space, which a worktree checkout relocates. The space root itself is stable because it is the directory that holds `.wopal-space/`, and a worktree root is always a repository root.
+
+A link that climbs into the space and then descends stays verifiable; a link that jumps straight to a sibling repository name does not. The checker enforces the anchored shape: a relative target that escapes this repository is rejected as `LINK_UNANCHORED_CROSS_PROJECT` unless it climbs exactly as many levels as separate the file from the space root and then descends through a real space-level name. The error states the expected depth, so the fix is mechanical. Prefer the anchored form even where a sibling path would happen to resolve.
 
 Ontology capability-evolution proposals are not in scope: they live in the ontology repository's `docs/evolutions/` and belong to `ontology-evolution`.
 
