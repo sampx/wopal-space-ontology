@@ -173,7 +173,7 @@ Proposal（提案）记录本次变更的**确定目标方案、重要决策和�
 python3 scripts/verify-proposals.py <proposals-root>
 ```
 
-移动、删除时按 lifecycle 指南搜索入链，使用可重复的 `--link-scope <docs-dir>` 校验引用者；跨仓库引用人工核对。退出码 0 只证明当前快照的格式与链接合规，不证明设计正确、历史未被改写或用户已经批准。
+移动、删除时按 lifecycle 指南搜索入链，使用可重复的 `--link-scope <docs-dir>` 校验引用者；跨仓库引用人工核对（脚本只记为警告，不判失败）。退出码 0 只证明当前快照的格式与链接合规，不证明设计正确、历史未被改写或用户已经批准。
 
 独立评审由 `df-proposal-review` 负责，交付实施由 `df-implement` 或 `dev-flow` 路由。本技能只拥有 Proposal 的讨论、写作、授权记录及生命周期维护。
 

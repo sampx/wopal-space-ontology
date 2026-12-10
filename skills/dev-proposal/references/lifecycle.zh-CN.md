@@ -230,7 +230,7 @@ python3 scripts/verify-proposals.py <proposals-root> --link-scope <文档根目�
 2. 指向历史引用的链接——改到 `archived/` 路径，或删掉；
 3. 指向 Proposal 内部互链的——同批修复。
 
-校验器会扫描非冻结目录内的相对出链与本目录内的本地入链。传 `--link-scope <docs-dir>` 可把引用 Proposal 的外部文档一并纳入检查，可重复传多个目录；这样移动或删除文件时，断链在调用方就会被发现，而不是等人偶然读到。归档记录双向都不查出链，跨仓库引用仍靠人工核对。
+校验器会扫描非冻结目录内的相对出链与本目录内的本地入链。传 `--link-scope <docs-dir>` 可把引用 Proposal 的外部文档一并纳入检查，可重复传多个目录；这样移动或删除文件时，断链在调用方就会被发现，而不是等人偶然读到。归档记录双向都不查出链。若相对目标解析到引用文件所在 Git 仓库之外，就属于跨仓库引用：脚本看不到那个仓库，只报警告、绝不判失败，引用仍靠人工核对。正是这条边界让 worktree 里的检出不会把兄弟仓库链接误报成断链；不在 Git 仓库内时仍按严格规则处理。
 
 ## 7. 校验器边界
 
@@ -244,7 +244,7 @@ python3 scripts/verify-proposals.py <proposals-root> --link-scope <文档根目�
 - 临时评审记录的阶段标记：未批准只许 `## Review`，已批准只许 `## Review and Verification`，`implemented/` 两者皆禁，且首行为 `- **Verdict**: PASS | REVISE | BLOCK`；`rejected/` 与 `archived/` 不查；
 - `Status: approved` 的三条授权字段、`Approved` 的真实日期与批准人、`Delivery` 取值；
 - `archived/` 的 `Status: implemented` 与紧贴其下一行的 `Archived: YYYY-MM-DD`，不查其出链；
-- 非冻结目录的相对出链可达、无本地绝对路径（HTTP(S) URL 里的路径段不算本地路径）、本地入链不断链。
+- 非冻结目录的相对出链可达、无本地绝对路径（HTTP(S) URL 里的路径段不算本地路径）、本地入链不断链。逃出引用文件所在 Git 仓库且在当前布局中不存在的目标记为 `LINK_OUTSIDE_REPOSITORY` 警告；警告会打印并计数，但不改变结论。
 
 它**不**做：历史数据库、冻结内容哈希清单、Git 历史回退比对、跨仓库全量扫描。跨提交的状态回退（例如曾为 `implemented/` 的文件被移回 `proposed/`）与归档正文篡改，靠 Agent 规则与正常评审把关。
 

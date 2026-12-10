@@ -124,6 +124,20 @@ class Tree:
     def read(self, rel: str) -> str:
         return (self.root / rel).read_text(encoding="utf-8")
 
+    def init_repository(self) -> None:
+        """Make the throwaway root its own Git repository.
+
+        The link checker treats a relative target that escapes the referring
+        repository as a cross-repository reference rather than a defect, so the
+        boundary has to exist before it can be tested.
+        """
+        subprocess.run(
+            ["git", "-C", str(self.root), "init", "-q"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+
     def cleanup(self) -> None:
         shutil.rmtree(self.root, ignore_errors=True)
 
@@ -140,6 +154,12 @@ def codes(result: subprocess.CompletedProcess) -> list[str]:
     """Issue codes from --json output."""
     payload = json.loads(result.stdout)
     return [issue["code"] for issue in payload["issues"]]
+
+
+def warning_codes(result: subprocess.CompletedProcess) -> list[str]:
+    """Warning codes from --json output."""
+    payload = json.loads(result.stdout)
+    return [warning["code"] for warning in payload["warnings"]]
 
 
 class BaseCase(unittest.TestCase):
@@ -525,6 +545,76 @@ class LinkTests(BaseCase):
             ),
         )
         self.assertPass()
+
+    def test_cross_repository_reference_is_a_warning_not_a_failure(self) -> None:
+        # A sibling repository this run cannot see: the checker must not call
+        # the link broken, because it cannot prove that.
+        self.tree.init_repository()
+        self.tree.write(
+            "proposed/architecture/2026-11-20-x.md",
+            proposal(
+                "Cross-repo",
+                "Status: proposed",
+                body=PROPOSED_BODY.replace(
+                    "## Proposal\n",
+                    "## Proposal\n\nSee [client](../../../../../sibling/docs/2026-11-27-client.md).\n",
+                ),
+            ),
+        )
+        result = self.assertPass("--json")
+        self.assertEqual(warning_codes(result), ["LINK_OUTSIDE_REPOSITORY"])
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["issues"], [])
+        self.assertEqual(payload["counts"]["warnings"], 1)
+
+    def test_broken_link_inside_the_repository_still_fails(self) -> None:
+        # The escape hatch is the repository boundary, not a blanket amnesty.
+        self.tree.init_repository()
+        self.tree.write(
+            "proposed/architecture/2026-11-20-x.md",
+            proposal(
+                "Missing in-repo",
+                "Status: proposed",
+                body=PROPOSED_BODY.replace(
+                    "## Proposal\n",
+                    "## Proposal\n\nSee [gone](../feature/2020-01-01-gone.md).\n",
+                ),
+            ),
+        )
+        self.assertFailsWith("LINK_BROKEN_OUTBOUND")
+
+    def test_outside_a_repository_every_relative_target_is_checked(self) -> None:
+        # Without a Git boundary there is no "other repository" to defer to, so
+        # the strict rule stays: an unreachable target is a defect.
+        self.tree.write(
+            "proposed/architecture/2026-11-20-x.md",
+            proposal(
+                "No repo",
+                "Status: proposed",
+                body=PROPOSED_BODY.replace(
+                    "## Proposal\n",
+                    "## Proposal\n\nSee [client](../../../../../sibling/docs/2026-11-27-client.md).\n",
+                ),
+            ),
+        )
+        self.assertFailsWith("LINK_BROKEN_OUTBOUND")
+
+    def test_warning_does_not_change_the_human_verdict(self) -> None:
+        self.tree.init_repository()
+        self.tree.write(
+            "proposed/architecture/2026-11-20-x.md",
+            proposal(
+                "Cross-repo human",
+                "Status: proposed",
+                body=PROPOSED_BODY.replace(
+                    "## Proposal\n",
+                    "## Proposal\n\nSee [client](../../../../../sibling/docs/2026-11-27-client.md).\n",
+                ),
+            ),
+        )
+        result = self.assertPass()
+        self.assertIn("WARN: [LINK_OUTSIDE_REPOSITORY]", result.stdout)
+        self.assertIn("RESULT: PASS", result.stdout)
 
     def test_external_and_anchor_links_are_ignored(self) -> None:
         self.tree.write(

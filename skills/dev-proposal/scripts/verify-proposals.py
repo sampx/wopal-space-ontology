@@ -44,6 +44,12 @@ Single-snapshot, static, deterministic checks only:
      under that scope is checked as a referring file too, so a link left
      dangling by a move or deletion is caught at its caller. A scope that does
      not exist is an error, not a silent skip.
+     A relative target that resolves outside the referring file's Git
+     repository is a cross-repository reference: it is reported as a warning,
+     never a failure, because the checker cannot see the other repository and
+     proving that link is a manual check. Outside a Git repository the
+     checker keeps the strict rule, since every relative target is then a
+     path it is responsible for.
 
 Deliberately absent: a history database, a frozen-content hash manifest, Git
 history rollback comparison, and cross-repository scans. Cross-commit rewinds
@@ -55,14 +61,17 @@ two roots in one project defeat the claim that the path is the index.
 
 All Markdown in the proposal tree must follow the current layout and metadata.
 
+Warnings never change the verdict: they mark checks this snapshot cannot decide.
 Exit code 0 when clean, 1 on any issue, 2 on a usage error.
 """
 
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import re
+import subprocess
 import sys
 from datetime import date
 from pathlib import Path
@@ -127,6 +136,7 @@ FIX_HINTS = {
     "ARCHIVE_MISSING_DATE": "insert 'Archived: YYYY-MM-DD' immediately below 'Status: implemented'",
     "ARCHIVE_DATE_MISPLACED": "move 'Archived: YYYY-MM-DD' to the line directly below 'Status: implemented'",
     "LINK_BROKEN_OUTBOUND": "fix or remove the relative link; repair inbound references when a file moved",
+    "LINK_OUTSIDE_REPOSITORY": "cross-repository reference: verify it by hand or anchor it inside this repository's own sibling layout",
     "LINK_ABSOLUTE_PATH": "use a relative link instead of an absolute path",
     "LINK_SCOPE_MISSING": "pass an existing directory to --link-scope, or omit the flag",
 }
@@ -153,19 +163,31 @@ _REJECT_REASON_RE = re.compile(r"^rejected\s*(?:—|-{1,2})\s*(\S.*)$")
 class Report:
     def __init__(self) -> None:
         self.issues: list[dict] = []
+        self.warnings: list[dict] = []
         self.files = 0
         self.scanned: set[Path] = set()
 
+    def _entry(self, code: str, path: Path, message: str, line: int | None) -> dict:
+        return {
+            "code": code,
+            "path": str(path),
+            "line": line,
+            "message": message,
+            "fix": FIX_HINTS.get(code, ""),
+        }
+
     def add(self, code: str, path: Path, message: str, line: int | None = None) -> None:
-        self.issues.append(
-            {
-                "code": code,
-                "path": str(path),
-                "line": line,
-                "message": message,
-                "fix": FIX_HINTS.get(code, ""),
-            }
-        )
+        self.issues.append(self._entry(code, path, message, line))
+
+    def warn(self, code: str, path: Path, message: str, line: int | None = None) -> None:
+        """Record something the checker cannot decide from its own snapshot.
+
+        A warning never changes the verdict. It exists so a check that is
+        genuinely impossible here — a reference into another repository, whose
+        files this run cannot see — stays visible without being reported as a
+        defect the author must fix.
+        """
+        self.warnings.append(self._entry(code, path, message, line))
 
     def as_dict(self) -> dict:
         return {
@@ -173,8 +195,10 @@ class Report:
             "counts": {
                 "files": self.files,
                 "errors": len(self.issues),
+                "warnings": len(self.warnings),
             },
             "issues": self.issues,
+            "warnings": self.warnings,
         }
 
 
@@ -261,7 +285,35 @@ def _has_local_absolute_path(line: str) -> bool:
     return False
 
 
+@functools.lru_cache(maxsize=None)
+def _repository_root(directory: str) -> Path | None:
+    """Git top level for a directory, or None when it is outside any repository.
+
+    The checker may only judge the files it can see. A relative target that
+    escapes this root points into another repository, whose content this run
+    cannot read; treating that as broken would report a guess as a defect.
+    Outside a Git repository there is no such boundary, so every relative
+    target stays this checker's responsibility.
+    """
+    try:
+        completed = subprocess.run(
+            ["git", "-C", directory, "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        return None
+    if completed.returncode != 0:
+        return None
+    toplevel = completed.stdout.strip()
+    if not toplevel:
+        return None
+    return Path(toplevel).resolve()
+
+
 def _check_links(path: Path, text: str, report: Report) -> None:
+    repository = _repository_root(str(path.parent))
     for number, line, in_fence in _fence_aware_lines(text):
         if in_fence:
             continue
@@ -279,8 +331,24 @@ def _check_links(path: Path, text: str, report: Report) -> None:
             if "://" in target or "*" in target:
                 continue
             resolved = (path.parent / target.split("#")[0]).resolve()
-            if not resolved.exists():
-                report.add("LINK_BROKEN_OUTBOUND", path, f"broken relative link: {target}", number)
+            outside_repository = repository is not None and not resolved.is_relative_to(repository)
+            if resolved.exists():
+                # Confirmed reachable. Whether it sits inside the repository is
+                # irrelevant once the target is really there.
+                continue
+            if outside_repository:
+                # The target escapes the repository and is not present in this
+                # layout. It may exist in a sibling checkout this run cannot
+                # see, so this is not provably a defect: warn and let a human
+                # decide.
+                report.warn(
+                    "LINK_OUTSIDE_REPOSITORY",
+                    path,
+                    f"cross-repository reference, verified by hand: {target}",
+                    number,
+                )
+                continue
+            report.add("LINK_BROKEN_OUTBOUND", path, f"broken relative link: {target}", number)
 
 
 def _check_link_scope(scope: Path, report: Report, seen: set[Path]) -> None:
@@ -660,6 +728,11 @@ def _print_human(report: Report, root: Path) -> None:
         print(f"  FAIL: [{issue['code']}] {location}: {issue['message']}")
         if issue["fix"]:
             print(f"        fix: {issue['fix']}")
+    for warning in report.warnings:
+        location = warning["path"] if warning["line"] is None else f"{warning['path']}:{warning['line']}"
+        print(f"  WARN: [{warning['code']}] {location}: {warning['message']}")
+        if warning["fix"]:
+            print(f"        note: {warning['fix']}")
     if not report.issues:
         print("  OK: layout, status, skeleton, authorization, archive metadata and links all agree")
     print("=" * 60)

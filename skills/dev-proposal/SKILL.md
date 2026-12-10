@@ -177,7 +177,7 @@ After each write or state transition, run (path relative to this skill):
 python3 scripts/verify-proposals.py <proposals-root>
 ```
 
-For moves or deletions, search inbound links as described in lifecycle and use repeatable `--link-scope <docs-dir>` to check consumers; manually inspect cross-repository references. Exit 0 proves snapshot format and link validity, not design correctness, historical integrity, or human approval.
+For moves or deletions, search inbound links as described in lifecycle and use repeatable `--link-scope <docs-dir>` to check consumers; manually inspect cross-repository references, which the checker reports only as warnings. Exit 0 proves snapshot format and link validity, not design correctness, historical integrity, or human approval.
 
 Independent review belongs to `df-proposal-review`; route delivery through `df-implement` or `dev-flow`. This skill owns Proposal discussion, writing, authorization records, and lifecycle maintenance only.
 

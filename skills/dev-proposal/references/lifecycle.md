@@ -230,7 +230,7 @@ Handle three cases:
 2. Links citing history — retarget into `archived/`, or drop;
 3. Proposal-to-proposal links — repair in the same change.
 
-The verifier checks relative outbound links in non-frozen directories and local inbound links inside the same tree. `--link-scope <docs-dir>` extends the scan to the documents that cite proposals — pass it once per directory (repeatable) so a move or deletion is caught at the caller instead of waiting for a human to notice. Archived records are excluded from link checking in both directions, and cross-repository references stay a manual check.
+The verifier checks relative outbound links in non-frozen directories and local inbound links inside the same tree. `--link-scope <docs-dir>` extends the scan to the documents that cite proposals — pass it once per directory (repeatable) so a move or deletion is caught at the caller instead of waiting for a human to notice. Archived records are excluded from link checking in both directions. A relative target that resolves outside the referring file's Git repository is a cross-repository reference: the checker cannot see that repository, so it reports the link as a warning and never as a failure, leaving the link a manual check. That boundary is what keeps a worktree checkout from reporting a sibling-repository link as broken; inside a non-Git directory the strict rule still applies.
 
 ## 7. Verifier boundaries
 
@@ -244,7 +244,7 @@ The verifier checks relative outbound links in non-frozen directories and local 
 - Temporary review records as stage markers: `## Review` only while the proposal is unapproved, `## Review and Verification` only while it is approved, neither in `implemented/`, and either one starting with a `- **Verdict**: PASS | REVISE | BLOCK` line. `rejected/` and `archived/` are not checked;
 - The three authorization fields, a real `Approved` date with a named approver, and the `Delivery` value for `Status: approved`;
 - `archived/` requires `Status: implemented` with `Archived: YYYY-MM-DD` on the line directly below it, and its outbound links are not checked;
-- Non-frozen relative outbound links resolve, no local absolute paths (a segment inside an HTTP(S) URL is not a local path), local inbound links are not broken.
+- Non-frozen relative outbound links resolve, no local absolute paths (a segment inside an HTTP(S) URL is not a local path), local inbound links are not broken. A target that escapes the referring file's Git repository and is absent from the current layout becomes a `LINK_OUTSIDE_REPOSITORY` warning; warnings are printed and counted but never change the verdict.
 
 It does **not** do: a history database, a frozen-content hash manifest, Git history rollback comparison, or cross-repository full scans. Cross-commit state rewind (for example moving a former `implemented/` file back to `proposed/`) and archived-body tampering are guarded by the agent rules and normal review.
 
