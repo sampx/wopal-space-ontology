@@ -1,208 +1,63 @@
 ---
 name: git-worktrees
-description: Workspace-level Git worktree management — create, list, remove, and prune isolated development environments. Use this skill whenever the user needs to create a worktree, set up an isolated workspace, work on multiple features in parallel, list existing worktrees, check what worktrees exist, remove or delete a worktree, clean up stale worktrees, or manage git working trees in any way. Triggers include "create worktree", "new worktree", "list worktrees", "show worktrees", "remove worktree", "delete worktree", "clean up worktree", "prune worktree", "isolated environment", "parallel development", "worktree for <project>", or any request involving git worktree operations.
+description: Manage Git worktrees for ordinary projects under projects/ — create, reuse, list, remove, and prune worktrees, isolate parallel development, or troubleshoot project Git worktree operations.
 ---
 
-# Git Worktree 管理工具
+# Git Worktree Management
 
-## 概述
+Manage isolated worktrees for ordinary Git projects under `projects/`, in the workspace's `.worktrees/` directory. Ontology worktrees belong to `ontology-evolution`; the owning development workflow controls integration, delivery, and authorization to delete branches.
 
-工作空间级 Git worktree 管理工具，用于创建隔离的开发环境。基于本地主分支最新已提交状态创建，不检查脏区、不触碰未提交变更，对其他 agent 零干扰。
+## Commands
 
-**核心特性**：
-- 工作空间级统一管理（`.worktrees/` 目录）
-- 自动识别项目主分支（`git ls-remote --symref` → `symbolic-ref` → `main`）
-- 基于本地主分支最新已提交状态创建 worktree
-- 创建后提示依赖安装命令，不自动执行
-
-## 快速开始
-
-### 基本用法
+From the workspace root, invoke the script at its installed path, for example:
 
 ```bash
-# 创建 worktree
-./scripts/worktree.sh create <project> <branch>
-
-# 列出 worktree
-./scripts/worktree.sh list [--all|<project>]
-
-# 删除 worktree
-./scripts/worktree.sh remove <project> <branch>
-
-# 清理
-./scripts/worktree.sh prune <project>
+bash .wopal/skills/git-worktrees/scripts/worktree.sh create <project> <branch> [--existing | --base <branch>]
+bash .wopal/skills/git-worktrees/scripts/worktree.sh list [--all|<project>]
+bash .wopal/skills/git-worktrees/scripts/worktree.sh remove <project> <branch> [--delete-branch]
+bash .wopal/skills/git-worktrees/scripts/worktree.sh prune <project>
 ```
 
-### 创建 Worktree
+### Create
+
+- `<project>` must be a Git repository immediately under `projects/`; paths escaping that directory and symbolic links are rejected.
+- By default, create a new branch at the tip of the local branch named by the local `origin/HEAD` (or `main` when no local record exists), preserving the full branch name. No remote query is made. If that local base is absent, specify an existing local branch with `--base <branch>`; do not automatically fetch or switch branches.
+- `--existing` attaches an exact local branch without requiring a default branch. It is mutually exclusive with `--base`. Tags and remote refs cannot substitute for local branches.
+- Inspect project status before creation, but allow unrelated uncommitted changes. Do not stash or modify the original working tree.
+- The directory is `.worktrees/<project>-<branch>`, replacing slashes in the branch name with hyphens. Reject path collisions rather than overwriting a worktree.
+- On success, output the actual worktree path. Follow project instructions for dependencies and submodules; the script does not install or initialize them.
+
+### List
+
+`list` or `list --all` lists ordinary projects' worktrees; `list <project>` selects one project. List directory names from each repository's actual Git registrations inside the managed directory, never by guessing ownership from name prefixes. Missing directories can still have stale registrations.
+
+### Remove
+
+- Locate the exact project's branch and worktree using Git registrations; verify the actual directory, branch, and repository identity. Only immediate children of the workspace's `.worktrees/` directory may be removed.
+- Stop on tracked edits, non-ignored untracked files (even if Git configuration hides them), identity mismatches, failed checks, or Git refusal. Preserve the branch and never retry with forced removal. A clean parent status does not prove that an initialized submodule has no local-only work.
+- By default, remove only the worktree, retaining the local branch and its commits. Never delete a branch when no matching managed worktree exists.
+- Use `--delete-branch` only when the owning workflow has verified completed integration or the user explicitly authorizes discarding that branch's contents, and deletion of that branch is authorized. The detected project default branch is protected. Delete the branch only after successful worktree removal; report preservation if the branch changes or Git refuses deletion. Squash integration does not make original commits ancestors of the delivery commit, so this option is not an unconditional cleanup flag.
+- Normal Git removal may discard ignored files such as caches and build outputs. First ensure that they contain no user files that need preservation. If an initialized submodule causes Git to refuse removal, preserve it; save or publish submodule work according to the project instructions before addressing cleanup. Do not bypass refusal with `--force`.
+- Confirm that no other agent is using the target worktree or branch. Follow `dev-flow` and the Git engineering rules for integration and deletion authorization.
+
+### Prune registrations
+
+`prune <project>` invokes Git's native worktree prune. It removes stale registrations that meet Git's pruning conditions, not local branches or existing worktree directories.
+
+## Examples
 
 ```bash
-# 基于主分支创建新功能分支的 worktree（默认）
-./scripts/worktree.sh create ellamaka feature/optimize-workbench-ux
+bash .wopal/skills/git-worktrees/scripts/worktree.sh create my-project feature/new-feature
+bash .wopal/skills/git-worktrees/scripts/worktree.sh create my-project fix/bug --base develop
+bash .wopal/skills/git-worktrees/scripts/worktree.sh create my-project existing-branch --existing
+bash .wopal/skills/git-worktrees/scripts/worktree.sh list my-project
 
-# 复用已有分支创建 worktree
-./scripts/worktree.sh create ellamaka existing-branch --existing
-
-# 创建后脚本会提示依赖安装命令，需手动执行
+# Remove only a clean worktree; retain the branch.
+bash .wopal/skills/git-worktrees/scripts/worktree.sh remove my-project feature/new-feature
+# Remove a different worktree and its branch only after verified integration and authorized deletion.
+bash .wopal/skills/git-worktrees/scripts/worktree.sh remove my-project fix/bug --delete-branch
 ```
 
-## 使用场景
+## Verification
 
-### 1. 并行开发多个功能
-
-```bash
-./scripts/worktree.sh create ellamaka feature/auth
-./scripts/worktree.sh create ellamaka feature/logging
-
-cd .worktrees/ellamaka-feature-auth
-cd .worktrees/ellamaka-feature-logging
-```
-
-### 2. 紧急修复隔离
-
-```bash
-./scripts/worktree.sh create ellamaka hotfix/security-patch
-
-cd .worktrees/ellamaka-hotfix-security-patch
-# 修复、提交...
-cd ../../projects/ellamaka
-git merge --squash hotfix/security-patch && git commit -m "fix: patch the security issue"
-./scripts/worktree.sh remove ellamaka hotfix/security-patch
-```
-
-## 命令详解
-
-### create
-
-创建新的 worktree。
-
-**语法**：
-```bash
-./scripts/worktree.sh create <project> <branch> [--existing]
-```
-
-**参数**：
-- `<project>`: 项目名（从 `projects/` 下扫描到的 git 仓库中选择）
-- `<branch>`: 分支名（分支中的 `/` 会自动转换为 `-`）
-- `--existing`: 复用已有分支（默认创建新分支，分支已存在则报错）
-
-**行为**：
-- 自动识别项目的主分支名
-- 默认模式：基于本地主分支最新已提交状态创建新分支的 worktree
-- `--existing` 模式：使用已有分支创建 worktree，分支不存在则报错
-- 不检查工作区是否脏，不触碰未提交变更
-- 创建后输出依赖安装提示
-
-**路径规则**：
-```
-.worktrees/<project>-<branch>
-```
-
-示例：
-- 项目: `ellamaka`, 分支: `feature/optimize-workbench-ux`
-- 路径: `.worktrees/ellamaka-feature-optimize-workbench-ux`
-
-### list
-
-列出 worktree。
-
-**语法**：
-```bash
-./scripts/worktree.sh list [--all|<project>]
-```
-
-**参数**：
-- 无参数或 `--all`: 列出所有项目的 worktree（详细模式）
-- `<project>`: 只列出指定项目的 worktree
-
-### remove
-
-删除 worktree 和对应分支。
-
-**语法**：
-```bash
-./scripts/worktree.sh remove <project> <branch>
-```
-
-执行非强制的 git worktree remove；删除失败时保留 worktree 和分支，不自动重试。删除成功后才删除本地分支（跳过当前分支）。
-
-### prune
-
-清理已删除分支的 worktree 记录。
-
-**语法**：
-```bash
-./scripts/worktree.sh prune <project>
-```
-
-### Land branches on the trunk with a squash merge
-
-When a feature or worktree branch (including a branch delegated to a sub-agent) lands on the main or integration branch, squash it into one clean delivery commit with `git merge --squash`, then delete the branch.
-
-That is the default. Keep the branch's own commits only when a third party actually references them (a tag, a bisect target, a commit someone depends on); that is the exception and needs the user's answer before merging. "Keeping the steps for later reference" is not a reason: the commits still exist in Git after the branch is deleted, and can be found by hash.
-
-Do not invert the operation either: never merge the trunk into the feature branch first and then fast-forward the trunk to it — that reverses the trunk's history line and makes the feature branch the first parent.
-
-## 项目列表
-
-可用项目名由脚本自动扫描 `projects/` 下包含 `.git` 的仓库目录得到。
-
-```bash
-# 查看可用项目
-./scripts/worktree.sh list --all
-```
-
-## 依赖安装
-
-脚本不自动安装依赖，也不初始化 submodule。创建 worktree 后，项目有 submodule 时由 Agent 按项目说明初始化；依赖安装提示如下：
-
-- Node.js: 检测 `packageManager` 字段（bun/pnpm/npm），提示对应命令
-- Python: 提示 `pip install -e .`
-- Rust: 提示 `cargo build`
-- Go: 提示 `go mod download`
-
-## 注意事项
-
-### 清理顺序
-
-```bash
-./scripts/worktree.sh remove <project> <branch>
-```
-
-脚本只在非强制删除成功后清理分支；失败时保留现场。
-
-### 删除失败时
-
-已忽略的缓存和构建产物不阻塞清理。普通删除失败后，脚本只在确认没有已跟踪修改、未忽略的未跟踪文件或子仓库本地独有工作时，才会自动强制删除干净的 submodule 工作树。发现本地待保留内容时保留 worktree 和分支；保存或发布后重新执行清理即可。
-
-### 常见问题
-
-**Q: 提示"无效项目名"？**
-A: 项目名必须来自 `projects/` 下扫描到的 git 仓库目录。使用 `list --all` 查看可用项目。
-
-**Q: worktree 已存在？**
-A: 使用 `list` 命令查看现有 worktree，然后删除或使用不同的分支名。
-
-**Q: 提示"本地不存在 main 分支"？**
-A: 脚本需要本地有主分支 ref。执行 `git fetch origin main:main` 或 `git checkout main` 后再试。
-
-## 完整工作流示例
-
-```bash
-# 1. 创建功能分支 worktree
-./scripts/worktree.sh create ellamaka feature/new-feature
-
-# 2. 安装依赖（按脚本提示执行）
-cd .worktrees/ellamaka-feature-new-feature
-bun install
-
-# 3. 开发、提交
-git add .
-git commit -m "feat: add new feature"
-
-# 4. 回到主工作区压缩合并为一条交付提交
-cd ../../projects/ellamaka
-git merge --squash feature/new-feature && git commit -m "feat: add the new feature"
-
-# 5. 清理 worktree
-./scripts/worktree.sh remove ellamaka feature/new-feature
-```
+From the workspace root, run `bash .wopal/skills/git-worktrees/scripts/test-worktree.sh`. The tests run in isolated Git repositories in the workspace temporary directory, without relying on network access or user Git configuration.
