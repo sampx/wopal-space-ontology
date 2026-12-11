@@ -4,23 +4,30 @@
 Usage:
   python3 verify-docset.py <docs-dir> [--main DESIGN.md] [--strict] [--check-sync [--base <git-ref>] [--pure-refactor <reason>]]
 
+Severity tiers:
+  - FAIL: Hard structural or contract-hygiene violation; always exits 1.
+  - WARN: High-signal drift or hygiene issue; exits 0 by default, exits 1 with --strict.
+  - WARN (advisory): Informational guidance (e.g. >500 lines, legacy Key Decisions); never fails.
+
 Checks:
   1. Discover sub-documents (DESIGN-*.md / PRD-*.md) on disk and verify every sub-document header carries a parent link to the main document (main header Sub-DESIGNs enumeration is retired and unchecked).
   2. No absolute paths (file:/// or /Users/... or /Volumes/...) in any .md.
-  3. Relative links resolve to existing files.
-  4. End section (References, optional; legacy Reference Documents also recognized) contains no header duplicates and no same-project DESIGN/PRD, proposals, or AGENTS.md files.
-  5. No process-state vocabulary (已废弃/已放弃/不再执行/历史机制/deprecated/legacy/moved from).
-  6. Every document has an Updated date.
+  3. Relative links resolve to existing files, and #anchor fragments resolve to existing headings (WARN on broken anchor).
+  4. End section (References, optional; legacy Reference Documents also recognized) contains no header duplicates (FAIL) and no same-project DESIGN/PRD, proposals, or AGENTS.md files (WARN).
+  5. No process-state or status-leakage vocabulary outside code blocks/inline code (已废弃/已放弃/不再执行/历史机制/待修/deprecated/moved from/no longer/WIP/TBD/TODO/open issue).
+  6. Every document header carries a valid Updated date (YYYY-MM-DD).
   7. Header field names come from the fixed English vocabulary.
   8. Every document's Status is Draft / Proposed / Active.
   9. Every discovered sub-document is linked from the main document body outside References (no orphan sub-DESIGNs).
  10. No unreplaced template placeholders or completely empty table skeleton rows.
  11. Non-empty ## sections (unless immediately followed by a ### subsection with content) and required boundaries on Project/Active Module DESIGNs.
- 12. No links or file references to transient proposals (`proposals/proposed/.../*.md` or `proposals/rejected/.../*.md`); only `proposals/implemented/` and `proposals/archived/` may be linked from design-set documents.
- 13. Optional (--check-sync): map changed code paths via Module Architecture's Source Carrier column and require owning DESIGN updates unless --pure-refactor is justified.
- 14. Optional GLOSSARY.md is scanned as a companion and must be registered in the owning main DESIGN or PRD header.
+ 12. Section headings (##..######) use English and have no chapter numbering.
+ 13. No links or file references to transient proposals (`proposals/proposed/.../*.md` or `proposals/rejected/.../*.md`); only `proposals/implemented/` and `proposals/archived/` may be linked from design-set documents.
+ 14. Source Carrier paths in main DESIGN.md and backticked repo-relative source file paths exist on disk (WARN).
+ 15. Optional (--check-sync): map changed code paths via Module Architecture's Source Carrier column and require owning DESIGN updates unless --pure-refactor is justified; warn on large DESIGN shrinkage (>=40% and >=50 lines net deleted).
+ 16. Optional GLOSSARY.md is scanned as a companion and must be registered in the owning main DESIGN or PRD header.
 
-Exit code 0 on pass, 1 on any failure. Prints a report.
+Exit code 0 on pass, 1 on any failure (or any non-advisory WARN when --strict is set). Prints a report.
 """
 
 import argparse
@@ -34,7 +41,14 @@ from pathlib import Path
 # (release taxonomy) are legitimate domain vocabulary and deliberately excluded.
 PROCESS_STATE_TERMS = [
     "已废弃", "已放弃", "不再执行", "历史机制", "原方案已废弃", "原实现已废弃",
+    "待修", "待修复",
     "deprecated", "moved from", "no longer",
+]
+PROCESS_STATE_WORD_RES = [
+    ("WIP", re.compile(r"\bWIP\b")),
+    ("TBD", re.compile(r"\bTBD\b")),
+    ("TODO", re.compile(r"\bTODO\b")),
+    ("open issue", re.compile(r"\bopen issue\b", re.IGNORECASE)),
 ]
 
 # Unreplaced template placeholders copied straight from templates/*.md.
@@ -71,7 +85,12 @@ TEMPLATE_PLACEHOLDERS = (
 _EMPTY_TABLE_ROW_RE = re.compile(r"^\|\s*(?:\|\s*)+$")
 _FENCE_RE = re.compile(r"^\s*(```|~~~)")
 _H2_RE = re.compile(r"^##\s+(.+?)\s*$")
+_H2_PLUS_RE = re.compile(r"^#{2,6}\s+(.+?)\s*$")
 _H3_PLUS_RE = re.compile(r"^#{3,6}\s+(.+?)\s*$")
+_ANY_HEADING_RE = re.compile(r"^#{1,6}\s+(.+?)\s*$")
+_NUMBERED_HEADING_RE = re.compile(r"^\d+(?:\.\d+)*[\.\)、]\s*")
+_CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+_INLINE_CODE_RE = re.compile(r"`[^`]*`")
 
 # Project/module present-state DESIGNs carry exactly two mandatory anchors. Every
 # other section is conditional on what the module actually has: an interfaces
@@ -103,14 +122,20 @@ def warn(report, *lines):
         report.append(f"  WARN: {line}")
 
 
+def advisory(report, *lines):
+    """Informational warning that never fails, even under --strict."""
+    for line in lines:
+        report.append(f"  WARN (advisory): {line}")
+
+
 # Design-set documents only: DESIGN*.md, PRD*.md, BRANDING*, API-CONTRACT*, GLOSSARY.md.
-# Excludes PLAN-TODOS.md (task lists), research/, and other auxiliary material.
+# Excludes PLAN-TODOS.md (task lists), TODO.md, research/, and other auxiliary material.
 _DESIGN_DOC_RE = re.compile(r"^(?:(DESIGN|PRD|BRANDING|API-CONTRACT)[\w-]*|GLOSSARY)\.md$")
 
 
 def _doc_files(doc_dir):
     """Top-level design-set documents only.
-    Excludes research/, references/, assets/, and task-list docs (PLAN-*.md)."""
+    Excludes research/, references/, assets/, and task-list docs (PLAN-*.md, TODO.md)."""
     skip_dirs = {"research", "references", "assets", "images"}
     for p in sorted(Path(doc_dir).glob("*.md")):
         if any(part in skip_dirs for part in p.parts):
@@ -160,6 +185,18 @@ def _split_non_ref_text(text, *, skip_header=False):
     return "\n".join(kept)
 
 
+def _find_git_root(doc_dir):
+    """Return enclosing git repository root Path, or None when not in a git repo."""
+    top = subprocess.run(
+        ["git", "-C", str(doc_dir), "rev-parse", "--show-toplevel"],
+        capture_output=True,
+        text=True,
+    )
+    if top.returncode != 0:
+        return None
+    return Path(top.stdout.strip()).resolve()
+
+
 def discover_subdesigns(doc_dir, main_name, report):
     """Verify the main document exists and discover sub-documents on disk.
 
@@ -181,6 +218,7 @@ def discover_subdesigns(doc_dir, main_name, report):
 
 
 _MD_TARGET_RE = re.compile(r"\]\(([^)#]+?)(?:#[^)]*)?\)")
+_MD_FULL_TARGET_RE = re.compile(r"\]\(([^)\s]+)\)")
 _MD_LINK_RE = re.compile(r"\[[^\]]*\]\([^)]*\)")
 _REL_TICK_RE = re.compile(r"`((?:\.{1,2}/)[^`\s]*?\.md)`")
 _COMPANION_RE = re.compile(r"^>\s*\*\*Companion Documents\*\*:\s*(.*)$")
@@ -198,6 +236,46 @@ def _companion_targets(value):
     prose = _MD_LINK_RE.sub("", value)
     for match in _LINK_RE.finditer(prose):
         yield match.group(1) or match.group(2)
+
+
+def _github_slug(heading_text):
+    """Approximate GitHub Markdown heading slug for #anchor validation."""
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", heading_text)
+    text = text.replace("`", "").replace("*", "").replace("_", "")
+    text = text.strip().lower()
+    # Keep word chars (including Unicode letters/digits), spaces, and hyphens
+    text = re.sub(r"[^\w\s-]", "", text)
+    text = text.replace(" ", "-")
+    return text
+
+
+def _collect_heading_anchors(md_path, cache):
+    """Return the set of GitHub-style heading anchors in a Markdown file."""
+    resolved = md_path.resolve()
+    if resolved in cache:
+        return cache[resolved]
+    anchors = set()
+    counts = {}
+    try:
+        text = resolved.read_text(encoding="utf-8")
+    except OSError:
+        cache[resolved] = anchors
+        return anchors
+    for _, line, in_fence in _iter_lines_with_fence_state(text):
+        if in_fence:
+            continue
+        m = _ANY_HEADING_RE.match(line)
+        if not m:
+            continue
+        base = _github_slug(m.group(1))
+        if not base:
+            continue
+        count = counts.get(base, 0)
+        slug = base if count == 0 else f"{base}-{count}"
+        counts[base] = count + 1
+        anchors.add(slug)
+    cache[resolved] = anchors
+    return anchors
 
 
 def check_glossary_registration(doc_dir, report):
@@ -251,33 +329,21 @@ def check_absolute_paths(doc_dir, report):
 
 
 def check_relative_links(doc_dir, report):
-    """Verify the document links that carry lineage resolve on disk.
+    """Verify relative document links resolve on disk and #anchor fragments match headings.
 
     Documents reference each other two ways: as a Markdown link
-    (`[text](./x.md)`) and as a backticked path (`` `./x.md` ``). Both are checked,
-    because the header lineage fields (`Parent`, `Parent Architecture`,
-    `Sub-DESIGNs`, `Product PRD`) use the backticked form and carry the most
-    load-bearing references in the set. Checking only the Markdown form leaves
-    exactly those links unverified.
-
-    Scope is deliberately narrow. A document body also mentions paths that are
-    not links at all: a repository-root path (`projects/x/docs/y.md`), a
-    runtime path inside a space (`.wopal/skills/...`), or a path inside another
-    repository (`packages/app/AGENTS.md`). Those resolve against a different
-    root than the document does, so a document-relative resolution reports them
-    as broken when they are correct. Only two forms are treated as links:
-
-    - Markdown link targets, which are always document-relative by convention.
-    - Backticked paths that begin with `./` or `../`, the explicit relative
-      form used throughout the header fields.
-
-    A backticked path with no leading `./` or `../` names something resolved
-    against some other root, and is left alone.
+    (`[text](./x.md#sec)`) and as a backticked path (`` `./x.md` ``). Both are
+    checked for file existence. Markdown links with `#anchor` fragments also
+    validate that the anchor exists in the target Markdown file (WARN on mismatch).
     """
     errors = []
+    anchor_warnings = []
+    anchor_cache = {}
     for p in _doc_files(doc_dir):
         text = p.read_text(encoding="utf-8")
-        for i, line in enumerate(text.splitlines(), 1):
+        for i, line, in_fence in _iter_lines_with_fence_state(text):
+            if in_fence:
+                continue
             for target in _relative_targets(line):
                 if not target or target.startswith(("http://", "https://", "mailto:", "#")):
                     continue
@@ -287,26 +353,51 @@ def check_relative_links(doc_dir, report):
                 resolved = (p.parent / target).resolve()
                 if not resolved.exists():
                     errors.append(f"{p.name}:{i}: broken link {target}")
+
+            for full_target in _MD_FULL_TARGET_RE.findall(line):
+                if not full_target or full_target.startswith(("http://", "https://", "mailto:")):
+                    continue
+                if "#" not in full_target or "://" in full_target or "*" in full_target:
+                    continue
+                path_part, anchor = full_target.split("#", 1)
+                anchor = anchor.strip().lower()
+                if not anchor:
+                    continue
+                target_file = p if not path_part else (p.parent / path_part).resolve()
+                if not target_file.is_file() or target_file.suffix.lower() != ".md":
+                    continue
+                anchors = _collect_heading_anchors(target_file, anchor_cache)
+                if anchor not in anchors:
+                    anchor_warnings.append(
+                        f"{p.name}:{i}: broken anchor '#{anchor}' in {target_file.name}"
+                    )
     for e in errors:
         fail(report, e)
+    for w in anchor_warnings:
+        warn(report, w)
 
 
 _TRANSIENT_PROPOSAL_MD_RE = re.compile(r"(?:^|/)proposals/(proposed|rejected)/[^`\s)#>]+?\.md$", re.IGNORECASE)
+_TEMP_NON_DESIGN_DOC_RE = re.compile(
+    r"(?:^|/)(?:TODO(?:-[^`\s)#>]+)?\.md|PLAN-[^`\s)#>]+\.md|GAPS\.md|\.tmp/[^`\s)#>]+)$",
+    re.IGNORECASE,
+)
+_TMP_PATH_TICK_RE = re.compile(r"`([^`\s]*\.tmp/[^`\s]+)`")
 
 
 def check_transient_proposal_links(doc_dir, report):
-    """Reject links or file paths pointing to transient proposal files.
+    """Reject links or file paths pointing to transient proposals or temporary/non-design docs.
 
     Proposals under `proposals/proposed/` or `proposals/rejected/` change path or
-    disappear over their lifecycle, and the `proposals/proposed/` directory itself
-    is the index. Linking them from DESIGN/PRD prose or `## References`
-    creates contention hotspots and broken links. Only `proposals/implemented/`
-    and `proposals/archived/` records may be linked from DESIGN documents.
+    disappear over their lifecycle. Temporary/non-design documents (`TODO.md`,
+    `PLAN-*.md`, `GAPS.md`, `.tmp/...`) live outside the design documentation
+    system and must never be linked or referenced from any design-set document.
+    Only `proposals/implemented/` and `proposals/archived/` records may be linked.
 
     Directory-only mentions (e.g. explaining the `proposals/proposed/` folder in
     workflow documentation) carry no `.md` filename and are intentionally allowed.
     """
-    md_link_re = re.compile(r"\]\(([^)#\s]+?\.md)(?:#[^)]*)?\)")
+    md_link_re = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
     for p in _doc_files(doc_dir):
         text = p.read_text(encoding="utf-8")
         for i, line, in_fence in _iter_lines_with_fence_state(text):
@@ -318,6 +409,7 @@ def check_transient_proposal_links(doc_dir, report):
                 target = m.group(1) or m.group(2)
                 if target:
                     candidates.append(target)
+            candidates.extend(_TMP_PATH_TICK_RE.findall(line))
             for raw in candidates:
                 target = raw.split("#")[0].strip()
                 if not target or target in seen_on_line:
@@ -330,6 +422,12 @@ def check_transient_proposal_links(doc_dir, report):
                         report,
                         f"{p.name}:{i}: transient proposal link '{target}' is forbidden in design-set documents "
                         "(only proposals/implemented/ or proposals/archived/ may be linked)",
+                    )
+                elif _TEMP_NON_DESIGN_DOC_RE.search(target):
+                    seen_on_line.add(target)
+                    fail(
+                        report,
+                        f"{p.name}:{i}: temporary/non-design document link '{target}' is forbidden in design-set documents",
                     )
 
 
@@ -409,10 +507,7 @@ def check_end_section(doc_dir, main_name, sub_files, report):
     One rule fails, because it makes the document ambiguous to a reader: a link
     listed in both the header and the end section.
 
-    Three rules warn, because existing documents predate this standard and the
-    correction is a content decision the user owns, not something a gate should
-    force during an unrelated change:
-
+    Three rules warn (failing under --strict):
     1. Same-docset DESIGN/PRD files (main or sibling sub-DESIGNs) belong inline
        in prose where the reader needs them.
     2. A same-project Proposal is linked inline from the sentence whose behavior
@@ -518,11 +613,10 @@ LENGTH_WARN_LINES = 500
 
 
 def check_doc_length(doc_dir, report):
-    """Advisory length check: 300 lines is a target, 500 lines triggers a warning.
+    """Advisory length check: 300 lines is a target, 500 lines triggers an advisory warning.
 
-    This never fails a delivery. It is a prompt to look for content that belongs
-    in another document or can be said in fewer words. Deliberately no
-    per-section or per-paragraph budget exists anywhere in this standard.
+    This never fails a delivery (even under --strict). Contract completeness
+    outranks line count; split by responsibility rather than dropping facts.
     """
     for p in _length_target_files(doc_dir):
         try:
@@ -530,15 +624,15 @@ def check_doc_length(doc_dir, report):
         except OSError:
             continue
         if line_count > LENGTH_WARN_LINES:
-            warn(
+            advisory(
                 report,
                 f"{p.name}: {line_count} lines (target <= {LENGTH_TARGET_LINES}). "
-                "Consider relocating content to its owning document or condensing; advisory only.",
+                "Consider relocating content to its owning document or splitting by responsibility; advisory only.",
             )
 
 
 def check_legacy_key_decisions(doc_dir, report):
-    """Warn on legacy `## Key Decisions` sections.
+    """Advisory warning on legacy `## Key Decisions` sections.
 
     Decision rationale belongs to the Proposal. DESIGN states current behavior
     and may link a Proposal inline; it does not keep a decision log. Existing
@@ -555,7 +649,7 @@ def check_legacy_key_decisions(doc_dir, report):
                 continue
             m = _H2_RE.match(line)
             if m and m.group(1).strip() in ("Key Decisions", "关键决策", "决策记录"):
-                warn(
+                advisory(
                     report,
                     f"{p.name}:{i}: legacy '## Key Decisions' section. Decision rationale belongs in a Proposal; "
                     "link it inline from the sentence that states the behavior, or delete the section. "
@@ -573,6 +667,29 @@ def check_template_placeholders(doc_dir, report):
                     fail(report, f"{p.name}:{i}: unreplaced template placeholder '{placeholder}'")
             if not in_fence and _EMPTY_TABLE_ROW_RE.match(line):
                 fail(report, f"{p.name}:{i}: empty template table row")
+
+
+def check_heading_conventions(doc_dir, report):
+    """Enforce consistency.md heading rules: English headings and no chapter numbering."""
+    for p in _doc_files(doc_dir):
+        text = p.read_text(encoding="utf-8")
+        for i, line, in_fence in _iter_lines_with_fence_state(text):
+            if in_fence:
+                continue
+            m = _H2_PLUS_RE.match(line)
+            if not m:
+                continue
+            heading = m.group(1).strip()
+            if _NUMBERED_HEADING_RE.match(heading):
+                fail(
+                    report,
+                    f"{p.name}:{i}: numbered heading '{heading}' is forbidden (use plain Markdown heading levels)",
+                )
+            if _CJK_RE.search(heading):
+                fail(
+                    report,
+                    f"{p.name}:{i}: non-English heading '{heading}' (section headings must be English)",
+                )
 
 
 def check_required_sections(doc_dir, main_name, report):
@@ -632,38 +749,54 @@ def check_required_sections(doc_dir, main_name, report):
 
 
 def check_process_state(doc_dir, report):
+    """Reject process-state and status-leakage terms in prose (skipping code fences and inline code)."""
     for p in _doc_files(doc_dir):
         text = p.read_text(encoding="utf-8")
-        for term in PROCESS_STATE_TERMS:
-            if term in text:
-                fail(report, f"{p.name}: process-state term '{term}'")
+        reported = set()
+        for i, line, in_fence in _iter_lines_with_fence_state(text):
+            if in_fence:
+                continue
+            prose = _INLINE_CODE_RE.sub("", line)
+            for term in PROCESS_STATE_TERMS:
+                if term not in reported and term in prose:
+                    reported.add(term)
+                    fail(report, f"{p.name}:{i}: process-state term '{term}'")
+            for label, pattern in PROCESS_STATE_WORD_RES:
+                if label not in reported and pattern.search(prose):
+                    reported.add(label)
+                    fail(report, f"{p.name}:{i}: process-state term '{label}'")
+
+
+_UPDATED_HEADER_RE = re.compile(r"^>\s*\*\*Updated\*\*:\s*20\d\d-\d\d-\d\d\b", re.M)
 
 
 def check_updated_dates(doc_dir, report):
-    date_re = re.compile(r"20\d\d-\d\d-\d\d")
+    """Every document header must carry a valid Updated date (YYYY-MM-DD)."""
     for p in _doc_files(doc_dir):
-        text = p.read_text(encoding="utf-8")
-        if not date_re.search(text):
-            fail(report, f"{p.name}: no Updated date found")
+        header = p.read_text(encoding="utf-8").split("##", 1)[0]
+        if not _UPDATED_HEADER_RE.search(header):
+            fail(report, f"{p.name}: header missing valid 'Updated' date (YYYY-MM-DD)")
 
 
 # Field names allowed in a document header. English only: a localized field
 # name would force every consumer (script and reader alike) to carry both
 # vocabularies, which is exactly the ambiguity this rule removes.
-ALLOWED_HEADER_FIELDS = {
+CANONICAL_HEADER_FIELDS = {
     "Status", "Updated", "Parent", "Parent Architecture", "Parent Product",
-    "Product Intent", "Sibling DESIGNs", "Sub-DESIGNs", "Sub-PRs", "Sub-PRDs",
-    "Companion Documents", "Design Source", "Companion", "Scope",
+    "Product Intent", "Sibling DESIGNs", "Sub-PRDs", "Companion Documents", "Scope",
+}
+# Tolerated on untouched legacy documents without failing unrelated edits.
+LEGACY_HEADER_FIELDS = {
+    "Sub-DESIGNs", "Sub-PRs", "Design Source", "Companion",
     "Product PRD", "Product DESIGN", "Phase ID", "Product",
 }
+ALLOWED_HEADER_FIELDS = CANONICAL_HEADER_FIELDS | LEGACY_HEADER_FIELDS
+
 # Status values a design document may carry. Draft (`Draft` / `Proposed`)
 # indicates a work in progress; `Active` indicates a live, verified contract.
 # Design docs never carry a `Completed` state.
 ALLOWED_STATUS_VALUES = {"Draft", "Proposed", "Active"}
 _STATUS_RE = re.compile(r"^> \*\*Status\*\*:\s*([A-Za-z ]+?)\s*$", re.M)
-# Fields whose value must be a document link, checked for resolvability.
-LINK_FIELDS = {"Parent Architecture", "Parent Product", "Product Intent",
-               "Product PRD", "Product DESIGN", "Design Source"}
 _FIELD_RE = re.compile(r"^> \*\*([^*]+)\*\*:", re.M)
 
 
@@ -723,15 +856,10 @@ def _git_nul_paths(git_root, args):
 
 def _collect_git_modified_paths(doc_dir, base_ref):
     """Locate enclosing Git repo and collect changed repository-relative paths."""
-    top = subprocess.run(
-        ["git", "-C", str(doc_dir), "rev-parse", "--show-toplevel"],
-        capture_output=True,
-        text=True,
-    )
-    if top.returncode != 0:
+    git_root = _find_git_root(doc_dir)
+    if git_root is None:
         return None, None
 
-    git_root = Path(top.stdout.strip()).resolve()
     changed = set()
 
     staged = _git_nul_paths(git_root, ["diff", "--cached", "--no-renames", "--name-only", "-z", "--"]) or []
@@ -818,7 +946,7 @@ def _parse_module_carriers(main_path, main_name):
         if not carriers:
             carriers = [part.strip() for part in re.split(r"[,;]", carrier_cell) if part.strip()]
         carriers = [
-            c.lstrip("./").rstrip("/")
+            (c[2:] if c.startswith("./") else c.lstrip("/")).rstrip("/")
             for c in carriers
             if c and c not in ("-", "N/A", "<path>")
         ]
@@ -845,12 +973,130 @@ def _parse_module_carriers(main_path, main_name):
     return rows
 
 
+def check_source_carriers(doc_dir, main_name, report):
+    """Warn when a Source Carrier declared in ## Module Architecture does not exist on disk."""
+    main_path = Path(doc_dir) / main_name
+    rows = _parse_module_carriers(main_path, main_name)
+    if not rows:
+        return
+
+    project_root = Path(doc_dir).resolve().parent
+    git_root = _find_git_root(doc_dir)
+    checked = set()
+
+    for carriers, _ in rows:
+        for carrier in carriers:
+            if carrier in checked or any(ch in carrier for ch in ("*", "<", ">", "{", "}", "$")):
+                continue
+            checked.add(carrier)
+            exists = (project_root / carrier).exists() or (
+                git_root is not None and (git_root / carrier).exists()
+            )
+            if not exists:
+                warn(report, f"{main_name}: Source Carrier '{carrier}' does not exist on disk")
+
+
+_SOURCE_PATH_TICK_RE = re.compile(
+    r"`((?:packages|apps|src|crates|services|scripts|cmd|internal|lib)/[^`\s*<>{}$]+?\."
+    r"(?:ts|tsx|js|jsx|mjs|cjs|py|go|rs|json|yaml|yml|toml|sh|sql|css))`"
+)
+
+
+def check_source_path_refs(doc_dir, main_name, report):
+    """Warn when backticked repo-relative source file paths no longer exist on disk."""
+    project_root = Path(doc_dir).resolve().parent
+    git_root = _find_git_root(doc_dir)
+    module_rows = _parse_module_carriers(Path(doc_dir) / main_name, main_name)
+    carriers_by_doc = {}
+    all_carriers = []
+    for carriers, owning_doc in module_rows:
+        carriers_by_doc.setdefault(owning_doc, []).extend(carriers)
+        all_carriers.extend(carriers)
+
+    for p in _doc_files(doc_dir):
+        text = p.read_text(encoding="utf-8")
+        seen = set()
+        doc_carriers = all_carriers if p.name == main_name else carriers_by_doc.get(p.name, [])
+        for i, line, in_fence in _iter_lines_with_fence_state(text):
+            if in_fence:
+                continue
+            for rel_path in _SOURCE_PATH_TICK_RE.findall(line):
+                if rel_path in seen:
+                    continue
+                seen.add(rel_path)
+                exists = (project_root / rel_path).exists() or (
+                    git_root is not None and (git_root / rel_path).exists()
+                )
+                if not exists and rel_path.startswith("src/"):
+                    for carrier in doc_carriers:
+                        if (project_root / carrier / rel_path).exists() or (
+                            git_root is not None and (git_root / carrier / rel_path).exists()
+                        ):
+                            exists = True
+                            break
+                if not exists:
+                    warn(report, f"{p.name}:{i}: referenced source path '{rel_path}' does not exist on disk")
+
+
+SHRINK_WARN_RATIO = 0.40
+SHRINK_WARN_MIN_DELETED = 50
+
+
+def _check_large_design_shrinkage(doc_dir, git_root, base_ref, report):
+    """Warn when a DESIGN*.md shrinks substantially in a single change (contract-loss guard)."""
+    diff_target = base_ref if base_ref else "HEAD"
+    try:
+        doc_dir_rel = Path(doc_dir).resolve().relative_to(git_root).as_posix()
+    except ValueError:
+        return
+
+    res = subprocess.run(
+        ["git", "-C", str(git_root), "-c", "core.fsmonitor=false", "diff", "--numstat", diff_target, "--", doc_dir_rel],
+        capture_output=True,
+        text=True,
+    )
+    if res.returncode != 0:
+        return
+
+    for line in res.stdout.splitlines():
+        parts = line.split("\t")
+        if len(parts) < 3:
+            continue
+        added_s, deleted_s, rel_path = parts[0], parts[1], parts[2]
+        if added_s == "-" or deleted_s == "-":
+            continue
+        fname = Path(rel_path).name
+        if not _LOCAL_DESIGN_NAME_RE.match(fname):
+            continue
+        added, deleted = int(added_s), int(deleted_s)
+        net_deleted = deleted - added
+        if net_deleted < SHRINK_WARN_MIN_DELETED:
+            continue
+        disk_path = git_root / rel_path
+        if not disk_path.is_file():
+            continue
+        current_lines = len(disk_path.read_text(encoding="utf-8").splitlines())
+        old_lines = current_lines + net_deleted
+        if old_lines <= 0:
+            continue
+        ratio = net_deleted / old_lines
+        if ratio >= SHRINK_WARN_RATIO:
+            pct = int(round(ratio * 100))
+            warn(
+                report,
+                f"doc-sync: {fname} shrank by {net_deleted} lines ({pct}% of {old_lines}); "
+                "verify no error codes, safety guards, or failure boundaries were dropped (Contract Preservation Check)",
+            )
+
+
 def check_doc_sync(doc_dir, main_name, base_ref, pure_refactor, report):
     """Map changed non-test code files to owning DESIGNs via Module Architecture Source Carriers."""
     git_root, modified_git_paths = _collect_git_modified_paths(doc_dir, base_ref)
     if git_root is None:
         fail(report, "doc-sync: --check-sync requires a Git repository")
         return
+
+    _check_large_design_shrinkage(doc_dir, git_root, base_ref, report)
 
     project_root = Path(doc_dir).resolve().parent
     try:
@@ -912,9 +1158,10 @@ def check_doc_sync(doc_dir, main_name, base_ref, pure_refactor, report):
         if expected_doc_rel in modified_set:
             report.append(f"  OK: code changes in '{carrier}' synced with {owning_doc}")
         elif pure_refactor and pure_refactor.strip():
-            report.append(
-                f"  WARN: code under '{carrier}' changed without updating {owning_doc} "
-                f"(pure-refactor declared: {pure_refactor.strip()}) — independent review must verify zero observable contract change"
+            warn(
+                report,
+                f"code under '{carrier}' changed without updating {owning_doc} "
+                f"(pure-refactor declared: {pure_refactor.strip()}) — independent review must verify zero observable contract change",
             )
         else:
             fail(
@@ -962,16 +1209,21 @@ def main():
     check_doc_length(doc_dir, report)
     check_legacy_key_decisions(doc_dir, report)
     check_template_placeholders(doc_dir, report)
+    check_heading_conventions(doc_dir, report)
     check_required_sections(doc_dir, main_name, report)
     check_process_state(doc_dir, report)
     check_updated_dates(doc_dir, report)
     check_header_fields(doc_dir, report)
     check_status_values(doc_dir, report)
+    check_source_carriers(doc_dir, main_name, report)
+    check_source_path_refs(doc_dir, main_name, report)
     if opts.check_sync:
         check_doc_sync(doc_dir, main_name, opts.base, opts.pure_refactor, report)
 
     print("\n".join(report))
-    failed = any("FAIL:" in line for line in report)
+    failed = any(line.startswith("  FAIL:") for line in report)
+    if opts.strict:
+        failed = failed or any(line.startswith("  WARN:") for line in report)
     print("=" * 50)
     print("RESULT:", "FAIL" if failed else "PASS")
     sys.exit(1 if failed else 0)

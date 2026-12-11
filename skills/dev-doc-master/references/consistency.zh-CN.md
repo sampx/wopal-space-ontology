@@ -105,26 +105,29 @@
 | `Companion Documents` | 主 DESIGN / PRD | 跨切面伴随真相源（如 `BRANDING.md`、`API-CONTRACT.md`、`GLOSSARY.md`） |
 | `Scope` | 任何文档 | 标题本身存在歧义时用一行收窄本文档覆盖范围 |
 
-两条约束：
+三条约束：
 
 - 不使用与当前文档无关的字段（例如子 DESIGN 不写 `Sibling DESIGNs`）。
 - `Parent` 与 `Parent Architecture` 是相互独立的两行，不可合并：`Parent` 指向本目录主文档（`./DESIGN.md`），`Parent Architecture` 指向项目之上的产品架构 DESIGN。
+- `verify-docset.py` 将上述规范字段与一组历史兼容字段（`Sub-DESIGNs`、`Sub-PRs`、`Design Source`、`Companion`、`Product PRD`、`Product DESIGN`、`Phase ID`、`Product`）分开管理，后者仅用于容忍未改动的存量老文档；新建或重写文档一律只使用规范字段。
 
 ## 强制质量门
 
 每次创建或更新文档集收尾时，先完成语义审查，再运行确定性脚本（不可用脚本替代语义审查，也不可跳过脚本检查）：
 
 1. **语义审查（必查）**：依据 `references/design-project-guide.md` 完成文字质量与防漂移审查；**五项必填覆盖要素**用于实际存在的行为契约，不要求术语定义描述行为流程；术语表按 `references/glossary.md` 核查（其中语言自然清晰、单归属与 **Slop Checklist** 适用于全部文档；**“必须已交付并经代码/运行实测核实”仅约束项目与模块现状 DESIGN**，产品 PRD 与产品 DESIGN 含产品子 DESIGN 允许并应该先于项目实施规划目标架构与未来演进）。
-2. **机械门禁（必过）**：运行 `python3 scripts/verify-docset.py <docs-dir> --main DESIGN.md`（代码与文档联动交付时加 `--check-sync [--base <git-ref>]`；PRD 使用 `--main PRD.md`），验证：
+2. **机械门禁（必过）**：运行 `python3 scripts/verify-docset.py <docs-dir> --main DESIGN.md --strict`（代码与文档联动交付时加 `--check-sync [--base <git-ref>]`；PRD 使用 `--main PRD.md`）。输出分三级：`FAIL` 默认阻断（exit 1），`WARN` 在 `--strict` 下阻断，`WARN (advisory)` 永不阻断。验证：
    - 扫描磁盘发现 `DESIGN-*.md` 子文档并确认每个子文档头部带有 `Parent: ./DESIGN.md` 指回（**全面取消所有主文档的 `Sub-DESIGNs` 头部枚举检查**；存量历史文档保留该字段亦不报未知字段错），且均在主文档正文除 `References` 外被链接（零孤立子文档）
    - 零绝对路径（`/Users/...`、`/Volumes/...`、`file:///...`）
-   - 相对 Markdown 链接与头部 `./`、`../` 反引号路径均能解析到存在的文件
-   - 末尾 `## References`（存在时）不重复头部链接，也不列出本项目自己的 `DESIGN*.md`/`PRD*.md`、`AGENTS.md` 或 `proposals/`
+   - 相对 Markdown 链接与头部 `./`、`../` 反引号路径均能解析到存在的文件（`FAIL`），`#anchor` 锚点在目标文档中存在对应标题（`WARN`）
+   - 末尾 `## References`（存在时）不重复头部链接（`FAIL`），也不列出本项目自己的 `DESIGN*.md`/`PRD*.md`、`AGENTS.md` 或 `proposals/`（`WARN`）
    - 按需存在的本地 `GLOSSARY.md` 在所属主 DESIGN 或 PRD 的 `Companion Documents` 头部登记，并参与通用结构检查；不存在时不强制创建
    - 零未替换模板占位符与空表格骨架行
-   - 所有 `##` 章节非空，且项目主/生效模块子文档必备 `## Business Rules and Failure Boundaries`
-   - 无过程态禁语（`deprecated`、`moved from`、`no longer`、`已废弃`、`已放弃`、`不再执行`、`历史机制` 等），含 `Updated` 日期、合法英文头部字段与有效 `Status`（`Draft` / `Proposed` / `Active`）
-   - 可选 `--check-sync`：依 `## Module Architecture` 的 `Source Carrier` 将非测试代码改动映射到所属 `DESIGN-<module>.md`，要求同步更新或显式声明 `--pure-refactor "<原因>"` 交评审复核
+   - 所有 `##` 章节非空、章节标题全英文且无章节编号，且项目主/生效模块子文档必备 `## Overview and Scope` / `## Business Rules and Failure Boundaries`
+   - 严禁链接或引用临时态提案（`proposals/proposed/`、`proposals/rejected/`）及任何临时/非设计文档（`TODO.md`、`PLAN-*.md`、`GAPS.md`、`.tmp/...`）（`FAIL`）
+   - 代码块与行内代码之外的正文无过程态/状态泄漏禁语（`deprecated`、`moved from`、`no longer`、`WIP`、`TBD`、`TODO`、`open issue`、`已废弃`、`已放弃`、`不再执行`、`历史机制`、`待修` 等），头部含合法 `> **Updated**: YYYY-MM-DD` 日期、合法英文头部字段与有效 `Status`（`Draft` / `Proposed` / `Active`）
+   - 主文档 `## Module Architecture` 声明的 `Source Carrier` 路径与正文中反引号包裹的仓库相对源码路径在磁盘上真实存在（`WARN`）
+   - 可选 `--check-sync`：依 `## Module Architecture` 的 `Source Carrier` 将非测试代码改动映射到所属 `DESIGN-<module>.md`，要求同步更新或显式声明 `--pure-refactor "<原因>"` 交评审复核；单篇 `DESIGN*.md` 净删减 `>= 40%` 且 `>= 50` 行时输出 `WARN` 触发契约保留自检
 
 ## 文档集一致性与变更联动
 
@@ -154,7 +157,7 @@
 | **Plan**（可选，复杂实施使用） | 复杂跨模块/跨项目的 Task 拆分、并行写集划分、验证与交付编排 | 替代 Proposal 做架构审批，或替代 DESIGN 成为长期系统说明 |
 | **AGENTS.md** | Agent 操作命令、门禁检查、编码约定、分支/测试要求（由 `space-master` 维护） | 系统架构叙事、业务规则讲解、方案对比 |
 
-**历史兼容提示**：项目不再新建独立 `BUSINESS_RULES.md`（亦不使用 `Phase` / `GAPS.md` 跟踪进度）；已生效的业务规则与失败边界直接并入所属主/子 `DESIGN` 契约，待决规则变更归 Proposal。若仓库存有历史 `BUSINESS_RULES.md`，仅作只读历史参考，新规则与失效更新不再写入其中。
+**历史兼容与临时/非设计文档边界**：项目不再新建独立 `BUSINESS_RULES.md`（亦不使用 `Phase` / `GAPS.md` 跟踪进度）；已生效的业务规则与失败边界直接并入所属主/子 `DESIGN` 契约，待决规则变更归 Proposal。若仓库存有历史 `BUSINESS_RULES.md`，仅作只读历史参考，新规则与失效更新不再写入其中。临时或非设计文档（如 `TODO.md`、`PLAN-*.md`、`GAPS.md` 或 `.tmp/` 下的临时文件）**不属于设计文档体系**——不纳入现态文档集检查，且**绝对禁止在任何设计体系文档（`DESIGN*.md`、`PRD*.md`、`GLOSSARY.md`）中链接或引用**；`verify-docset.py` 会对此类引用直接判 `FAIL`。
 
 **同一事实的两面各自归位**：部署/构建机制 *是什么*（结构、文件分布、回滚语义）写入 DESIGN；Agent 必须 *执行什么命令/门禁* 写入 `AGENTS.md`。双方互链，绝不整段互抄。
 

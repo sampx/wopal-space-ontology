@@ -43,7 +43,7 @@ Follow `consistency.md` for splitting, single ownership and write-set discipline
 
 Never author or update present-state claims from memory or unverified assumptions:
 
-1. **Inspect code and configs**: Confirm referenced paths, command names, switches, default config values, status enums, and error strings against actual repository files.
+1. **Inspect code and configs**: Confirm referenced paths, command names, switches, default config values, status enums, and error strings against actual repository files. Treat **enum values/error codes, default booleans/toggles, auth/session/permission guards, and disk paths/schema fields** as high-risk assertions: verify each directly in source code before writing and never paraphrase them from memory or older docs.
 2. **Execute live verification**: Run relevant tests, CLI invocations, or checks for newly described or changed behavior and compare claims with real outputs.
 3. **Mark untested claims explicitly**: When environment constraints or scope bounds prevent live execution, **explicitly label the claim as untested along with the condition required to verify it** — never report code-inspection-only inferences as passed runs.
 
@@ -98,7 +98,9 @@ Accuracy without readability fails human readers. Apply these redlines and calib
 
 ### Document length
 
-Target 300 lines or fewer for every design document: main `DESIGN.md`, `DESIGN-<module>.md`, and `AGENTS.md`. Past 500 lines the docset gate warns and asks whether the document should be condensed or split. It is a prompt to look, not a limit that blocks delivery, and there are no per-section or per-paragraph budgets anywhere in this standard.
+Target 300 lines or fewer for every design document: main `DESIGN.md`, `DESIGN-<module>.md`, and `AGENTS.md`. Past 500 lines the docset gate emits an advisory warning (`WARN (advisory)`) asking whether the document should be condensed or split — it never blocks delivery, even under `--strict`, and there are no per-section or per-paragraph budgets anywhere in this standard.
+
+**Priority rule — Contract Completeness Outranks Line Count**: Never sacrifice 5-Point behavioral coverage to hit 300 lines. Condensing may strip filler prose, process narration, and cross-level duplication, never error codes, state transitions, safety guards, or failure outcomes. If a module's genuine contracts exceed 300 lines, split by responsibility into a sibling sub-DESIGN rather than dropping observable facts.
 
 ### Human-Readability Redlines
 
@@ -132,8 +134,9 @@ Documentation standards only work when backed by mechanical gates and adversaria
 1. **Stage 1 — Implementation Exit & Change-Scope Mapping (`verify-docset.py --check-sync`)**:
    - Reads the `Source Carrier` prefixes from main `DESIGN.md` → `## Module Architecture` and maps changed non-test code paths (`--base <git-ref>` or current working tree) to their owning `DESIGN-<module>.md` (or single-module `DESIGN.md`).
    - Fails mechanically if module code changed without updating the owning DESIGN in the same delivery — catching "should have written/updated but didn't" before handoff unless `--pure-refactor "<reason>"` is explicitly declared for reviewer audit.
-2. **Stage 2 — Deterministic Structural & Boundary Gate (`verify-docset.py`)**:
-   - Run the structural gate in `consistency.md`; use the actual result and correct failures before handoff.
+   - Emits a `WARN` (failing under `--strict`) if any `DESIGN*.md` shrinks by `>= 40%` and `>= 50` net lines in one change, prompting a **Contract Preservation Check**.
+2. **Stage 2 — Deterministic Structural & Boundary Gate (`verify-docset.py --strict`)**:
+   - Run the structural gate in `consistency.md` with `--strict` (`FAIL` and non-advisory `WARN` block; `WARN (advisory)` stays informational); use the actual result and correct failures before handoff. For bulk refactors or >30% single-doc shrinkage, attach a Contract Preservation Check confirming every prior error code, state transition, safety guard, and failure boundary still has an explicit home.
 3. **Stage 3 — Structured Handoff Gate (`DESIGN Sync` in `df-implement` / `dev-flow`)**:
    - Implementation handoff reports require a non-empty `DESIGN Sync` field attaching either (a) the `verify-docset.py --check-sync` output, updated `DESIGN-<module>.md` sections, and live verification evidence, or (b) an explicit `--pure-refactor` justification and any out-of-scope drift escalated to the coordinator. Coordinators reject handoffs lacking this block.
 4. **Stage 4 — Adversarial Independent Review (`df-implement-review`)**:

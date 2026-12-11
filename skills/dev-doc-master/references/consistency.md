@@ -109,22 +109,25 @@ Rules:
 
 - Never include fields inapplicable to the document type.
 - Keep `Parent` (`./DESIGN.md`) and `Parent Architecture` on separate lines.
+- `verify-docset.py` separates the canonical fields above from a small legacy-compatibility set (`Sub-DESIGNs`, `Sub-PRs`, `Design Source`, `Companion`, `Product PRD`, `Product DESIGN`, `Phase ID`, `Product`) tolerated on untouched legacy docs; new or rewritten docs must use only canonical fields.
 
 ## Mandatory Quality Gate
 
 Complete both semantic review and deterministic checks before marking work done:
 
 1. **Semantic Review (required)**: Apply clarity and the **Slop Checklist** in `references/design-project-guide.md` across all docs; apply the **5-Point Required Coverage Checklist** to material behavior contracts wherever they occur, not to a glossary's definition entries. Apply `references/glossary.md` to glossary semantics; apply **"already shipped and code/run-verified"** (Newcomer present-state & live Evidence Review) specifically to **Project and Module Present-State DESIGNs**, keeping Product PRDs and Product DESIGNs (including Product Sub-DESIGNs) free to plan ahead of implementation.
-2. **Deterministic Gate (required)**: Run `python3 scripts/verify-docset.py <docs-dir> --main DESIGN.md` (add `--check-sync [--base <git-ref>]` during code+doc delivery; or `--main PRD.md` for PRDs) and verify:
+2. **Deterministic Gate (required)**: Run `python3 scripts/verify-docset.py <docs-dir> --main DESIGN.md --strict` (add `--check-sync [--base <git-ref>]` during code+doc delivery; or `--main PRD.md` for PRDs). Output uses three severity tiers: `FAIL` always exits 1, `WARN` exits 1 under `--strict`, and `WARN (advisory)` never blocks delivery. Verify:
    - Sub-documents (`DESIGN-*.md`) discovered on disk each carry `Parent: ./DESIGN.md` (`Sub-DESIGNs` header enumeration is retired; untouched legacy docs carrying that field remain tolerated) and are linked from the main document body outside `References` (zero orphan sub-DESIGNs)
    - Zero absolute paths (`/Users/...`, `/Volumes/...`, `file:///...`)
-   - Relative Markdown links and header `./` or `../` backticked paths resolve to existing files
-   - `## References` (when present) does not repeat header links and does not list this project's own `DESIGN*.md`/`PRD*.md`, `AGENTS.md`, or `proposals/`
+   - Relative Markdown links and header `./` or `../` backticked paths resolve to existing files (`FAIL`), and `#anchor` fragments resolve to existing headings (`WARN`)
+   - `## References` (when present) does not repeat header links (`FAIL`) and does not list this project's own `DESIGN*.md`/`PRD*.md`, `AGENTS.md`, or `proposals/` (`WARN`)
    - Optional local `GLOSSARY.md` is registered in the owning main DESIGN or PRD's `Companion Documents` header and participates in shared structural checks; no glossary required when absent
    - Zero unreplaced template placeholders or empty table skeleton rows
-   - Non-empty `##` sections and mandatory `## Business Rules and Failure Boundaries` on Project main and Active Module DESIGNs
-   - Zero process-state forbidden terms (`deprecated`, `moved from`, `no longer`, `已废弃`, `已放弃`, `不再执行`, `历史机制`, etc.), valid `Updated` date, allowed English header field names, and valid `Status` (`Draft` / `Proposed` / `Active`)
-   - Optional `--check-sync`: maps touched non-test code paths via `Source Carrier` in `## Module Architecture` and requires synchronized updates in owning `DESIGN-<module>.md` unless `--pure-refactor "<reason>"` is explicitly declared for reviewer inspection
+   - Non-empty `##` sections, English headings with no chapter numbering, and mandatory `## Overview and Scope` / `## Business Rules and Failure Boundaries` anchors on Project main and Active Module DESIGNs
+   - Zero links or references to transient proposals (`proposals/proposed/`, `proposals/rejected/`) or temporary/non-design documents (`TODO.md`, `PLAN-*.md`, `GAPS.md`, `.tmp/...`) (`FAIL`)
+   - Zero process-state or status-leakage terms in prose outside code blocks/inline code (`deprecated`, `moved from`, `no longer`, `WIP`, `TBD`, `TODO`, `open issue`, `已废弃`, `已放弃`, `不再执行`, `历史机制`, `待修`, etc.), valid header `> **Updated**: YYYY-MM-DD` date, allowed English header field names, and valid `Status` (`Draft` / `Proposed` / `Active`)
+   - Declared `Source Carrier` paths in main `## Module Architecture` and backticked repo-relative source file paths exist on disk (`WARN`)
+   - Optional `--check-sync`: maps touched non-test code paths via `Source Carrier` in `## Module Architecture` and requires synchronized updates in owning `DESIGN-<module>.md` unless `--pure-refactor "<reason>"` is explicitly declared for reviewer inspection; warns when any `DESIGN*.md` shrinks by `>= 40%` and `>= 50` net lines to trigger a Contract Preservation Check
 
 ## Document-Set Consistency and Change Flow
 
@@ -154,7 +157,7 @@ Every fact has one authoritative home:
 | **Plan** (optional, complex work) | Complex multi-module/multi-project task breakdown, parallel write sets, orchestration | Architecture approval (Proposal) or permanent system manual (DESIGN) |
 | **AGENTS.md** | Agent commands, gates, conventions, verification rules (via `space-master`) | Architecture narrative, business-rule prose, proposal deliberation |
 
-**Legacy compatibility note**: Projects no longer create standalone `BUSINESS_RULES.md` (nor `Phase` or `GAPS.md` trackers); active business rules and failure bounds belong inside the owning main/sub DESIGN, while rule changes under consideration belong in Proposals. Existing `BUSINESS_RULES.md` files stay read-only historical references and receive no new rules or updates.
+**Legacy compatibility and temporary/non-design documents**: Projects no longer create standalone `BUSINESS_RULES.md` (nor `Phase` or `GAPS.md` trackers); active business rules and failure bounds belong inside the owning main/sub DESIGN, while rule changes under consideration belong in Proposals. Existing `BUSINESS_RULES.md` files stay read-only historical references and receive no new rules or updates. Temporary or non-design documents (such as `TODO.md`, `PLAN-*.md`, `GAPS.md`, or `.tmp/` scratch files) **do not belong to the design documentation system** — they are excluded from present-state docset checks and **must never be linked or referenced from any design-set document (`DESIGN*.md`, `PRD*.md`, `GLOSSARY.md`)**; `verify-docset.py` fails mechanically on any such link.
 
 **Split the two faces of operational mechanisms cleanly**: *What* a deploy/build pipeline is (topology, state locations, rollback semantics) belongs in DESIGN; *what commands/gates* an agent must run belong in `AGENTS.md`. Cross-link instead of copying.
 
