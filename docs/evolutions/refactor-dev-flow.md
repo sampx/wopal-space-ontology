@@ -34,7 +34,7 @@ dev-flow 的 Plan 同时承担任务组织、批准、实施状态、工作树�
 
 ### Design Basis
 
-- [开发工作流总提案](../../../docs/products/wopal-space/proposals/proposed/architecture/2026-11-20-development-governance.md)、[统一开发流程与公共 SDK](../../../projects/ellamaka/docs/proposals/proposed/architecture/2026-12-02-unify-development-flow.md)、[统一 Proposal 与本体进化](enhance-proposal-flow.md)、[CLI 接入统一开发流程 SDK](../../../projects/wopal-cli/docs/proposals/proposed/architecture/2026-12-02-integrate-development-flow-sdk.md) 是目标约束；本提案在子提案 5、6 完成后实施。
+- [开发工作流总提案](../../../docs/products/wopal-space/proposals/proposed/architecture/2026-11-20-development-governance.md)、[统一开发流程与公共 SDK](../../../projects/ellamaka/docs/proposals/implemented/architecture/2026-12-02-unify-development-flow.md)、[统一 Proposal 与本体进化](enhance-proposal-flow.md)、[CLI 接入统一开发流程 SDK](../../../projects/wopal-cli/docs/proposals/proposed/architecture/2026-12-02-integrate-development-flow-sdk.md) 是目标约束；本提案在子提案 5、6 完成后实施。
 - [当前开发工作流](../DESIGN-coding-workflow.md)、[dev-flow](../../skills/dev-flow/SKILL.md)、[Graph 规则](../../skills/dev-flow/references/active-plan-graph.md) 记录旧机制的真实职责。旧草稿的底层 Git 安全、详细任务组织、并行写集、来源授权、旧 Phase 清理目标继续有效，但旧 Plan 状态机与 Graph 节点定义不再是实施目标。
 - 继承已交付的文档、提案、实施评审及完整交付基线规范。旧历史 Plan 与已归档 Proposal 不批量迁移。
 

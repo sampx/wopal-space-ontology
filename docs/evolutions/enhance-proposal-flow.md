@@ -32,7 +32,7 @@
 
 ### Design Basis
 
-- [开发工作流总提案](../../../docs/products/wopal-space/proposals/proposed/architecture/2026-11-20-development-governance.md) 与 [统一开发流程与公共 SDK](../../../projects/ellamaka/docs/proposals/proposed/architecture/2026-12-02-unify-development-flow.md) 规定统一入口、授权与状态归属；本提案为子提案 6，依赖子提案 4 的完整 WopalSpace service/SDK 和[子提案 5 的真实 CLI 版本](../../../projects/wopal-cli/docs/proposals/proposed/architecture/2026-12-02-integrate-development-flow-sdk.md)。普通项目与 Plan 的 service/API 已由 4 交付，技能完整接入属于后续子提案 7。
+- [开发工作流总提案](../../../docs/products/wopal-space/proposals/proposed/architecture/2026-11-20-development-governance.md) 与 [统一开发流程与公共 SDK](../../../projects/ellamaka/docs/proposals/implemented/architecture/2026-12-02-unify-development-flow.md) 规定统一入口、授权与状态归属；本提案为子提案 6，依赖子提案 4 的完整 WopalSpace service/SDK 和[子提案 5 的真实 CLI 版本](../../../projects/wopal-cli/docs/proposals/proposed/architecture/2026-12-02-integrate-development-flow-sdk.md)。普通项目与 Plan 的 service/API 已由 4 交付，技能完整接入属于后续子提案 7。
 - [现行工作流](../DESIGN-coding-workflow.md)、[本体进化](../DESIGN-evolution.md)、[CLI Evolution](../../../projects/wopal-cli/docs/DESIGN-evolution.md)、[装配设计](../DESIGN-assembly.md) 保留本体专有安全、观察、能力归属及灵活装配约束。
 - 最新 dev-proposal 与 dev-doc-master 已建立目标方案/现状设计分离、五点契约覆盖、GLOSSARY、评审、提案迁移与冻结归档标准；本提案只改变与统一门禁和生命周期冲突的部分，不重建这些能力。
 
@@ -102,7 +102,7 @@ Fork 和 Clone 都可本地进化、提交并合入注册空间分支，并经�
 
 指导与脚本共同保证：Agent 不会在稀疏检出状态下产出"提交成功但运行时看不见"的文件，不会把范围外的文件当删除提交，不会漏改其他类型的装配单导致其他空间装配失败，不会在切换验证视图时丢失被忽略或子仓库的本地内容，也不会绕过用户授权改动共享本体。合并结果是否正确由 Agent 报告事实、用户拍板，不由程序静默决定。
 
-本提案仅修改本体内技能、规则、模板、校验、角色权限及相应现状设计。业务实现由[子提案 4（Ellamaka）](../../../projects/ellamaka/docs/proposals/proposed/architecture/2026-12-02-unify-development-flow.md)负责，CLI 适配、旧 EVO 命令及独立 CLI Capability Protocol 退出由[子提案 5（CLI）](../../../projects/wopal-cli/docs/proposals/proposed/architecture/2026-12-02-integrate-development-flow-sdk.md)负责。新机制交付后，由 Agent 手工整理需继续的存量旧格式提案与工作现场，保留原始证据和工作成果，不双写、不开发转换或兼容功能。切换协调单位是共享同一本体 Git 仓库（同一真实 Git common dir）的全部受管写入入口：同一仓库下的空间一起停用旧写入口，不允许新旧入口同时写同一本体；不同本体仓库各自决定升级时间。6→7 期间暂停尚未切换的普通项目正式实施流程及旧 Plan 写入，7 自身走已交付的本体 Direct；不开发双轨适配。切换前由主控核对并更新实际空间 .gitignore，模板及实际规则覆盖 .wopal-space/flow-graph.json 和 flow-graph.json.*，不跟踪运行态。历史及失败现场保留。
+本提案仅修改本体内技能、规则、模板、校验、角色权限及相应现状设计。业务实现由[子提案 4（Ellamaka）](../../../projects/ellamaka/docs/proposals/implemented/architecture/2026-12-02-unify-development-flow.md)负责，CLI 适配、旧 EVO 命令及独立 CLI Capability Protocol 退出由[子提案 5（CLI）](../../../projects/wopal-cli/docs/proposals/proposed/architecture/2026-12-02-integrate-development-flow-sdk.md)负责。新机制交付后，由 Agent 手工整理需继续的存量旧格式提案与工作现场，保留原始证据和工作成果，不双写、不开发转换或兼容功能。切换协调单位是共享同一本体 Git 仓库（同一真实 Git common dir）的全部受管写入入口：同一仓库下的空间一起停用旧写入口，不允许新旧入口同时写同一本体；不同本体仓库各自决定升级时间。6→7 期间暂停尚未切换的普通项目正式实施流程及旧 Plan 写入，7 自身走已交付的本体 Direct；不开发双轨适配。切换前由主控核对并更新实际空间 .gitignore，模板及实际规则覆盖 .wopal-space/flow-graph.json 和 flow-graph.json.*，不跟踪运行态。历史及失败现场保留。
 
 本提案自身的实施不使用旧格式模板外壳，也不依赖保留的旧 CLI 发布产物。
 
