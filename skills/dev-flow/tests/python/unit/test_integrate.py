@@ -337,6 +337,92 @@ def test_integrate_rejects_dirty_registered_worktree_before_formal_mutation(tmp_
     assert "- **Integration Commit**: (none)" in text
 
 
+def test_integrate_allows_unstaged_and_untracked_work_in_the_project_checkout(tmp_path):
+    """Unrelated work-in-progress that cannot ride the formal commit is no blocker."""
+    from commands.integrate import cmd_integrate
+
+    ws, project, base, work_tip = _make_command_workspace(tmp_path)
+    plan = _write_delivery_plan(
+        ws / ".wopal-space" / "plans" / "demo",
+        name="feature-delivery",
+        base=base,
+    )
+    shell_git("add", str(plan.relative_to(ws)), cwd=ws)
+    shell_git("commit", "-m", "add plan", cwd=ws)
+
+    (project / "README.md").write_text("# edited but not staged\n")
+    (project / "notes-from-another-line.md").write_text("untracked\n")
+
+    with patch("commands.integrate.find_workspace_root", return_value=ws), patch(
+        "commands.integrate.find_plan", return_value=str(plan)
+    ):
+        result = cmd_integrate(Namespace(target="feature-delivery", confirm=True))
+
+    assert result == 0
+    committed = shell_git(
+        "show", "--pretty=format:", "--name-only", "main", cwd=project
+    ).stdout.split()
+    assert "one.txt" in committed and "two.txt" in committed
+    assert "README.md" not in committed
+    assert "notes-from-another-line.md" not in committed
+    status = shell_git("status", "--porcelain", cwd=project).stdout
+    assert " M README.md" in status
+    assert "?? notes-from-another-line.md" in status
+
+
+def test_integrate_refuses_staged_foreign_work_that_would_ride_the_formal_commit(tmp_path):
+    """A staged entry has no pathspec protection, so it must block integration."""
+    from commands.integrate import cmd_integrate
+
+    ws, project, base, work_tip = _make_command_workspace(tmp_path)
+    plan = _write_delivery_plan(
+        ws / ".wopal-space" / "plans" / "demo",
+        name="feature-delivery",
+        base=base,
+    )
+    shell_git("add", str(plan.relative_to(ws)), cwd=ws)
+    shell_git("commit", "-m", "add plan", cwd=ws)
+    main_before = shell_git("rev-parse", "main", cwd=project).stdout.strip()
+
+    (project / "someone-else.txt").write_text("staged by another line\n")
+    shell_git("add", "someone-else.txt", cwd=project)
+
+    with patch("commands.integrate.find_workspace_root", return_value=ws), patch(
+        "commands.integrate.find_plan", return_value=str(plan)
+    ):
+        result = cmd_integrate(Namespace(target="feature-delivery", confirm=True))
+
+    assert result == 1
+    assert shell_git("rev-parse", "main", cwd=project).stdout.strip() == main_before
+    assert "A  someone-else.txt" in shell_git("status", "--porcelain", cwd=project).stdout
+    assert "- **Integration Commit**: (none)" in plan.read_text()
+
+
+def test_integrate_local_delivery_refuses_a_staged_index(tmp_path):
+    """The library entry point enforces the same index-only gate."""
+    from commands.integrate import integrate_local_delivery
+
+    repo = tmp_path / "repo"
+    init_repo(repo)
+    base = shell_git("rev-parse", "HEAD", cwd=repo).stdout.strip()
+    shell_git("checkout", "-b", "work-delivery", cwd=repo)
+    _commit_file(repo, "delivery.txt", "delivery\n", "work delivery")
+    shell_git("checkout", "main", cwd=repo)
+    (repo / "foreign.txt").write_text("staged\n")
+    shell_git("add", "foreign.txt", cwd=repo)
+
+    with pytest.raises(RuntimeError, match="staged changes"):
+        integrate_local_delivery(
+            repo,
+            integration_branch="main",
+            work_branch="work-delivery",
+            delivery_base=base,
+            strategy="squash",
+            commit_subject="feat(delivery): exact approved subject",
+        )
+    assert shell_git("rev-parse", "main", cwd=repo).stdout.strip() == base
+
+
 def test_integrate_rejects_shared_delivery_subject_mismatch_before_git_mutation(tmp_path):
     """Every member of one Delivery must carry the owner's exact subject."""
     from commands.integrate import cmd_integrate

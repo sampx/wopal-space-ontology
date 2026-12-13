@@ -409,6 +409,38 @@ def has_uncommitted_changes(repo_path: str) -> bool:
     return is_repo_dirty(repo_path)
 
 
+def get_staged_paths(repo_path: str) -> list[str]:
+    """Return the paths whose index entry differs from HEAD.
+
+    Only staged entries can ride a commit that runs without a pathspec, so a
+    delivery gate that needs to protect unrelated work must inspect the index
+    rather than the whole working tree. Unstaged edits and untracked files are
+    invisible here: `git merge --squash` refuses on its own when they collide
+    with the incoming tree.
+
+    Args:
+        repo_path: Path to git repository root
+
+    Returns:
+        Repo-relative paths staged in the index; empty when the index matches HEAD.
+
+    Raises:
+        RuntimeError: git cannot report the index, so callers fail closed
+            instead of treating an unreadable index as clean.
+    """
+    result = subprocess.run(
+        ["git", "diff", "--cached", "--name-only"],
+        cwd=repo_path,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"Cannot read staged paths in {repo_path}: {result.stderr.strip()}"
+        )
+    return [line for line in result.stdout.split("\n") if line.strip()]
+
+
 def commit_paths(repo_root: str, paths: list[str], message: str) -> bool | GitMutationFailure:
     """Stage and commit specific paths in a given repo.
 

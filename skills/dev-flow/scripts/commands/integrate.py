@@ -17,6 +17,7 @@ from lib.git import (
     fast_forward_from_remote,
     get_branch_head,
     get_commit_subject,
+    get_staged_paths,
     has_uncommitted_changes,
     integrate_branch,
     is_ancestor,
@@ -35,6 +36,28 @@ from plan import (
     set_plan_field,
 )
 from workflow import parse_plan_status
+
+
+def _require_clean_index(repo_path: str | Path) -> None:
+    """Refuse formal integration when the index carries foreign staged work.
+
+    The formal commit runs without a pathspec, so every staged entry would ride
+    it. Unstaged edits and untracked files stay out of that commit; when they
+    collide with the incoming delivery tree, `git checkout` or
+    `git merge --squash` fails on its own and leaves the branch untouched.
+    Blocking on them would forbid unrelated work-in-progress for no gain.
+
+    A delivery worktree is different: uncommitted work there would be silently
+    omitted from the delivery itself, so it is still refused as a whole.
+    """
+    staged = get_staged_paths(str(repo_path))
+    if staged:
+        listing = "\n  ".join(staged)
+        raise RuntimeError(
+            "Integration repository has staged changes that would ride the "
+            f"formal commit:\n  {listing}\n"
+            "Commit or unstage them first."
+        )
 
 
 def integrate_local_delivery(
@@ -61,8 +84,7 @@ def integrate_local_delivery(
             "Integration Branch, Work Branch, and Delivery Base Commit are required"
         )
 
-    if has_uncommitted_changes(str(repo_path)):
-        raise RuntimeError("Integration repository has uncommitted changes")
+    _require_clean_index(repo_path)
     result = integrate_branch(
         str(repo_path),
         integration_branch=integration_branch,
@@ -90,8 +112,7 @@ def integrate_pr_delivery(
         raise ValueError("Commit Subject is required for formal PR integration")
     if strategy not in ("squash", "preserve-history"):
         raise ValueError(f"Unsupported Integration Strategy: {strategy}")
-    if has_uncommitted_changes(str(repo_path)):
-        raise RuntimeError("Integration repository has uncommitted changes")
+    _require_clean_index(repo_path)
     merged, error = merge_pull_request(
         str(repo_path),
         pr_url,
@@ -331,10 +352,15 @@ def cmd_integrate(args: argparse.Namespace) -> int:
         log_error(f"Cannot resolve project path for Delivery owner: {delivery}")
         return 1
 
-    # No formal integration may start from a dirty project checkout. If the
-    # worktree still exists, it must be clean as well.
-    if has_uncommitted_changes(str(project_path)):
-        log_error(f"Integration repository has uncommitted changes: {project_path}")
+    # Nothing staged may ride the formal commit. Unstaged edits and untracked
+    # files are left alone by `git merge --squash` and only block that merge
+    # when they actually collide with the delivery tree, so they are not a
+    # precondition here. The delivery worktree still has to be fully committed.
+    try:
+        _require_clean_index(project_path)
+    except RuntimeError as exc:
+        log_error(str(exc))
+        log_error(f"Repository: {project_path}")
         return 1
     dirty_worktree = _dirty_delivery_worktree(members, workspace_root)
     if dirty_worktree is not None:

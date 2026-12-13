@@ -965,6 +965,51 @@ class TestCompletePlanOnlyCommit:
         assert "docs/plans/test-plan.md" in files
 
 
+# -- get_staged_paths tests ---------------------------------------------------
+
+
+class TestGetStagedPaths:
+    """Only index entries can ride a commit that runs without a pathspec."""
+
+    def test_unstaged_edit_and_untracked_file_stay_invisible(self, tmp_path):
+        from lib.git import get_staged_paths
+
+        repo = tmp_path / "repo"
+        _git_init(repo)
+        (repo / "README.md").write_text("# edited\n")
+        (repo / "untracked.md").write_text("new\n")
+
+        assert get_staged_paths(str(repo)) == []
+
+    def test_staged_path_is_reported(self, tmp_path):
+        from lib.git import get_staged_paths
+
+        repo = tmp_path / "repo"
+        _git_init(repo)
+        (repo / "staged.md").write_text("staged\n")
+        subprocess.run(["git", "add", "staged.md"], cwd=str(repo), check=True)
+
+        assert get_staged_paths(str(repo)) == ["staged.md"]
+
+    def test_staged_deletion_is_reported(self, tmp_path):
+        from lib.git import get_staged_paths
+
+        repo = tmp_path / "repo"
+        _git_init(repo)
+        subprocess.run(["git", "rm", "README.md"], cwd=str(repo), check=True)
+
+        assert get_staged_paths(str(repo)) == ["README.md"]
+
+    def test_unreadable_repository_fails_closed(self, tmp_path):
+        from lib.git import get_staged_paths
+
+        not_a_repo = tmp_path / "plain"
+        not_a_repo.mkdir()
+
+        with pytest.raises(RuntimeError, match="Cannot read staged paths"):
+            get_staged_paths(str(not_a_repo))
+
+
 # -- is_repo_dirty ignore_paths tests -----------------------------------------
 
 
