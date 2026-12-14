@@ -18,6 +18,8 @@ permission:
     df-implement-review: allow
     ontology-evolution: allow
   doom_loop: deny
+  external_directory:
+    "*": deny
   read:
     "*": allow
     "*.env": deny
