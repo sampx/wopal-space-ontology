@@ -12,8 +12,8 @@ Wopal 专用 ellamaka 运行时插件 — 规则注入、任务委派、记忆�
 
 规范文档引用：
 
-- PRD：`.wopal/docs/PRD.md`
-- DESIGN：`.wopal/docs/DESIGN.md`
+- PRD：`../../../docs/products/wopal-space/PRD.md`
+- DESIGN：`.wopal/docs/DESIGN-wopal-plugin.md`
 - 父级规则：`.wopal/AGENTS.md`
 
 ## Architecture and Directories

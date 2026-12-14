@@ -12,8 +12,8 @@ Wopal's dedicated ellamaka runtime plugin — rule injection, task delegation, m
 
 Canonical references:
 
-- PRD: `.wopal/docs/PRD.md`
-- DESIGN: `.wopal/docs/DESIGN.md`
+- PRD: `../../../docs/products/wopal-space/PRD.md`
+- DESIGN: `.wopal/docs/DESIGN-wopal-plugin.md`
 - Parent Rules: `.wopal/AGENTS.md`
 
 ## Architecture and Directories
