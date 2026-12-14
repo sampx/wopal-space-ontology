@@ -37,5 +37,5 @@ description: |
 4. **语义审查与机械门禁**：
    - 运行 `references/design-project-guide.md` 的**统一语义审查清单**与**四道质量把控闭环**（其中文风清晰与 **Slop Checklist** 适用于全部文档；**“已交付并经代码/运行实测核实”仅约束项目与模块现状 DESIGN**，不限制产品 PRD 与产品 DESIGN 提前规划目标架构）；
    - **批量重构 / 大幅删减护栏**：凡涉及多文档批量重写，或单篇 `DESIGN*.md` 净删减超过 30%，在交付独立评审前必须额外输出**契约保留自检（Contract Preservation Check）**，逐项确认原文档中的错误码、状态转换、安全守卫和失败边界在新文档或目标归属文档中仍有明确落点；
-   - 运行确定性检查门禁：`python3 scripts/verify-docset.py <docs-dir> --main DESIGN.md --strict`（代码与文档联动交付时加 `--check-sync [--base <git-ref>]`；`FAIL` 默认阻断，`WARN` 在 `--strict` 下阻断，`WARN (advisory)` 永不阻断；无脚本环境时按规则逐项检查），必须 exit 0 后才可声明完成。
+   - 运行确定性检查门禁：`python3 scripts/verify-docset.py <docs-dir> --main DESIGN.md --strict`（文档重组时加 `--base <git-ref>`，代码与文档联动交付时再加 `--check-sync`；跨仓库引用受影响时逐个加 `--reference-root <path>`；契约保留自检完成后用 `--contract-preservation "<核查记录>"` 登记证据；`FAIL` 默认阻断，`WARN` 在 `--strict` 下阻断，`WARN (advisory)` 永不阻断；无脚本环境时按规则逐项检查），必须 exit 0 后才可声明完成。
 5. **汇报结果**：输出变动文件路径、变更摘要、真实核实与未实测项、门禁结果（PASS/FAIL）、契约保留自检（若适用）、关联文档集检查情况，以及若存在的写集外文档漂移上报。

@@ -522,6 +522,157 @@ class StrictAndExtendedGateTests(unittest.TestCase):
         result = self.run_gate("--strict")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def init_git(self):
+        for args in (
+            ("init",),
+            ("config", "user.email", "test@example.com"),
+            ("config", "user.name", "Test"),
+            ("add", "."),
+            ("commit", "-m", "baseline"),
+        ):
+            subprocess.run(["git", *args], cwd=self.project, check=True, capture_output=True)
+
+    def test_proposal_and_rules_links_are_checked_without_design_structure_rules(self):
+        proposal = self.docs / "proposals/implemented/architecture/decision.md"
+        proposal.parent.mkdir(parents=True)
+        proposal.write_text("# Decision\n\n## 1. Historical decision\n\n[Core](../../../DESIGN-core.md#missing)\n")
+        result = self.run_gate("--strict")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("broken anchor", result.stdout)
+        proposal.write_text("# Decision\n\n[Core](../../../DESIGN-core.md#overview-and-scope)\n")
+        rules = self.project / "AGENTS.md"
+        rules.write_text("# Rules\n\nSee `docs/DESIGN-removed.md`.\n")
+        result = self.run_gate("--strict")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("DESIGN-removed.md", result.stdout)
+        rules.write_text("# Rules\n\nSee `docs/DESIGN-core.md#overview-and-scope`.\n")
+        result = self.run_gate("--strict")
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_backtick_anchor_and_explicit_html_anchor(self):
+        self.core.write_text(self.core_base + "\n<a id=\"custom-anchor\"></a>\n")
+        self.main.write_text(self.main.read_text() + "\nSee `./DESIGN-core.md#custom-anchor`.\n")
+        result = self.run_gate("--strict")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.main.write_text(self.main.read_text().replace("#custom-anchor", "#missing"))
+        result = self.run_gate("--strict")
+        self.assertEqual(result.returncode, 1, result.stdout)
+
+    def test_external_reference_root_checks_only_inbound_design_links(self):
+        other = self.root / "consumer"
+        other.mkdir()
+        (other / "DESIGN.md").write_text("# External\n[Core](../project-x/docs/DESIGN-core.md#missing)\n[Other](./missing.md)\n")
+        result = self.run_gate("--strict", "--reference-root", str(other))
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("broken anchor", result.stdout)
+        (other / "DESIGN.md").write_text("# External\n[Core](../project-x/docs/DESIGN-core.md#overview-and-scope)\n[Other](./missing.md)\n")
+        result = self.run_gate("--strict", "--reference-root", str(other))
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_invalid_git_base_fails_closed(self):
+        self.init_git()
+        result = self.run_gate("--strict", "--check-sync", "--base", "not-a-real-ref")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("Git baseline", result.stdout)
+
+    def test_removed_design_requires_preservation_review_even_without_code_changes(self):
+        self.init_git()
+        self.main.write_text(self.main.read_text().replace(" | [DESIGN-core.md](./DESIGN-core.md) |", " | DESIGN.md |"))
+        self.core.unlink()
+        result = self.run_gate("--strict", "--base", "HEAD")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("Contract Preservation Check", result.stdout)
+        self.assertIn("DESIGN-core.md", result.stdout)
+        result = self.run_gate("--strict", "--base", "HEAD", "--contract-preservation", "Reviewed the core contract relocation")
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_pure_refactor_does_not_fail_strict_or_waive_bad_links(self):
+        self.init_git()
+        (self.project / "src/core/index.ts").write_text("export const ok = false;\n")
+        result = self.run_gate("--strict", "--check-sync", "--base", "HEAD", "--pure-refactor", "Internal refactor; reviewed")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("pure-refactor", result.stdout)
+        self.core.write_text(self.core_base + "\n[Bad](./missing.md)\n")
+        result = self.run_gate("--strict", "--check-sync", "--base", "HEAD", "--pure-refactor", "Reviewed")
+        self.assertEqual(result.returncode, 1, result.stdout)
+
+    def test_unmapped_change_is_not_hidden_by_mapped_change(self):
+        self.init_git()
+        (self.project / "src/core/index.ts").write_text("export const ok = false;\n")
+        (self.project / "src/other.ts").write_text("export const other = true;\n")
+        self.core.write_text(self.core_base + "\nCore contract updated.\n")
+        result = self.run_gate("--strict", "--check-sync", "--base", "HEAD")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("unmapped", result.stdout)
+
+    def test_body_language_is_advisory(self):
+        self.core.write_text(self.core_base + "\n" + "This English paragraph explains the complete behavior contract and the visible response to invalid input. " * 5)
+        result = self.run_gate("--strict", "--body-language", "zh")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("body language", result.stdout)
+
+    def test_historical_proposal_name_is_not_a_live_link(self):
+        proposal = self.docs / "proposals/proposed/feature/decision.md"
+        proposal.parent.mkdir(parents=True)
+        proposal.write_text("# Draft\n\nFormer filename: `docs/DESIGN-retired.md`.\n")
+        self.assertEqual(self.run_gate("--strict").returncode, 0)
+        proposal.write_text("# Draft\n\n[Retired](../../../DESIGN-retired.md)\n")
+        result = self.run_gate("--strict")
+        self.assertEqual(result.returncode, 1, result.stdout)
+
+    def test_space_root_reference_resolves_from_nested_repo(self):
+        space = self.root / ".wopal-space"
+        space.mkdir()
+        (space / "STRUCTURE.md").write_text("# Workspace")
+        sibling = self.root / "projects/other/docs"
+        sibling.mkdir(parents=True)
+        (sibling / "DESIGN.md").write_text("# Other\n\n## Interface\n")
+        self.init_git()
+        self.core.write_text(self.core_base + "\nSee `projects/other/docs/DESIGN.md#interface`.\n")
+        result = self.run_gate("--strict")
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_reference_definitions_titles_and_percent_encoded_anchor(self):
+        self.core.write_text(self.core_base + "\n<a id=\"接口\"></a>\n")
+        self.main.write_text(self.main.read_text() +
+                             '\n[Core][core] and [Title](./DESIGN-core.md#overview-and-scope "Description").\n'
+                             '[core]: ./DESIGN-core.md#%E6%8E%A5%E5%8F%A3\n')
+        result = self.run_gate("--strict")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.main.write_text(self.main.read_text().replace("#%E6%8E%A5%E5%8F%A3", "#missing"))
+        result = self.run_gate("--strict")
+        self.assertEqual(result.returncode, 1, result.stdout)
+
+    def test_wildcard_carrier_and_ambiguous_owner(self):
+        self.main.write_text(self.main.read_text().replace("`src/core/`", "`src/*/`"))
+        self.init_git()
+        (self.project / "src/core/index.ts").write_text("export const ok = false;\n")
+        self.core.write_text(self.core_base + "\nUpdated behavior.\n")
+        result = self.run_gate("--strict", "--check-sync", "--base", "HEAD")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        extra = self.docs / "DESIGN-extra.md"
+        extra.write_text(self.core_base.replace("# DESIGN — Core", "# DESIGN — Extra"))
+        self.main.write_text(self.main.read_text().replace(
+            "## Business Rules", "| Extra | Another owner | `src/*/` | [Extra](./DESIGN-extra.md) |\n\n## Business Rules"))
+        result = self.run_gate("--strict")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("ambiguous Source Carrier", result.stdout)
+
+    def test_bulk_rewrite_triggers_even_without_net_shrinkage(self):
+        extra = self.docs / "DESIGN-extra.md"
+        extra.write_text(self.core_base.replace("# DESIGN — Core", "# DESIGN — Extra"))
+        self.main.write_text(self.main.read_text().replace(
+            "## Business Rules", "| Extra | Another owner | N/A | [Extra](./DESIGN-extra.md) |\n\n## Business Rules"))
+        for doc in (self.core, extra):
+            doc.write_text(doc.read_text() + "\n" + "\n".join(f"OLD_CONTRACT_{n}" for n in range(40)) + "\n")
+        self.init_git()
+        for doc in (self.core, extra):
+            doc.write_text(doc.read_text().replace("OLD_CONTRACT", "NEW_CONTRACT"))
+        result = self.run_gate("--strict", "--base", "HEAD")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("Contract Preservation Check", result.stdout)
+        self.assertIn("OLD_CONTRACT_0", result.stdout)
+
     def test_temporary_non_design_doc_links_fail(self):
         (self.docs / "TODO.md").write_text("# Temporary tracker\n", encoding="utf-8")
         self.core.write_text(

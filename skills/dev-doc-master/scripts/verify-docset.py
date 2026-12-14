@@ -2,7 +2,10 @@
 """Verify a documentation set against the dev-doc-master consistency rules.
 
 Usage:
-  python3 verify-docset.py <docs-dir> [--main DESIGN.md] [--strict] [--check-sync [--base <git-ref>] [--pure-refactor <reason>]]
+  python3 verify-docset.py <docs-dir> [--main DESIGN.md] [--strict]
+    [--reference-root <path>]... [--body-language zh|en]
+    [--check-sync] [--base <git-ref>] [--pure-refactor <reason>]
+    [--contract-preservation <review-record>]
 
 Severity tiers:
   - FAIL: Hard structural or contract-hygiene violation; always exits 1.
@@ -12,7 +15,7 @@ Severity tiers:
 Checks:
   1. Discover sub-documents (DESIGN-*.md / PRD-*.md) on disk and verify every sub-document header carries a parent link to the main document (main header Sub-DESIGNs enumeration is retired and unchecked).
   2. No absolute paths (file:/// or /Users/... or /Volumes/...) in any .md.
-  3. Relative links resolve to existing files, and #anchor fragments resolve to existing headings (WARN on broken anchor).
+  3. Relative links and anchors resolve in design docs and live proposals; rulebook/README design references and explicit inbound --reference-root scans are also checked.
   4. End section (References, optional; legacy Reference Documents also recognized) contains no header duplicates (FAIL) and no same-project DESIGN/PRD, proposals, or AGENTS.md files (WARN).
   5. No process-state or status-leakage vocabulary outside code blocks/inline code (已废弃/已放弃/不再执行/历史机制/待修/deprecated/moved from/no longer/WIP/TBD/TODO/open issue).
   6. Every document header carries a valid Updated date (YYYY-MM-DD).
@@ -31,6 +34,10 @@ Exit code 0 on pass, 1 on any failure (or any non-advisory WARN when --strict is
 """
 
 import argparse
+import fnmatch
+import os
+from functools import lru_cache
+from urllib.parse import unquote
 import re
 import subprocess
 import sys
@@ -133,6 +140,12 @@ def advisory(report, *lines):
 _DESIGN_DOC_RE = re.compile(r"^(?:(DESIGN|PRD|BRANDING|API-CONTRACT)[\w-]*|GLOSSARY)\.md$")
 
 
+@lru_cache(maxsize=None)
+def _read_doc(path):
+    """Read Markdown once per gate invocation."""
+    return Path(path).read_text(encoding="utf-8")
+
+
 def _doc_files(doc_dir):
     """Top-level design-set documents only.
     Excludes research/, references/, assets/, and task-list docs (PLAN-*.md, TODO.md)."""
@@ -185,6 +198,7 @@ def _split_non_ref_text(text, *, skip_header=False):
     return "\n".join(kept)
 
 
+@lru_cache(maxsize=None)
 def _find_git_root(doc_dir):
     """Return enclosing git repository root Path, or None when not in a git repo."""
     top = subprocess.run(
@@ -217,17 +231,15 @@ def discover_subdesigns(doc_dir, main_name, report):
     return sub_files
 
 
-_MD_TARGET_RE = re.compile(r"\]\(([^)#]+?)(?:#[^)]*)?\)")
-_MD_FULL_TARGET_RE = re.compile(r"\]\(([^)\s]+)\)")
 _MD_LINK_RE = re.compile(r"\[[^\]]*\]\([^)]*\)")
-_REL_TICK_RE = re.compile(r"`((?:\.{1,2}/)[^`\s]*?\.md)`")
 _COMPANION_RE = re.compile(r"^>\s*\*\*Companion Documents\*\*:\s*(.*)$")
 
 
 def _relative_targets(line):
     """Extract actual link destinations, never Markdown display labels."""
-    yield from _MD_TARGET_RE.findall(line)
-    yield from _REL_TICK_RE.findall(_MD_LINK_RE.sub("", line))
+    for target, is_tick in _link_targets(line):
+        if not is_tick or target.startswith(("./", "../")):
+            yield unquote(target.partition("#")[0])
 
 
 def _companion_targets(value):
@@ -241,7 +253,9 @@ def _companion_targets(value):
 def _github_slug(heading_text):
     """Approximate GitHub Markdown heading slug for #anchor validation."""
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", heading_text)
-    text = text.replace("`", "").replace("*", "").replace("_", "")
+    text = text.replace("`", "").replace("*", "")
+    text = re.sub(r"<[^>]+>", "", text)
+    text = re.sub(r"\s+#+$", "", text)
     text = text.strip().lower()
     # Keep word chars (including Unicode letters/digits), spaces, and hyphens
     text = re.sub(r"[^\w\s-]", "", text)
@@ -257,13 +271,14 @@ def _collect_heading_anchors(md_path, cache):
     anchors = set()
     counts = {}
     try:
-        text = resolved.read_text(encoding="utf-8")
+        text = _read_doc(resolved)
     except OSError:
         cache[resolved] = anchors
         return anchors
     for _, line, in_fence in _iter_lines_with_fence_state(text):
         if in_fence:
             continue
+        anchors.update(re.findall(r'<a\s+[^>]*?(?:id|name)=["\']([^"\']+)["\']', line, re.IGNORECASE))
         m = _ANY_HEADING_RE.match(line)
         if not m:
             continue
@@ -272,6 +287,9 @@ def _collect_heading_anchors(md_path, cache):
             continue
         count = counts.get(base, 0)
         slug = base if count == 0 else f"{base}-{count}"
+        while slug in anchors:
+            count += 1
+            slug = f"{base}-{count}"
         counts[base] = count + 1
         anchors.add(slug)
     cache[resolved] = anchors
@@ -286,7 +304,7 @@ def check_glossary_registration(doc_dir, report):
         main = Path(doc_dir) / name
         if not main.is_file():
             continue
-        header = main.read_text(encoding="utf-8").split("##", 1)[0]
+        header = _read_doc(main).split("##", 1)[0]
         for i, line in enumerate(header.splitlines(), 1):
             match = _COMPANION_RE.match(line)
             if not match:
@@ -309,7 +327,7 @@ def check_sub_parent_links(doc_dir, main_name, sub_files, report):
     """Each sub-document must carry a Parent (上级) link to the main document."""
     for name in sub_files:
         p = Path(doc_dir) / name
-        text = p.read_text(encoding="utf-8")
+        text = _read_doc(p)
         header = text.split("##")[0]
         parent_ref = f"./{main_name}"
         # allow 上级 / 上级架构 pointing at the main doc
@@ -323,58 +341,180 @@ def check_sub_parent_links(doc_dir, main_name, sub_files, report):
 
 def check_absolute_paths(doc_dir, report):
     for p in _doc_files(doc_dir):
-        for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+        for i, line in enumerate(_read_doc(p).splitlines(), 1):
             if "file:///" in line or re.search(r"/Users/|/Volumes/", line):
                 fail(report, f"{p.name}:{i}: absolute path: {line.strip()[:80]}")
 
 
-def check_relative_links(doc_dir, report):
-    """Verify relative document links resolve on disk and #anchor fragments match headings.
+# Historical snapshots and rejected/archived proposals are not live consumers.
+_REFERENCE_SKIP_DIRS = {"research", "references", "assets", "images", "node_modules",
+                        "vendor", "dist", "build", "coverage", "rejected", "archived",
+                        "done", "backlogs"}
+_DOC_LINK_RE = re.compile(
+    r"""\]\(\s*(?:<([^>\n]+)>|([^\s)]+))(?:\s+["'][^\n]*?["'])?\s*\)"""
+)
+_REF_DEFINITION_RE = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*(?:<([^>]+)>|(\S+))")
+_DOC_TICK_RE = re.compile(r"`([^\s`<>*{}]+?\.md(?:#[^\s`]+)?)`")
 
-    Documents reference each other two ways: as a Markdown link
-    (`[text](./x.md#sec)`) and as a backticked path (`` `./x.md` ``). Both are
-    checked for file existence. Markdown links with `#anchor` fragments also
-    validate that the anchor exists in the target Markdown file (WARN on mismatch).
-    """
-    errors = []
-    anchor_warnings = []
+
+def _reference_kind(path):
+    if _DESIGN_DOC_RE.match(path.name):
+        return "design"
+    if path.name.startswith(("AGENTS", "README")) and path.suffix == ".md":
+        return "rules"
+    parts = path.parts
+    if path.suffix == ".md" and "proposals" in parts:
+        index = parts.index("proposals")
+        if index + 1 < len(parts) and parts[index + 1] in ("proposed", "implemented"):
+            return "proposal"
+    return None
+
+
+def _walk_reference_docs(root):
+    if root.is_file():
+        yield root
+        return
+    for directory, dirs, names in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in _REFERENCE_SKIP_DIRS)
+        for name in sorted(names):
+            path = Path(directory) / name
+            if _reference_kind(path):
+                yield path
+
+
+def _local_reference_docs(doc_dir, git_root, report):
+    for status in ("proposed", "implemented"):
+        root = doc_dir / "proposals" / status
+        if root.is_dir():
+            yield from (p for p in root.rglob("*.md") if p.is_file())
+    project_root = doc_dir.parent
+    # Scope repository-wide rulebook discovery to that repository's own docset.
+    if git_root == project_root:
+        try:
+            paths = _git_nul_paths(git_root, [
+                "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--",
+                ":(glob)**/AGENTS*.md", ":(glob)README*.md",
+            ])
+        except GitInspectionError as exc:
+            fail(report, f"reference scan: {exc}")
+            return
+        for rel in sorted(set(paths)):
+            path = git_root / rel
+            if any(part.startswith(".") or part in _REFERENCE_SKIP_DIRS for part in Path(rel).parts[:-1]):
+                continue
+            if path.suffix == ".md" and (path.name.startswith("AGENTS") or
+                                        (path.parent == git_root and path.name.startswith("README"))):
+                if path.is_file():
+                    yield path
+    else:
+        yield from (p for p in project_root.glob("*.md") if _reference_kind(p) == "rules")
+
+
+def _link_targets(line):
+    # Keep Markdown destinations separate from literal backticked paths.
+    prose = _INLINE_CODE_RE.sub("", line)
+    for pattern in (_DOC_LINK_RE, _REF_DEFINITION_RE):
+        for match in pattern.finditer(prose):
+            yield match.group(1) or match.group(2), False
+    for match in _DOC_TICK_RE.finditer(line):
+        yield match.group(1), True
+
+
+@lru_cache(maxsize=None)
+def _space_root(path):
+    """Find a containing WopalSpace without assuming its name or location."""
+    for parent in (path, *path.parents):
+        if (parent / ".wopal-space" / "STRUCTURE.md").is_file():
+            return parent
+    return None
+
+
+def _resolve_reference(path, raw_path, is_tick, doc_dir, git_root):
+    if not raw_path:
+        return path
+    relative = Path(raw_path)
+    candidate = (path.parent / relative).resolve()
+    if not is_tick or raw_path.startswith(("./", "../")) or candidate.exists():
+        return candidate
+    if relative.name == raw_path and _DESIGN_DOC_RE.match(relative.name):
+        return (doc_dir / relative).resolve()
+    if git_root:
+        rooted = (git_root / relative).resolve()
+        if rooted.exists() or raw_path.startswith("docs/"):
+            return rooted
+        space_root = _space_root(git_root)
+        if space_root and relative.parts and (space_root / relative.parts[0]).is_dir():
+            return (space_root / relative).resolve()
+        if relative.parts and relative.parts[0] == git_root.name:
+            return (git_root.parent / relative).resolve()
+    return candidate
+
+
+def check_relative_links(doc_dir, report, reference_roots=()):
+    """Check local links and explicitly requested inbound design references."""
+    doc_dir = Path(doc_dir).resolve()
+    git_root = _find_git_root(doc_dir)
+    sources = {p.resolve(): False for p in _doc_files(doc_dir)}
+    for path in _local_reference_docs(doc_dir, git_root, report):
+        sources.setdefault(path.resolve(), False)
+    for root in reference_roots:
+        root = Path(root).resolve()
+        if not root.exists():
+            fail(report, f"reference root does not exist: {root}")
+            continue
+        for path in _walk_reference_docs(root):
+            sources.setdefault(path.resolve(), True)
+
     anchor_cache = {}
-    for p in _doc_files(doc_dir):
-        text = p.read_text(encoding="utf-8")
-        for i, line, in_fence in _iter_lines_with_fence_state(text):
+    checked = 0
+    for p, inbound_only in sorted(sources.items()):
+        kind = _reference_kind(p)
+        source_root = None if inbound_only else git_root
+        seen = set()
+        label = p.relative_to(doc_dir).as_posix() if _is_within(p, doc_dir) else str(p)
+        for i, line, in_fence in _iter_lines_with_fence_state(_read_doc(p)):
             if in_fence:
                 continue
-            for target in _relative_targets(line):
-                if not target or target.startswith(("http://", "https://", "mailto:", "#")):
+            for raw, is_tick in _link_targets(line):
+                if not raw or re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", raw) or raw.startswith("//"):
                     continue
-                target = target.split("#")[0]
-                if not target or "://" in target or "*" in target:
+                path_part, _, anchor = raw.partition("#")
+                path_part, anchor = unquote(path_part), unquote(anchor)
+                if any(ch in path_part for ch in "*<>{}$"):
                     continue
-                resolved = (p.parent / target).resolve()
-                if not resolved.exists():
-                    errors.append(f"{p.name}:{i}: broken link {target}")
-
-            for full_target in _MD_FULL_TARGET_RE.findall(line):
-                if not full_target or full_target.startswith(("http://", "https://", "mailto:")):
+                is_design = bool(_DESIGN_DOC_RE.match(Path(path_part).name))
+                if kind == "rules" and not is_design:
                     continue
-                if "#" not in full_target or "://" in full_target or "*" in full_target:
+                if is_tick and not (is_design or path_part.startswith(("./", "../"))):
                     continue
-                path_part, anchor = full_target.split("#", 1)
-                anchor = anchor.strip().lower()
-                if not anchor:
+                if is_tick and kind != "design" and "/" not in path_part and not anchor:
                     continue
-                target_file = p if not path_part else (p.parent / path_part).resolve()
-                if not target_file.is_file() or target_file.suffix.lower() != ".md":
+                # Proposal prose may record historical filenames, not links.
+                # Explicit relative paths and anchors still express navigation.
+                if is_tick and kind == "proposal" and not anchor and not path_part.startswith(("./", "../")):
                     continue
-                anchors = _collect_heading_anchors(target_file, anchor_cache)
-                if anchor not in anchors:
-                    anchor_warnings.append(
-                        f"{p.name}:{i}: broken anchor '#{anchor}' in {target_file.name}"
-                    )
-    for e in errors:
-        fail(report, e)
-    for w in anchor_warnings:
-        warn(report, w)
+                if inbound_only:
+                    if not is_design:
+                        continue
+                    if is_tick and not path_part.startswith(("./", "../")):
+                        # Bare names in another repo cannot establish an inbound edge.
+                        if "/" not in path_part:
+                            continue
+                        source_root = _find_git_root(p.parent)
+                target = _resolve_reference(p, path_part, is_tick, doc_dir, source_root)
+                if inbound_only and target.parent != doc_dir:
+                    continue
+                key = (i, target, anchor)
+                if key in seen:
+                    continue
+                seen.add(key)
+                checked += 1
+                if not target.exists() or (target.suffix.lower() == ".md" and not target.is_file()):
+                    fail(report, f"{label}:{i}: broken link {path_part}")
+                elif anchor and target.is_file() and target.suffix.lower() == ".md":
+                    if anchor not in _collect_heading_anchors(target, anchor_cache):
+                        warn(report, f"{label}:{i}: broken anchor '#{anchor}' in {target.name}")
+    report.append(f"  INFO: reference scan: {len(sources)} documents, {checked} local references")
 
 
 _TRANSIENT_PROPOSAL_MD_RE = re.compile(r"(?:^|/)proposals/(proposed|rejected)/[^`\s)#>]+?\.md$", re.IGNORECASE)
@@ -399,7 +539,7 @@ def check_transient_proposal_links(doc_dir, report):
     """
     md_link_re = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
     for p in _doc_files(doc_dir):
-        text = p.read_text(encoding="utf-8")
+        text = _read_doc(p)
         for i, line, in_fence in _iter_lines_with_fence_state(text):
             if in_fence:
                 continue
@@ -462,11 +602,12 @@ def _extract_md_targets(text):
     """Extract Markdown link destinations and backticked/bare .md paths."""
     seen = []
     seen_set = set()
-    for target in _MD_TARGET_RE.findall(text):
-        cleaned = target.split("#")[0].strip()
-        if cleaned and cleaned not in seen_set:
-            seen_set.add(cleaned)
-            seen.append(cleaned)
+    for line in text.splitlines():
+        for target, _ in _link_targets(line):
+            cleaned = unquote(target.partition("#")[0]).strip()
+            if cleaned and cleaned not in seen_set:
+                seen_set.add(cleaned)
+                seen.append(cleaned)
     prose = _MD_LINK_RE.sub("", text)
     for m in _LINK_RE.finditer(prose):
         target = (m.group(1) or m.group(2) or "").split("#")[0].strip()
@@ -520,7 +661,7 @@ def check_end_section(doc_dir, main_name, sub_files, report):
     proposals_root = doc_dir_resolved / "proposals"
 
     for p in _doc_files(doc_dir):
-        text = p.read_text(encoding="utf-8")
+        text = _read_doc(p)
         end = _split_end_section(text)
         if end is None:
             continue
@@ -579,7 +720,7 @@ def check_sub_body_reachability(doc_dir, main_name, sub_files, report):
     if not main_path.exists() or not sub_files:
         return
 
-    non_ref = _split_non_ref_text(main_path.read_text(encoding="utf-8"), skip_header=True)
+    non_ref = _split_non_ref_text(_read_doc(main_path), skip_header=True)
     md_link_re = re.compile(r"\]\(([^)#\s]+?)(?:#[^)]*)?\)")
     referenced = set()
     for _, line, in_fence in _iter_lines_with_fence_state(non_ref):
@@ -620,7 +761,7 @@ def check_doc_length(doc_dir, report):
     """
     for p in _length_target_files(doc_dir):
         try:
-            line_count = len(p.read_text(encoding="utf-8").splitlines())
+            line_count = len(_read_doc(p).splitlines())
         except OSError:
             continue
         if line_count > LENGTH_WARN_LINES:
@@ -641,7 +782,7 @@ def check_legacy_key_decisions(doc_dir, report):
     """
     for p in _length_target_files(doc_dir):
         try:
-            text = p.read_text(encoding="utf-8")
+            text = _read_doc(p)
         except OSError:
             continue
         for i, line, in_fence in _iter_lines_with_fence_state(text):
@@ -660,7 +801,7 @@ def check_legacy_key_decisions(doc_dir, report):
 def check_template_placeholders(doc_dir, report):
     """Reject unreplaced template placeholders and completely empty table skeleton rows."""
     for p in _doc_files(doc_dir):
-        text = p.read_text(encoding="utf-8")
+        text = _read_doc(p)
         for i, line, in_fence in _iter_lines_with_fence_state(text):
             for placeholder in TEMPLATE_PLACEHOLDERS:
                 if placeholder in line:
@@ -672,7 +813,7 @@ def check_template_placeholders(doc_dir, report):
 def check_heading_conventions(doc_dir, report):
     """Enforce consistency.md heading rules: English headings and no chapter numbering."""
     for p in _doc_files(doc_dir):
-        text = p.read_text(encoding="utf-8")
+        text = _read_doc(p)
         for i, line, in_fence in _iter_lines_with_fence_state(text):
             if in_fence:
                 continue
@@ -697,11 +838,11 @@ def check_required_sections(doc_dir, main_name, report):
     main_path = Path(doc_dir) / main_name
     main_is_product = False
     if main_path.exists():
-        main_header = main_path.read_text(encoding="utf-8").split("##")[0]
+        main_header = _read_doc(main_path).split("##")[0]
         main_is_product = bool(re.search(r"^> \*\*Product Intent\*\*:", main_header, re.M))
 
     for p in _doc_files(doc_dir):
-        text = p.read_text(encoding="utf-8")
+        text = _read_doc(p)
         header = text.split("##")[0]
         sections = []
         current = None
@@ -751,7 +892,7 @@ def check_required_sections(doc_dir, main_name, report):
 def check_process_state(doc_dir, report):
     """Reject process-state and status-leakage terms in prose (skipping code fences and inline code)."""
     for p in _doc_files(doc_dir):
-        text = p.read_text(encoding="utf-8")
+        text = _read_doc(p)
         reported = set()
         for i, line, in_fence in _iter_lines_with_fence_state(text):
             if in_fence:
@@ -773,7 +914,7 @@ _UPDATED_HEADER_RE = re.compile(r"^>\s*\*\*Updated\*\*:\s*20\d\d-\d\d-\d\d\b", r
 def check_updated_dates(doc_dir, report):
     """Every document header must carry a valid Updated date (YYYY-MM-DD)."""
     for p in _doc_files(doc_dir):
-        header = p.read_text(encoding="utf-8").split("##", 1)[0]
+        header = _read_doc(p).split("##", 1)[0]
         if not _UPDATED_HEADER_RE.search(header):
             fail(report, f"{p.name}: header missing valid 'Updated' date (YYYY-MM-DD)")
 
@@ -809,7 +950,7 @@ def check_header_fields(doc_dir, report):
     of the prose.
     """
     for p in _doc_files(doc_dir):
-        text = p.read_text(encoding="utf-8")
+        text = _read_doc(p)
         header = text.split("##")[0]
         for m in _FIELD_RE.finditer(header):
             field = m.group(1).strip()
@@ -827,7 +968,7 @@ def check_status_values(doc_dir, report):
     whether its target shape is settled.
     """
     for p in _doc_files(doc_dir):
-        text = p.read_text(encoding="utf-8")
+        text = _read_doc(p)
         header = text.split("##")[0]
         m = _STATUS_RE.search(header)
         if not m:
@@ -839,52 +980,53 @@ def check_status_values(doc_dir, report):
                          f"(use {' / '.join(sorted(ALLOWED_STATUS_VALUES))})")
 
 
-def _git_nul_paths(git_root, args):
-    """Run git command with NUL-delimited path output; return normalized POSIX paths or None on failure."""
+class GitInspectionError(RuntimeError):
+    """A Git comparison could not be completed."""
+
+
+def _git_output(git_root, args):
     res = subprocess.run(
         ["git", "-C", str(git_root), "-c", "core.fsmonitor=false", *args],
         capture_output=True,
     )
     if res.returncode != 0:
-        return None
-    paths = []
-    for raw in res.stdout.split(b"\x00"):
-        if raw:
-            paths.append(raw.decode("utf-8", errors="replace").replace("\\", "/"))
-    return paths
+        detail = res.stderr.decode("utf-8", errors="replace").strip()
+        raise GitInspectionError(f"git {' '.join(args)} failed: {detail}")
+    return res.stdout
+
+
+def _git_nul_paths(git_root, args):
+    return [raw.decode("utf-8", errors="replace")
+            for raw in _git_output(git_root, args).split(b"\x00") if raw]
 
 
 def _collect_git_modified_paths(doc_dir, base_ref):
-    """Locate enclosing Git repo and collect changed repository-relative paths."""
+    """Use one validated comparison base for change detection and preservation."""
     git_root = _find_git_root(doc_dir)
     if git_root is None:
-        return None, None
+        raise GitInspectionError("Git baseline requires a Git repository")
+    try:
+        head = _git_output(git_root, ["rev-parse", "--verify", "HEAD^{commit}"]).decode().strip()
+        base = head
+        if base_ref is not None:
+            requested = _git_output(
+                git_root, ["rev-parse", "--verify", "--end-of-options", f"{base_ref}^{{commit}}"]
+            ).decode().strip()
+            base = _git_output(git_root, ["merge-base", requested, head]).decode().strip()
+    except GitInspectionError as exc:
+        raise GitInspectionError(f"Git baseline is invalid or unavailable: {exc}") from exc
 
-    changed = set()
-
-    staged = _git_nul_paths(git_root, ["diff", "--cached", "--no-renames", "--name-only", "-z", "--"]) or []
-    unstaged = _git_nul_paths(git_root, ["diff", "--no-renames", "--name-only", "-z", "--"]) or []
-    untracked = _git_nul_paths(git_root, ["ls-files", "--others", "--exclude-standard", "-z", "--"]) or []
-
-    if base_ref:
-        committed = _git_nul_paths(git_root, ["diff", "--no-renames", "--name-only", "-z", f"{base_ref}...HEAD", "--"])
-        if committed is None:
-            committed = _git_nul_paths(git_root, ["diff", "--no-renames", "--name-only", "-z", f"{base_ref}..HEAD", "--"]) or []
-        changed.update(committed)
-        changed.update(staged)
-        changed.update(unstaged)
-        changed.update(untracked)
-    else:
-        changed.update(staged)
-        changed.update(unstaged)
-        changed.update(untracked)
-        if not changed:
-            prev = _git_nul_paths(git_root, ["diff", "--no-renames", "--name-only", "-z", "HEAD~1..HEAD", "--"])
-            if prev is None:
-                prev = _git_nul_paths(git_root, ["diff-tree", "--no-commit-id", "--name-only", "-r", "-z", "HEAD"]) or []
-            changed.update(prev)
-
-    return git_root, sorted(changed)
+    staged = _git_nul_paths(git_root, ["diff", "--cached", "--no-renames", "--name-only", "-z", "--"])
+    unstaged = _git_nul_paths(git_root, ["diff", "--no-renames", "--name-only", "-z", "--"])
+    untracked = _git_nul_paths(git_root, ["ls-files", "--others", "--exclude-standard", "-z"])
+    changed = set(staged + unstaged + untracked)
+    if base_ref is not None:
+        changed.update(_git_nul_paths(git_root, ["diff", "--no-renames", "--name-only", "-z", base, head, "--"]))
+    elif not changed:
+        parents = _git_output(git_root, ["rev-list", "--parents", "-n", "1", head]).decode().split()
+        base = parents[1] if len(parents) > 1 else None
+        changed.update(_git_nul_paths(git_root, ["diff-tree", "--root", "--no-commit-id", "--name-only", "--no-renames", "-r", "-z", head]))
+    return git_root, base, sorted(changed), set(untracked)
 
 
 def _parse_module_carriers(main_path, main_name):
@@ -892,7 +1034,7 @@ def _parse_module_carriers(main_path, main_name):
     if not main_path.exists():
         return []
 
-    text = main_path.read_text(encoding="utf-8")
+    text = _read_doc(main_path)
     in_section = False
     section_lines = []
     for _, line, in_fence in _iter_lines_with_fence_state(text):
@@ -973,6 +1115,37 @@ def _parse_module_carriers(main_path, main_name):
     return rows
 
 
+def _carrier_score(carrier):
+    literal_prefix = re.split(r"[*?\[]", carrier, maxsplit=1)[0].rstrip("/")
+    return len(literal_prefix), not any(c in carrier for c in "*?["), len(carrier)
+
+
+def _carrier_matches(carrier, path):
+    if not any(c in carrier for c in "*?["):
+        return path == carrier or path.startswith(carrier + "/")
+    pattern = carrier.split("/")
+    parts = path.split("/")
+
+    @lru_cache(maxsize=None)
+    def match(i, j):
+        if i == len(pattern):
+            return True
+        if pattern[i] == "**":
+            return match(i + 1, j) or (j < len(parts) and match(i, j + 1))
+        return j < len(parts) and fnmatch.fnmatchcase(parts[j], pattern[i]) and match(i + 1, j + 1)
+
+    return match(0, 0)
+
+
+def _carrier_exists(root, carrier):
+    if any(c in carrier for c in "*?["):
+        try:
+            return next(root.glob(carrier), None) is not None
+        except ValueError:
+            return False
+    return (root / carrier).exists()
+
+
 def check_source_carriers(doc_dir, main_name, report):
     """Warn when a Source Carrier declared in ## Module Architecture does not exist on disk."""
     main_path = Path(doc_dir) / main_name
@@ -982,15 +1155,20 @@ def check_source_carriers(doc_dir, main_name, report):
 
     project_root = Path(doc_dir).resolve().parent
     git_root = _find_git_root(doc_dir)
-    checked = set()
-
-    for carriers, _ in rows:
+    checked = {}
+    for carriers, owner in rows:
+        if not (Path(doc_dir) / owner).is_file():
+            fail(report, f"{main_name}: Source Carrier owner '{owner}' does not exist")
         for carrier in carriers:
-            if carrier in checked or any(ch in carrier for ch in ("*", "<", ">", "{", "}", "$")):
+            if any(ch in carrier for ch in ("<", ">", "{", "}", "$")):
                 continue
-            checked.add(carrier)
-            exists = (project_root / carrier).exists() or (
-                git_root is not None and (git_root / carrier).exists()
+            if carrier in checked:
+                if checked[carrier] != owner:
+                    fail(report, f"{main_name}: ambiguous Source Carrier '{carrier}': {checked[carrier]}, {owner}")
+                continue
+            checked[carrier] = owner
+            exists = _carrier_exists(project_root, carrier) or (
+                git_root is not None and _carrier_exists(git_root, carrier)
             )
             if not exists:
                 warn(report, f"{main_name}: Source Carrier '{carrier}' does not exist on disk")
@@ -1014,7 +1192,7 @@ def check_source_path_refs(doc_dir, main_name, report):
         all_carriers.extend(carriers)
 
     for p in _doc_files(doc_dir):
-        text = p.read_text(encoding="utf-8")
+        text = _read_doc(p)
         seen = set()
         doc_carriers = all_carriers if p.name == main_name else carriers_by_doc.get(p.name, [])
         for i, line, in_fence in _iter_lines_with_fence_state(text):
@@ -1038,66 +1216,81 @@ def check_source_path_refs(doc_dir, main_name, report):
                     warn(report, f"{p.name}:{i}: referenced source path '{rel_path}' does not exist on disk")
 
 
-SHRINK_WARN_RATIO = 0.40
-SHRINK_WARN_MIN_DELETED = 50
+SHRINK_WARN_RATIO = 0.30
+_CONTRACT_ID_RE = re.compile(r"\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b")
 
 
-def _check_large_design_shrinkage(doc_dir, git_root, base_ref, report):
-    """Warn when a DESIGN*.md shrinks substantially in a single change (contract-loss guard)."""
-    diff_target = base_ref if base_ref else "HEAD"
-    try:
-        doc_dir_rel = Path(doc_dir).resolve().relative_to(git_root).as_posix()
-    except ValueError:
-        return
-
-    res = subprocess.run(
-        ["git", "-C", str(git_root), "-c", "core.fsmonitor=false", "diff", "--numstat", diff_target, "--", doc_dir_rel],
-        capture_output=True,
-        text=True,
-    )
-    if res.returncode != 0:
-        return
-
-    for line in res.stdout.splitlines():
-        parts = line.split("\t")
-        if len(parts) < 3:
+def _design_changes(doc_dir, git_root, base, untracked, report):
+    """Return (relative path, baseline lines, current lines, removed lines)."""
+    doc_dir = Path(doc_dir).resolve()
+    scope = doc_dir.relative_to(git_root).as_posix()
+    rows = _git_output(git_root, ["diff", "--no-renames", "--numstat", "-z", base, "--", scope])
+    changes = []
+    for raw in rows.split(b"\x00"):
+        if not raw:
             continue
-        added_s, deleted_s, rel_path = parts[0], parts[1], parts[2]
+        added_s, deleted_s, rel = raw.decode("utf-8", errors="replace").split("\t", 2)
+        disk = git_root / rel
+        if disk.parent != doc_dir or not _LOCAL_DESIGN_NAME_RE.match(disk.name):
+            continue
         if added_s == "-" or deleted_s == "-":
-            continue
-        fname = Path(rel_path).name
-        if not _LOCAL_DESIGN_NAME_RE.match(fname):
+            fail(report, f"doc-sync: cannot compare non-text design {rel}")
             continue
         added, deleted = int(added_s), int(deleted_s)
-        net_deleted = deleted - added
-        if net_deleted < SHRINK_WARN_MIN_DELETED:
-            continue
-        disk_path = git_root / rel_path
-        if not disk_path.is_file():
-            continue
-        current_lines = len(disk_path.read_text(encoding="utf-8").splitlines())
-        old_lines = current_lines + net_deleted
-        if old_lines <= 0:
-            continue
-        ratio = net_deleted / old_lines
-        if ratio >= SHRINK_WARN_RATIO:
-            pct = int(round(ratio * 100))
-            warn(
-                report,
-                f"doc-sync: {fname} shrank by {net_deleted} lines ({pct}% of {old_lines}); "
-                "verify no error codes, safety guards, or failure boundaries were dropped (Contract Preservation Check)",
-            )
+        current = len(_read_doc(disk).splitlines()) if disk.is_file() else 0
+        changes.append((rel, current + deleted - added, current, deleted))
+    for rel in sorted(untracked):
+        disk = git_root / rel
+        if disk.parent == doc_dir and _LOCAL_DESIGN_NAME_RE.match(disk.name) and disk.is_file():
+            changes.append((rel, 0, len(_read_doc(disk).splitlines()), 0))
+    return changes
 
 
-def check_doc_sync(doc_dir, main_name, base_ref, pure_refactor, report):
-    """Map changed non-test code files to owning DESIGNs via Module Architecture Source Carriers."""
-    git_root, modified_git_paths = _collect_git_modified_paths(doc_dir, base_ref)
-    if git_root is None:
-        fail(report, "doc-sync: --check-sync requires a Git repository")
+def _heading_candidates(text):
+    return {m.group(1) for _, line, fence in _iter_lines_with_fence_state(text)
+            if not fence and (m := _ANY_HEADING_RE.match(line))}
+
+
+def _check_large_design_shrinkage(doc_dir, git_root, base, untracked, report, evidence=None):
+    """Detect removed docs and substantial single/bulk rewrites.
+
+    Missing headings/identifiers are review candidates, never proof of
+    semantic loss. Legitimate restructuring needs an explicit review record.
+    """
+    if base is None:
         return
+    changes = _design_changes(doc_dir, git_root, base, untracked, report)
+    removed = [row for row in changes if not (git_root / row[0]).is_file()]
+    shrunk = [row for row in changes if row[1] > 0 and (row[1] - row[2]) / row[1] > SHRINK_WARN_RATIO]
+    rewritten = [row for row in changes if row[1] > 0 and row[3] / row[1] > SHRINK_WARN_RATIO]
+    affected = sorted(set(removed + shrunk + (rewritten if len(rewritten) > 1 else [])))
+    if not affected:
+        return
+    current_text = "\n".join(_read_doc(path) for path in _doc_files(doc_dir))
+    current_ids = set(_CONTRACT_ID_RE.findall(current_text))
+    current_headings = {_github_slug(h) for h in _heading_candidates(current_text)}
+    missing_ids = set()
+    missing_headings = set()
+    for rel, old, current, _ in affected:
+        previous = _git_output(git_root, ["show", f"{base}:{rel}"]).decode("utf-8")
+        missing_ids.update(set(_CONTRACT_ID_RE.findall(previous)) - current_ids)
+        missing_headings.update(h for h in _heading_candidates(previous) if _github_slug(h) not in current_headings)
+        message = f"doc-sync: {Path(rel).name}: {old} -> {current} lines; Contract Preservation Check required"
+        if evidence:
+            advisory(report, message + f" (review record: {evidence})")
+        else:
+            warn(report, message)
+    added_names = sorted(Path(row[0]).name for row in changes if row[1] == 0 and row[2] > 0)
+    if added_names:
+        advisory(report, "possible relocation targets: " + ", ".join(added_names))
+    if missing_ids:
+        advisory(report, "review identifiers absent from current docset: " + ", ".join(sorted(missing_ids)[:15]))
+    if missing_headings:
+        advisory(report, "review headings absent from current docset: " + "; ".join(sorted(missing_headings)[:10]))
 
-    _check_large_design_shrinkage(doc_dir, git_root, base_ref, report)
 
+def check_doc_sync(doc_dir, main_name, git_root, modified_git_paths, pure_refactor, report):
+    """Map every changed non-test code file to its owning DESIGN."""
     project_root = Path(doc_dir).resolve().parent
     try:
         project_rel = project_root.relative_to(git_root).as_posix()
@@ -1139,26 +1332,29 @@ def check_doc_sync(doc_dir, main_name, base_ref, pure_refactor, report):
         candidates = []
         for carriers, owning_doc in module_rows:
             for carrier in carriers:
-                matches_git = git_path == carrier or git_path.startswith(carrier + "/")
-                matches_proj = proj_path == carrier or proj_path.startswith(carrier + "/")
-                if matches_git or matches_proj:
-                    candidates.append((len(carrier), carrier, owning_doc, proj_path))
+                if any(ch in carrier for ch in "<>{}$"):
+                    continue
+                if _carrier_matches(carrier, git_path) or _carrier_matches(carrier, proj_path):
+                    candidates.append((_carrier_score(carrier), carrier, owning_doc))
         if candidates:
-            best_len = max(c[0] for c in candidates)
-            for clen, carrier, owning_doc, sample_file in candidates:
-                if clen == best_len and owning_doc not in seen_docs:
-                    seen_docs.add(owning_doc)
-                    triggered.append((carrier, owning_doc, sample_file))
-
-    if not triggered:
-        triggered.append((".", main_name, project_code_files[0][1]))
+            best_score = max(c[0] for c in candidates)
+            best = [(carrier, owner) for score, carrier, owner in candidates if score == best_score]
+            if len({owner for _, owner in best}) > 1:
+                fail(report, f"doc-sync: ambiguous ownership for {proj_path}: {best}")
+                continue
+            carrier, owning_doc = best[0]
+        else:
+            carrier, owning_doc = "unmapped (main DESIGN)", main_name
+        if owning_doc not in seen_docs:
+            seen_docs.add(owning_doc)
+            triggered.append((carrier, owning_doc, proj_path))
 
     for carrier, owning_doc, sample_file in triggered:
         expected_doc_rel = owning_doc if doc_dir_rel == "." else f"{doc_dir_rel}/{owning_doc}"
-        if expected_doc_rel in modified_set:
+        if expected_doc_rel in modified_set and (Path(doc_dir) / owning_doc).is_file():
             report.append(f"  OK: code changes in '{carrier}' synced with {owning_doc}")
         elif pure_refactor and pure_refactor.strip():
-            warn(
+            advisory(
                 report,
                 f"code under '{carrier}' changed without updating {owning_doc} "
                 f"(pure-refactor declared: {pure_refactor.strip()}) — independent review must verify zero observable contract change",
@@ -1171,6 +1367,34 @@ def check_doc_sync(doc_dir, main_name, base_ref, pure_refactor, report):
             )
 
 
+def check_body_language(doc_dir, language, report):
+    """Opt-in, conservative language hint; never a gate failure."""
+    if not language:
+        return
+    for p in _doc_files(doc_dir):
+        body = []
+        in_body = False
+        for _, line, fence in _iter_lines_with_fence_state(_read_doc(p)):
+            if fence:
+                continue
+            if _H2_RE.match(line):
+                in_body = True
+            if not in_body or _ANY_HEADING_RE.match(line) or line.startswith((">", "|")):
+                continue
+            prose = _INLINE_CODE_RE.sub("", line)
+            prose = re.sub(r"https?://\S+|\]\([^)]*\)", "", prose)
+            body.append(prose)
+        prose = " ".join(body)
+        chinese = len(_CJK_RE.findall(prose))
+        latin = len(re.findall(r"[A-Za-z]", prose))
+        total = chinese + latin
+        if total < 150:
+            continue
+        ratio = chinese / total
+        if (language == "zh" and ratio < 0.05) or (language == "en" and ratio > 0.30):
+            advisory(report, f"{p.name}: body language may not match requested '{language}' (heuristic; review prose)")
+
+
 def _parse_args(argv):
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("doc_dir")
@@ -1179,6 +1403,9 @@ def _parse_args(argv):
     parser.add_argument("--check-sync", action="store_true")
     parser.add_argument("--base", default=None)
     parser.add_argument("--pure-refactor", default=None)
+    parser.add_argument("--reference-root", action="append", default=[])
+    parser.add_argument("--contract-preservation", default=None)
+    parser.add_argument("--body-language", choices=("zh", "en"), default=None)
     return parser.parse_args(argv)
 
 
@@ -1203,7 +1430,7 @@ def main():
     check_sub_parent_links(doc_dir, main_name, sub_files, report)
     check_sub_body_reachability(doc_dir, main_name, sub_files, report)
     check_absolute_paths(doc_dir, report)
-    check_relative_links(doc_dir, report)
+    check_relative_links(doc_dir, report, opts.reference_root)
     check_transient_proposal_links(doc_dir, report)
     check_end_section(doc_dir, main_name, sub_files, report)
     check_doc_length(doc_dir, report)
@@ -1217,8 +1444,16 @@ def main():
     check_status_values(doc_dir, report)
     check_source_carriers(doc_dir, main_name, report)
     check_source_path_refs(doc_dir, main_name, report)
-    if opts.check_sync:
-        check_doc_sync(doc_dir, main_name, opts.base, opts.pure_refactor, report)
+    check_body_language(doc_dir, opts.body_language, report)
+    if opts.check_sync or opts.base is not None:
+        try:
+            git_root, base, modified, untracked = _collect_git_modified_paths(doc_dir, opts.base)
+            _check_large_design_shrinkage(doc_dir, git_root, base, untracked, report,
+                                         (opts.contract_preservation or "").strip())
+            if opts.check_sync:
+                check_doc_sync(doc_dir, main_name, git_root, modified, opts.pure_refactor, report)
+        except GitInspectionError as exc:
+            fail(report, f"doc-sync: {exc}")
 
     print("\n".join(report))
     failed = any(line.startswith("  FAIL:") for line in report)
