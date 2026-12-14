@@ -1,7 +1,7 @@
 # DESIGN — Capability System
 
 > **Status**: Active
-> **Updated**: 2026-12-10
+> **Updated**: 2026-12-14
 > **Parent**: `./DESIGN.md`（ontology overall design: Module Architecture section）
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
@@ -138,13 +138,13 @@ Agent soul 是角色级的，与空间类型无关。ellamaka 启动时扫描 `.
 
 | 脚本 | 职责 |
 |------|------|
-| `scripts/git-hooks/commit-msg` | 校验提交信息符合 Conventional Commits |
-| `scripts/setup-git-hooks.sh` | 安装 git hooks |
-| `scripts/emt` | 便携式 ellamaka 启动器 |
-| `scripts/ellamaka-serve` | 无头 ellamaka 服务管理（start/stop/status/restart/logs） |
-| `scripts/oc-auto-approve.py` | 本地辅助自动化脚本 |
+| `git-hooks/commit-msg` | 校验提交信息符合 Conventional Commits |
+| `setup-git-hooks.sh` | 安装 git hooks |
+| `emt` | 便携式 ellamaka 启动器 |
+| `ellamaka-serve` | 无头 ellamaka 服务管理（start/stop/status/restart/logs） |
+| `oc-auto-approve.py` | 本地辅助自动化脚本 |
 
-脚本只承担辅助维护动作，不替代插件运行时能力。
+上表脚本位于 ontology 仓库根目录的 `scripts/` 下。它们是仓库维护资产，不随空间装配物化（`assembly/archetypes/coding.yaml` 的 `paths` 段不含 `scripts`），因此对任意空间都不可执行，只在维护本体仓库时使用。脚本只承担辅助维护动作，不替代插件运行时能力。
 
 ## Business Rules and Failure Boundaries
 

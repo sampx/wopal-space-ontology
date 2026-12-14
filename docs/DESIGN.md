@@ -1,7 +1,7 @@
 # Ontology — Space Soul, Regulations and Capability Genome Toolkit
 
 > **Status**: Active
-> **Updated**: 2026-12-10
+> **Updated**: 2026-12-14
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
 
@@ -45,7 +45,7 @@ ontology 由装配定义与多类能力资产构成。下表把每个模块映�
 | 命令体系   | 空间维护、进化、文档、开发支持与上下文管理命令          | `commands/`                   | `./DESIGN-capabilities.md`   |
 | 规则体系   | 项目级、空间级与 Agent 专属规则                         | `rules/`                      | `./DESIGN-capabilities.md`   |
 | 插件体系   | wopal-plugin 与 TUI 品牌插件                            | `plugins/`                    | `./DESIGN-wopal-plugin.md`   |
-| 辅助脚本   | ontology 维护与开发辅助                                 | `scripts/`                    | `./DESIGN-capabilities.md`   |
+| 辅助脚本   | ontology 维护与开发辅助（仓库资产，不随空间装配物化）    | -                             | `./DESIGN-capabilities.md`   |
 | 分发与物化 | 来源输入、装配 worktree 物化与运行时加载衔接            | -                             | `./DESIGN-distribution.md`   |
 | 进化闭环   | 能力演化、同步与防污染审查                              | `skills/ontology-evolution/`  | `./DESIGN-evolution.md`      |
 | 开发工作流 | 决定记录、实施前评审与文档底座的协作契约                | `skills/dev-doc-master/`、`skills/dev-proposal/`、`skills/df-proposal-review/`、`skills/df-implement/`、`skills/df-implement-review/`、`rules/coding-workflow.md`、`commands/cupdate-proposal.md` | `./DESIGN-coding-workflow.md` |
@@ -183,7 +183,7 @@ ontology 本身是无状态的声明式能力包，不持有运行时状态：
 | 技能定义           | `skills/*/SKILL.md`                       | ontology                    | 定义者，按触发条件注入                                                    |
 | 规则定义           | `rules/*.md`                              | ontology + wopal-plugin     | ontology 定义，wopal-plugin 执行注入                                      |
 | 命令定义           | `commands/*.md`                           | ontology + ellamaka         | ontology 定义，ellamaka 执行                                              |
-| 辅助脚本           | `scripts/**`                              | ontology                    | 维护与辅助自动化载体                                                      |
+| 辅助脚本           | ontology 仓库根目录 `scripts/`（不进入空间装配） | ontology              | 维护与辅助自动化载体                                                      |
 | 装配定义           | `assembly/**`                             | ontology                    | 物化源头，共享服务消费后物化                                              |
 | 插件运行时状态     | wopal-plugin 进程内                       | wopal-plugin                | 运行载体，ontology 不持有                                                 |
 | 记忆数据           | `$WOPAL_HOME/storage/memory` 下的 LanceDB | memory_manage               | ontology 提供工具，不持有数据                                             |

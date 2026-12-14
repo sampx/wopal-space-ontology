@@ -1,7 +1,7 @@
 # DESIGN — wopal-plugin Overall Design
 
 > **Status**: Active
-> **Updated**: 2026-12-10
+> **Updated**: 2026-12-14
 > **Parent**: `./DESIGN.md`（ontology overall design: Plugin System and Configuration sections）
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
@@ -33,7 +33,7 @@ wopal-plugin 是 WopalSpace 在 ellamaka 运行时上的专用插件，以 TypeS
 
 wopal-plugin 消费 ellamaka fork 的插件契约层扩展，这些扩展经 npm 包 `@wopal/ellamaka-plugin` 分发。插件的运行时契约与依赖声明在此定义。
 
-### 运行时契约：插件依赖的 fork 扩展
+### Runtime Contract: Fork Extensions the Plugin Depends On
 
 插件依赖少量通用 fork 扩展；这些扩展由引擎提供，且不得携带 Wopal 专属领域类型：
 
@@ -45,7 +45,7 @@ Skill overlay 的 SDK 请求失败时，插件使用返回的 HTTP status 和请
 - `experimental.chat.messages.transform`：引擎在每个正常 model step 的 retained history 确定后调用既有消息 transform。wopal-plugin 只在数组尾部追加当前请求需要的 transient synthetic context，不回写历史、不修改 system prompt；动态 Skill catalog 使用这条现有链路。
 - `experimental.permission.rules`：可选的通用 runtime permission overlay hook。引擎在一次 `ctx.ask()` 求值前传入 `{ sessionID, agent, permission, patterns }`，插件可向 `output.rules` 追加临时 permission rules；引擎按 `agent.permission → session.permission → plugin runtime rules` 的顺序合并后交给现有 Permission evaluator。该 hook 不写 `session.permission`、不进入 project-wide approved pool、不会改变 Permission Service 的持久状态。wopal-plugin 本轮仅在 `permission === "skill"` 时使用它，使 Session Skill Overlay 中已激活的 Skill 可以通过原生 `skill(name)` 加载。
 
-### 依赖声明
+### Dependency Declaration
 
 插件将 `@wopal/ellamaka-plugin` 与 `@wopal/ellamaka-sdk` 声明为精确版本的直接依赖，两者使用与当前引擎兼容的正式发布版本。npm SDK 契约版本独立于 CLI/Desktop 产品版本。声明后：
 
@@ -55,7 +55,7 @@ Skill overlay 的 SDK 请求失败时，插件使用返回的 HTTP status 和请
 
 依赖随插件 package.json 分发。空间级依赖安装在 `.wopal/` 的运行时 node_modules，由引擎的插件依赖收集机制统一安装。
 
-### 与 fork 扩展的关系边界
+### Boundary Against Fork Extensions
 
 插件的依赖面与 fork 契约层严格一致：声明什么扩展，就只消费哪些字段。未使用的扩展不进入插件的编译面与运行面。当前 wopal-plugin 的消费面是 `wopalSpaceRoot`、`serverFetch`、`systemMetadata`、既有 `experimental.chat.messages.transform` 与 `experimental.permission.rules`；`tool.provider` 与 `ToolContext.extra` 归属 Ellamaka 内部 dsh-adapter（见 `../../projects/ellamaka/docs/DESIGN-ellamaka-tools.md#internal-adapter`）。`experimental.permission.rules` 是 additive optional hook：旧插件运行在新引擎上无行为变化；依赖该 hook 的新版 wopal-plugin 需要与提供该契约的 Ellamaka 主版本配套分发。
 

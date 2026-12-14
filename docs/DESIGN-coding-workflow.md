@@ -1,7 +1,7 @@
 # DESIGN — Coding Workflow
 
 > **Status**: Active
-> **Updated**: 2026-12-10
+> **Updated**: 2026-12-14
 > **Parent**: `./DESIGN.md`（ontology overall design: Module Architecture section）
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
@@ -34,7 +34,7 @@
 
 ## Usage and Interface Contracts
 
-### 技能入口
+### Skill Entry Points
 
 | 技能 | 何时加载 | 命令入口 | 配套脚本 |
 |---|---|---|---|
@@ -46,7 +46,7 @@
 
 五个技能都随 `coding` 类型装配单分发（`assembly/archetypes/coding.yaml` 的 `skills` 与 `commands` 段）。装配单引用任一不存在的能力会让空间装配 fail closed，因此挂载与资产必须同批落地。
 
-### `df-proposal-review` 评审契约
+### `df-proposal-review` Review Contract
 
 业务 Proposal 评审架构继承、设计确定性、契约完整性、决策、可行性与可证伪验收；Plan 评审当前授权目标的实施覆盖和任务衔接，不重复审批已认可决定；文档评审区分产品前瞻规划与项目/模块现状。提案驱动 Plan 以当前 Proposal 为目标依据，未明确变更的上层设计约束继续有效，现状 DESIGN 用于核实现有事实。既定设计内的工作按授权及适用 Active DESIGN 实施。
 
@@ -54,7 +54,7 @@
 
 报告与实施评审采用相同的简明结构：用户偏好语言、范围与结论、问题位置、依据和影响、修正要求、验收方式；Info、积极发现和建议合计最多一两句话。业务 Proposal 批准前，由实际评审者写回方案评审意见及结论。评审者只维护自己的记录，不修订方案，也不授权实施或替用户审批。
 
-### `df-implement` 实施契约
+### `df-implement` Implementation Contract
 
 实施技能不绑定 Plan 状态机，也没有自有状态机。它的现状契约：
 
@@ -65,7 +65,7 @@
 - **交付报告**：沿用 `Done` / `Touched` / `Verified` / `AC Commands` / `Skipped` / `Notes/deviations` 字段，必填 `DESIGN Sync` 块（Worktree / Delivery base / Gates / Docs synced / Drift report 五个子字段）；缺块或空块的报告按未完成退回。
 - **边界**：实施者不 commit、不审批、不写 Plan Done、不自签验收；进行中旧 Plan 保持原有合同不被追溯改写。
 
-### `df-implement-review` 评审契约
+### `df-implement-review` Review Contract
 
 评审技能没有自有状态机。它的现状契约：
 
@@ -76,7 +76,7 @@
 - **严重度**：按技能中的三维度定级表判断实际影响和强制要求；一个问题只报告一次，取满足的最高级别。严重缺陷、强制标准违约及虚假验证为 Blocker，非关键缺陷和有实际维护影响的问题为 Warning，非缺陷的可选优化为建议。
 - **报告**：实施评审使用 PASS / REVISE / BLOCK 并以两轮收敛为目标；全仓审计按影响、收益和成本排列缺陷及优化建议，由用户决定是否实施。两种模式均报告实际检查范围、问题证据、修复与验收要求及验证限制。
 
-### 路由契约
+### Routing Contract
 
 `rules/coding-workflow.md` 拥有跨技能的路由边界，是技能之间的**唯一**分流权威：
 
@@ -90,7 +90,7 @@
 
 业务 Proposal 的完整状态机。这是本模块的核心契约。
 
-### 目录布局
+### Directory Layout
 
 Proposal 根目录按归属确定：
 
@@ -105,7 +105,7 @@ Proposal 根目录按归属确定：
 
 目录本身是索引：单数 `proposal/` 目录、未知分类目录、集中式 `INDEX.md` 都被校验器拒绝。
 
-### 状态迁移
+### State Transitions
 
 ```text
 proposed ──用户批准──▶ approved ──批准范围全交付且用户验收──▶ implemented ──使命完成──▶ archived
@@ -128,7 +128,7 @@ proposed ──用户批准──▶ approved ──批准范围全交付且用�
 3. **单个 Plan 完成不触发迁移**。Plan 的 `done`/`archive` 与 Proposal 状态无关；只有全范围交付加用户验收才迁移。
 4. **格式有效不等于授权**。校验器能确认授权字段的存在与写法，不能证明有人批准过；审批是人的动作。
 
-### 文件头字段
+### Header Fields
 
 | 字段 | 何时必填 | 约束 |
 |---|---|---|
@@ -140,7 +140,7 @@ proposed ──用户批准──▶ approved ──批准范围全交付且用�
 | `Delivery` | `Status: approved` | 只允许 `direct` 或 `plan` |
 | `Archived` | `archived/` 必填 | `YYYY-MM-DD`，紧贴 `Status: implemented` 下一行 |
 
-### 正文骨架
+### Body Skeleton
 
 | 生命周期 | 必填章节 | 禁用章节 |
 |---|---|---|
@@ -151,7 +151,7 @@ proposed ──用户批准──▶ approved ──批准范围全交付且用�
 
 `## Design Decisions` 按需记录有长期价值的最终选择及理由。风险控制写进目标契约及验收；迁入 `implemented/` 时 `## Proposal` 改为 `## Decision`，实际验收结果及剩余代价写入 `## Consequences`，保留设计依据与重要决策。
 
-### 交付方式
+### Delivery Mode
 
 `Delivery` 由**用户**决定，Agent 不代选：
 
@@ -160,11 +160,11 @@ proposed ──用户批准──▶ approved ──批准范围全交付且用�
 
 Agent 可以陈述客观事实（涉及几个仓库、是否需要并行、是否需分批验收）帮助选择，不能以主观判断替代用户决策。
 
-### 验收前的授权调整
+### Authorized Adjustments Before Acceptance
 
 已批准但未验收的 Proposal 是当前交付目标、设计决定、范围和验收要求的唯一来源。自动化实施不自行改目标；用户参与测试、验证时明确授权的新增、扩围或方向调整，优先在代码变更前融入原提案，已经实施的在交付前补齐。提案以用户偏好语言、正向肯定的措辞写作，原地替换失效内容并同步授权范围、验收、重要决策理由及剩余风险，保持状态、路径、基线不变，不重复审批。共享成果由主控协调。
 
-### 已实施决策的再变更
+### Changing an Implemented Decision
 
 已 `implemented/` 的记录是历史决定：**改事实可以，改决定不行**。
 
@@ -218,7 +218,7 @@ python3 skills/dev-proposal/scripts/verify-proposals.py <proposals-root> [--json
 
 `--link-scope <docs-dir>`（可重复）把引用 Proposal 的外部文档一并纳入扫描，使移动或删除造成的断链在调用方被发现。退出码 0 通过、1 有问题、2 用法错误。
 
-回归套件 `scripts/test_verify_proposals.py` 含 109 条隔离用例，每条在临时目录自建树，不触碰真实仓库；每个可输出的问题码都有能独立失败的用例。
+回归套件 `test_verify_proposals.py`（随 `dev-proposal` 技能分发）含 109 条隔离用例，每条在临时目录自建树，不触碰真实仓库；每个可输出的问题码都有能独立失败的用例。
 
 ### `verify-docset.py`
 
