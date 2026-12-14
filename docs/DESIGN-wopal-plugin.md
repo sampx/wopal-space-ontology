@@ -57,7 +57,7 @@ Skill overlay 的 SDK 请求失败时，插件使用返回的 HTTP status 和请
 
 ### Boundary Against Fork Extensions
 
-插件的依赖面与 fork 契约层严格一致：声明什么扩展，就只消费哪些字段。未使用的扩展不进入插件的编译面与运行面。当前 wopal-plugin 的消费面是 `wopalSpaceRoot`、`serverFetch`、`systemMetadata`、既有 `experimental.chat.messages.transform` 与 `experimental.permission.rules`；`tool.provider` 与 `ToolContext.extra` 归属 Ellamaka 内部 dsh-adapter（见 `../../projects/ellamaka/docs/DESIGN-ellamaka-tools.md#internal-adapter`）。`experimental.permission.rules` 是 additive optional hook：旧插件运行在新引擎上无行为变化；依赖该 hook 的新版 wopal-plugin 需要与提供该契约的 Ellamaka 主版本配套分发。
+插件的依赖面与 fork 契约层严格一致：声明什么扩展，就只消费哪些字段。未使用的扩展不进入插件的编译面与运行面。当前 wopal-plugin 的消费面是 `wopalSpaceRoot`、`serverFetch`、`systemMetadata`、既有 `experimental.chat.messages.transform` 与 `experimental.permission.rules`；`tool.provider` 与 `ToolContext.extra` 归属 Ellamaka 内部 dsh-adapter（见 `../../projects/ellamaka/docs/DESIGN-dsh.md#internal-adapter`）。`experimental.permission.rules` 是 additive optional hook：旧插件运行在新引擎上无行为变化；依赖该 hook 的新版 wopal-plugin 需要与提供该契约的 Ellamaka 主版本配套分发。
 
 ## Module Architecture
 

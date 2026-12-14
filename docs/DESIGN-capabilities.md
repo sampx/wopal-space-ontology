@@ -109,7 +109,7 @@ Agent soul 是角色级的，与空间类型无关。ellamaka 启动时扫描 `.
 |------|------|---------|
 | `wopal-plugin` | 规则注入、任务委派、记忆系统、上下文管理、Skill 动态装配 | `./DESIGN-wopal-plugin.md` |
 | `tui-ellamaka` | WopalSpace 模式的 TUI 品牌元素与主题 | `./DESIGN-wopal-plugin.md` |
-| `dsh-adapter` | 把 DSH 工具容器投影到 ellamaka 工具注册表；同名条目存在时由 Ellamaka 内置实现优先接管 | `../../projects/ellamaka/docs/DESIGN-ellamaka-tools.md#internal-adapter` |
+| `dsh-adapter` | 把 DSH 工具容器投影到 ellamaka 工具注册表；同名条目存在时由 Ellamaka 内置实现优先接管 | `../../projects/ellamaka/docs/DESIGN-dsh.md#internal-adapter` |
 
 每次 plugin invocation 以 `PluginInput.wopalSpaceRoot` 作为唯一空间根来源，字段缺失表示非 WopalSpace instance。插件目录随装配单声明的段物化为 settings 条目，行为参数走 `wopal.pluginConfig.<插件名>`；具体字段、默认值与加载钩子归各插件的详细设计。
 

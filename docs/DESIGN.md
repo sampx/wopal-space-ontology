@@ -9,7 +9,7 @@
 
 ## Project Role
 
-ontology 是 WopalSpace 的 Space Ontology 层，也是空间灵魂、规约与能力基因工具包的承载面。Agent 身份、规则、技能、命令、插件、DSH 预设与扩展包、模板与辅助脚本在这里沉淀和分发；ellamaka 负责解释执行和共享的确定性本地业务服务，wopal-cli 负责命令行呈现及调用，space runtime 负责当前空间运行态。DSH 内部工具容器适配（`dsh-adapter`）由 Ellamaka 的 `@wopal/ellamaka-cordis` 内置，空间通过 `settings.jsonc` 的 `wopal.pluginConfig.dsh-adapter` 配置行为参数（详见 [工具容器设计](../../projects/ellamaka/docs/DESIGN-ellamaka-tools.md#internal-adapter)）。
+ontology 是 WopalSpace 的 Space Ontology 层，也是空间灵魂、规约与能力基因工具包的承载面。Agent 身份、规则、技能、命令、插件、DSH 预设与扩展包、模板与辅助脚本在这里沉淀和分发；ellamaka 负责解释执行和共享的确定性本地业务服务，wopal-cli 负责命令行呈现及调用，space runtime 负责当前空间运行态。DSH 内部工具容器适配（`dsh-adapter`）由 Ellamaka 的 `@wopal/ellamaka-cordis` 内置，空间通过 `settings.jsonc` 的 `wopal.pluginConfig.dsh-adapter` 配置行为参数（详见 [工具容器设计](../../projects/ellamaka/docs/DESIGN-dsh.md#internal-adapter)）。
 
 核心职责：空间灵魂可复用、空间规约可分发、空间能力可编排、空间经验可延续。Fork 一个 ontology = 复制一套可持续演化的空间起点。
 

@@ -88,7 +88,7 @@ DSH preset 是声明式 bundle，源位于 ontology `dsh/agents-presets`（`@wop
 本体仓库的 DSH 资产与宿主运行态 Profile 严格分层：
 
 1. **本体能力资产**：`dsh/` 目录维护跨版本的声明式预设包（`dsh/agents-presets`，包名 `@wopal/dsh-presets`）与扩展插件包（`dsh/plugins/*`，如 `dsh-web-fetch-http-fakeip`、`hello-dsh-plugin`）。这些包把 `@deepseek-ai/*` 声明为兼容版本范围的 `peerDependencies`（如 `^0.2.0-rc.2`），不锁定单一预发布版本，也不在本体仓库维护 `dsh/profiles/` 基线目录。
-2. **宿主 Profile 初始化**：`$WOPAL_HOME/dsh/home/profiles/<profile>/`（`web` 与 `ellamaka-tools`）的目录结构、初始 `package.json`、`cordis.patch.yml`、`pnpm-workspace.yaml` 与 `cordis.yml` 合成根锚点由 Ellamaka CorePreparation（`@wopal/ellamaka-cordis`）在产品启动准备阶段通过官方 `initProfile` 初始化与管理（详见 `../../projects/ellamaka/docs/DESIGN-dsh-base.md`）。
+2. **宿主 Profile 初始化**：`$WOPAL_HOME/dsh/home/profiles/<profile>/`（`web` 与 `ellamaka-tools`）的目录结构、初始 `package.json`、`cordis.patch.yml`、`pnpm-workspace.yaml` 与 `cordis.yml` 合成根锚点由 Ellamaka CorePreparation（`@wopal/ellamaka-cordis`）在产品启动准备阶段通过官方 `initProfile` 初始化与管理（详见 `../../projects/ellamaka/docs/DESIGN-dsh.md#dependency-closure-and-runtime-ownership`）。
 3. **标准供应链安装**：当用户或空间启用本体提供的 DSH 预设或插件包时，通过目标产品标准的 DSH 插件供应链（以 `file:` 本地包快照方式）安装到对应 profile 中。禁止对 profiles 根目录或插件包进行跨目录软链接。
 
 ### Space Overlay
