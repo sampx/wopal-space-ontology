@@ -1,7 +1,7 @@
 # DESIGN — wopal-plugin Overall Design
 
 > **Status**: Active
-> **Updated**: 2026-12-14
+> **Updated**: 2026-12-16
 > **Parent**: `./DESIGN.md`（ontology overall design: Plugin System and Configuration sections）
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
@@ -136,7 +136,7 @@ Task 模块提供非阻塞子会话委派。`SimpleTaskManager` 是唯一公开�
 
 ### Skill Dynamic Assembly
 
-动态装配当前只覆盖 Skill。外部 Tool、内部 Tool 与 Rule 的动态配置不在本设计范围，保留现状。Skill Pool 由 Ellamaka discovery (`GET /skill` / SDK `app.skills`) 提供，wopal-plugin 不扫描 `.wopal/skills`、不复制 Skill Registry，也不重新解析 SKILL.md。
+动态装配当前只覆盖 Skill。外部 Tool、内部 Tool 与 Rule 的动态配置不在本设计范围，保留现状。Skill Pool 由 Ellamaka discovery (`GET /skill` / SDK `app.skills`) 提供，wopal-plugin 不扫描 `.wopal/skills`、不复制 Skill Registry，也不重新解析 SKILL.md。见 [Session Skill 动态装配](./proposals/implemented/feature/2026-10-08-session-skill-assembly.md)。
 
 #### Baseline and Session Skill Overlay
 

@@ -44,7 +44,7 @@ Agent soul 是角色级的，与空间类型无关。ellamaka 启动时扫描 `.
 
 #### Session Skill Overlay
 
-当前已进入运行的动态装配只覆盖技能。设计目标是把 ellamaka 已发现的 Skill Pool 当作可用武器库，在创建会话和会话运行中把任务真正需要的技能叠加到默认能力之上，同时不破坏 system/tool 前缀缓存。
+当前已进入运行的动态装配只覆盖技能。设计目标是把 ellamaka 已发现的 Skill Pool 当作可用武器库，在创建会话和会话运行中把任务真正需要的技能叠加到默认能力之上，同时不破坏 system/tool 前缀缓存。见 [Session Skill 动态装配](./proposals/implemented/feature/2026-10-08-session-skill-assembly.md)。
 
 - **Skill Pool** 以 ellamaka discovery 为唯一来源；插件只消费 name/description 元数据，不重新扫描或复制注册表。
 - **Agent baseline** 继续由 `agents/<name>.md` 的 `permission.skill` 表达，动态装配不改写 Agent 配置。
