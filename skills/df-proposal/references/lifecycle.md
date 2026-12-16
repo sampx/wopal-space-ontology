@@ -27,7 +27,7 @@ After climbing out with `../`, the next literal segment must be a space-level di
 
 A link that climbs into the space and then descends stays verifiable; a link that jumps straight to a sibling repository name does not. The checker enforces the anchored shape: a relative target that escapes this repository is rejected as `LINK_UNANCHORED_CROSS_PROJECT` unless it climbs exactly as many levels as separate the file from the space root and then descends through a real space-level name. The error states the expected depth, so the fix is mechanical. Prefer the anchored form even where a sibling path would happen to resolve.
 
-Anchor cross-repository links from ontology records at the registered `.wopal` depth. The verifier recognizes an isolated ontology checkout by its matching Git common directory and uses the same depth, not the extra `.worktrees/<name>` segment. The old `docs/evolutions/` records remain as history, not as inputs to the new format.
+Anchor cross-repository links from ontology records at the registered `.wopal` depth. The verifier recognizes an isolated ontology checkout by its matching Git common directory and uses the same depth, not the extra `.worktrees/<name>` segment. Old `docs/evolutions/` records live only in Git history and are not inputs to the new format.
 
 ## 2. Paths
 

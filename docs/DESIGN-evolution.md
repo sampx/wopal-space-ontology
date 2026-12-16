@@ -67,7 +67,7 @@ Ontology 以「中央能力池 + 空间装配 worktree」模型承载能力演�
 
 ### Decisions and implementation state
 
-新决策存于本体仓库 `docs/proposals/{lifecycle}/{class}/`，随 Git 分发；统一 `proposed`、`approved`、`implemented`、`rejected`，归档冻结，旧 `docs/evolutions/` 原样留存，新查询只接受新格式。实施不写 Stage 或 Task。CLI 的 `space proposal list/view` 不依赖交付节点。见[统一 Proposal 与本体进化流程](./proposals/implemented/process/2026-12-01-unify-proposal-flow.md)。
+新决策存于本体仓库 `docs/proposals/{lifecycle}/{class}/`，随 Git 分发；统一 `proposed`、`approved`、`implemented`、`rejected`，归档冻结，查询只接受新格式。实施不写 Stage 或 Task。CLI 的 `space proposal list/view` 不依赖交付节点。见[统一 Proposal 与本体进化流程](./proposals/implemented/process/2026-12-01-unify-proposal-flow.md)。
 
 Flow Graph 记录 `pending` → `implementing` → `validating` → `done`、真实工作身份、评审版本、评审与验收事实及落地结果；返工退到 `implementing` 时清除旧结论。主控用 `space df create/update/remove/status` 操作，本体 Git 写入由原生 Git 完成。Graph 不控制流程，不签发授权，不运行 Git。切换范围是同一 Git common dir 的全部受管写入口，新旧入口不并用；普通项目正式流程与旧 Plan 写入暂停至完成接入。
 

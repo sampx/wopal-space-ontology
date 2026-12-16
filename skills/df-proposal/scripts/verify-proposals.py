@@ -481,9 +481,7 @@ def _check_link_scope(scope: Path, report: Report, seen: set[Path], candidate: P
         if any(part in _LINK_SCOPE_SKIP_DIRS for part in rel_parts):
             continue
         resolved = path.resolve()
-        if candidate and any(resolved.is_relative_to(root) for root in (
-            candidate / "docs/proposals/archived", candidate / "docs/evolutions/archived",
-        )):
+        if candidate and resolved.is_relative_to(candidate / "docs/proposals/archived"):
             continue
         if resolved in seen:
             continue
