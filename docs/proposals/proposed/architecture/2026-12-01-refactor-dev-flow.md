@@ -1,10 +1,13 @@
 # 精简 dev-flow 与统一实施 SOP
 
-Status: proposed
+Status: approved
 
 - **Class**: architecture
 - **Created**: 2026-12-01
 - **Review**: PASS — 2026-12-16
+- **Approved**: 2026-12-16 — Sam
+- **Authorized scope**: 在本体仓库内按本提案交付统一开发流程、技能与文档、校验及旧工作流退出；不包含 CLI 或 Ellamaka 项目实施、其他仓库改动、Workbench/Scheduler、历史批量迁移及未经授权的合并、同步或推送。
+- **Delivery**: direct
 
 ## Problem
 
@@ -91,13 +94,3 @@ Plan 创建、优化、任务拆分与并行组织由 dev-flow 按需指南指�
 ### User validation
 
 以已安装的 Wopal CLI 0.4.0（或实际验证通过的兼容后续版本）为基线，先用 `wopal --version`、`wopal space df --help` 和 `wopal space issue/plan/proposal` 各自的 `--help` 核实入口。隔离 Space 与测试项目中通过真实 `wopal space df status --json`、`df create/update --input-json - --confirm --json`、`df remove <id> --revision <rev> --reason completed|abandoned --confirm --json` 和三类 `list/view --json`（含实际项目参数）核对节点、状态与关联；Git/gh 变更使用经授权的测试目标，核对实际结果和失败恢复。以最终装配的技能实际触发普通项目 Direct/Plan 与本体 Direct/Plan，用户验收完整交付及旧入口退出。具体命令参数以该版本实际 help 与子提案 4/5 为准，未交付的校验入口由本提案实施后验证。
-
-## Review
-
-- **Verdict**: PASS（0 Blocker / 0 Warning）
-- **Scope**: 当前工作树中的本提案（评审前内容 SHA-256 `5af4d91e1ed90474b88a438d7695b7bcefbf76ba662135040d07c487f311465c`），按 Business Proposal 模式（P1–P5 与本体能力门禁）独立核查。对照总提案（`docs/products/wopal-space/proposals/proposed/architecture/2026-11-20-development-governance.md`）、已实施子提案 4/5/6、Ellamaka 源码（`a9e260525c`：`packages/wopalspace/src/df/graph.ts`、`plan/parse.ts`、`plan/query.ts`、`query/compose.ts`）、Wopal CLI 源码（`719df13`：`package.json` 0.4.0、`src/commands/space-df.ts`、`space-queries.ts`）以及本体现有技能/规则/权限/装配与空间根只读状态。
-- **Checked**:
-  - **目标设计与单项目边界（P1/P2）**：本体交付与空间根旧 Graph 清理/忽略的权责切分明确，不越权修改其他仓库；`dev-flow` 作为唯一流程入口与 `df-proposal`、`ontology-evolution`、`df-implement`、`git-worktrees` 及评审技能职责清晰无重叠。
-  - **与已交付契约一致性（P2）**：Direct/Plan/Issue/Proposal 与 Flow Graph 关系同子提案 4/5/6 及实际代码一致——单节点不可变 `source` 与同项目同规范 `Source` 的多 Plan 共享约束对齐 `graph.ts` 和 `compose.ts`；`wopal-plan/v1` 元数据重复、跨项目来源及本体禁用 Issue 报错（`PLAN_FORMAT_INVALID`）对齐 `parse.ts`；非隔离 `worktree.relativePath`、`reviewCommit: null`、`delivery.outcome`（`merged`/`pr`/`no-change`）及 CLI 0.4.0 参数均与源码一致。
-  - **公共交付 SOP、退出范围与验收（P3/P4/P5）**：Graph 字段变更与 Plan 正文实质变更的失效规则、六条通用 Git 纪律（叠加 `references/ontology-git.md` 不重复）、先合并后验收的同步边界、部分交付与放弃处置均闭合；旧 Python 状态机与旧 Graph 退留清单、新 `verify-plan.py` 校验入口、实际消费者及跨仓历史链接同步归属明确，无多余兼容层或过度设计；8 条 AC 与 User validation 均可在真实入口证伪，且不破坏历史 `implemented/` / `archived/` 记录。
-- **Verified / limits**: `python3 .wopal/skills/df-proposal/scripts/verify-proposals.py .wopal/docs/proposals` 通过（3 files checked，PASS）；空间根 `.wopal-space/plans/active-graph.json` 当前为空且受 Git 跟踪，`.wopal-space/flow-graph.json` 与 `.wopal-space/flow-graph.json.*` 已被 `.gitignore` 忽略。受沙箱路径边界限制，未直接执行本机 `wopal` 二进制与 `.wopal` 外部 Git common dir 的 `worktree list`，相关 CLI 0.4.0 入口与参数均已通过源码核实；`verify-plan.py` 与真实 Graph/Git/gh 闭环属实施与用户验收阶段。本评审不修改目标设计，不构成批准或开工授权。
