@@ -100,20 +100,7 @@ owner 交叉、边界不清或准备写正式提案时，读取 [`references/cap
 
 ## Decide whether a proposal is needed first
 
-正式提案用于需要独立设计、实施、评审或验证边界的进化，不是所有本体修改的默认入口。创建提案前必须先向提出问题的人确认是否需要 proposal；不得因为“这是 reusable capability”就自动创建。
-
-默认直接维护的典型情形：
-
-- 能力 owner 明确；新增能力时，能力类型、用途和完整资产边界也明确，不需要重新划分 owner；
-- 预计修改少于 10 个文件；
-- 不需要专门的自动化测试、人工验证或多阶段验证流程；
-- 不涉及跨能力契约、装配模型、加载生命周期或高风险迁移。
-
-这类修改直接在注册的 `space/<name>` 分支上完成，并用 instant mode 按名提交；不创建 proposal、working branch 或额外 worktree。
-
-**新增完整 Skill / Rule / Command 本身不是 Proposal 触发条件。** 只要 owner、用途、范围和装配意图都清楚，并满足上述低风险条件，就直接维护。只有变化本身需要独立设计边界，例如改变跨能力契约、装配模型、加载生命周期，涉及高风险迁移，或需要专门测试/多阶段验证时，才向用户建议创建正式提案；只有用户确认后才运行 `wopal space evo new`。
-
-边界不清时，问用户“是否要建 proposal”，不要自行选择更重的流程。
+本体 bug fix 与能力进化均通过本体 Proposal，不向 fork 或 upstream 创建 Issue。按 `df-proposal` 核对已确定的设计和当前授权；观察信号不自动成案，先请提出问题的人确认是否写提案。同步和装配等纯维护沿用各自授权，不用来绕过本体的方案评审、批准和验收。
 
 ## Generalize first
 
@@ -140,56 +127,19 @@ owner 交叉、边界不清或准备写正式提案时，读取 [`references/cap
 
 ## Write it
 
-只有用户已经明确确认需要 proposal，才执行本节。
-
-用 `wopal space evo new "<title>"` 从 `templates/proposal.md` 创建 `docs/evolutions/<name>.md`，然后完整填写模板。
-
-- 文档用用户偏好语言；模板标题和字段标签保持原样。
-- 名称保留主要目标能力的 canonical name；优先用 2–3 段 `<capability>-<topic>` slug，短但可识别。
-- 每个主要主张都要有证据锚点；未验证内容明确标注未验证。
-- 一份提案只承载一个内聚变化；少而强优于多而弱。
-
-提案落盘后等待用户阅读。只有用户批准，才进入落地。
-
----
+得到写提案的明确确认后，加载 `df-proposal`，使用统一模板在本体仓库 `docs/proposals/` 写目标方案和可核验的验收。需要时写明能力归属和 Assembly Intent，不另设模板或阶段。新格式用 `wopal space proposal list/view` 查询，不要求已有 Flow Node；历史记录直接查原文，冻结归档不改。独立方案评审通过、用户批准后才实施。
 
 # Landing an approved proposal
 
-状态机固定为：
+主控加载 `dev-flow` 的本体 Direct 流程编排实施、独立评审及用户验收；本技能只拥有本体 Git 与装配操作的专业指导。实施由主控按获批范围协调；如委派，Fae 不提交、不写提案或推进状态。管理员授权的同步及贡献另行执行。
 
-```text
-draft → accepted → implementing → validating → archived
-```
-
-阶段词汇与 `dev-flow` 刻意不同，不要混用或“统一”。评审不是独立阶段，而是 `implementing` 内、邀请用户验证之前的强制门。
-
-## Main flow
-
-1. **用户批准**提案。
-2. **Wopal** `accept`，随后进入 `implementing`。
-3. **Fae** 实施；不提交、不编辑提案。
-4. **Wopal** 每个 task 验证通过后回填记录，并让该 task 的资产变更与记录一起形成一次提交。
-5. **Rook** 做实施评审；问题在 `implementing` 内返工并复审。
-6. 评审通过后，**Wopal** 进入 `validating`，让用户选择验证方式；优先推荐 branch switch，integrate-first 只在用户明确选择时使用。
-7. **用户**完成验证并确认结果；只有明确放行后才集成。
-8. **Wopal** 归档；`space sync`、上游 PR 发布和删除仍由用户另行决定。
-
-开始落地前读取 [`references/landing.zh-CN.md`](references/landing.zh-CN.md)。需要具体命令参数、拒绝条件或稀疏工作树机制时，再读取 [`references/commands.md`](references/commands.md)。
-
-## Defect repair vs evolution
-
-- **缺陷**：已经约定的行为实现错了 → 直接走 `wopal space evo commit` 的 instant mode，不创建提案。
-- **直接能力维护**：owner 清晰、范围受控、无需专门测试/验证的修改可直接维护；即使是新增一个完整 Skill / Rule / Command，也不因此自动升级为 Proposal。
-- **正式进化**：跨能力契约、装配模型、加载生命周期、高风险迁移，或需要专门测试 / 多阶段验证的变化 → 建议走提案生命周期，但创建前仍需用户明确确认。
-- 判断不清时，先问用户是否要建 proposal；不要擅自升级成正式提案，也不要擅自绕过用户要求的正式流程。
-
----
+执行本体 Git 写入前先读 [本体 Git 操作指导](references/ontology-git.zh-CN.md)；仅建树/复用使用 `scripts/ontology-worktree.sh`。
 
 # Maintaining ontology and space capabilities
 
 本技能也负责本体 / 空间的维护入口，包括状态检查、同步、能力装配和上游贡献。
 
-- 做 `space status/sync`、`ontology status/sync`、能力 add/remove、处理未跟踪路径保护，或把新能力交付进空间时，读取 [`references/maintenance.zh-CN.md`](references/maintenance.zh-CN.md)。
+- 做 `space status/sync`、`ontology status/sync`、能力 add/remove或处理未跟踪路径保护时，读取 [`references/maintenance.zh-CN.md`](references/maintenance.zh-CN.md)。
 - 创建、修改、重试或收尾上游 PR 时，再读取 [`references/contribution.zh-CN.md`](references/contribution.zh-CN.md)。
 - 同步授权不等于 PR 发布、合并或删除授权；这些都是用户的独立决定。
 - 已合并的贡献如果仍保留 contribution worktree 或分支，就还没有完成收尾：Agent 必须在同一次交互中主动报告残留并取得用户的清理决定后再结束。当前指令已经明确授权清理该 PR 时直接执行，不重复确认；普通同步仍然绝不隐含删除授权。
@@ -198,7 +148,7 @@ draft → accepted → implementing → validating → archived
 
 # Boundaries
 
-- **Maka 只写提案。** 它的写入范围是 `docs/evolutions/`，不能修改能力资产。
+- **Maka 只写提案。** 它的写入范围是 `docs/proposals/proposed/`，不能修改能力资产。
 - **Wopal 主控，Fae 实施，Rook 把关。** 不自动上传或发布。
 - `/wopal:evolve` 与 `/wopal:distill` 属于记忆进化循环；如果记忆沉淀要求改变本体能力，仍走本技能。
 - `wopal/ontology-maintain` 只是本技能的薄触发入口，不另建一套协议。
@@ -207,10 +157,6 @@ draft → accepted → implementing → validating → archived
 # References
 
 - 能力 owner 与路由边界：`references/capability-routing.zh-CN.md`
-- 提案落地主流程：`references/landing.zh-CN.md`
-- `wopal space evo` 命令契约：`references/commands.md`
 - 本体 / 空间维护：`references/maintenance.zh-CN.md`
 - 上游 PR 创建、修订与收尾：`references/contribution.zh-CN.md`
-- 提案模板：`templates/proposal.md`
-- 状态机设计：`docs/DESIGN-evolution.md`
 - 装配 / 稀疏隔离背景：`docs/DESIGN-distribution.md`

@@ -7,7 +7,8 @@ Status: proposed
 
 <!-- Resolve material design decisions before writing the formal specification per specification.md. Use the user's preferred language and determinate target-state prose. Progress belongs to Plans and Issues. -->
 
-<!-- Optional: when the Proposal went through design review, add `- **Review**: PASS — YYYY-MM-DD` under Created, matching the `## Review` section. Omit the line when the user skips review. -->
+<!-- Scope a project Proposal to one project, including ontology. A product Proposal coordinates multiple projects, each with its own child Proposal. Dependencies grant no write authority. Implementation progress belongs to Flow Graph or Plan. For ontology, cover capability ownership and Assembly Intent when relevant. -->
+<!-- The current target must pass independent review before approval. Record its verdict as `- **Review**: PASS — YYYY-MM-DD` under Created, matching `## Review`. -->
 
 ## Problem
 

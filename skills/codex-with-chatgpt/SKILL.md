@@ -84,10 +84,10 @@ request. Examples:
 - `Analyze only; do not edit files.`
 - `May revise the design document at <path>; do not change code.`
 - `May implement the named task, edit code/tests, and run verification; do not commit.`
-- `Review only; do not edit the reviewed change.`
+- `Formal review: run necessary checks and write the review record in the designated Proposal under the review skill; do not revise the design, implementation, tests or acceptance criteria, or commit.`
 
 Do not invent extra authority. When the owning skill restricts delegated work,
-those restrictions still apply to ChatGPT.
+those restrictions still apply to ChatGPT. For formal Proposal review, supply the writable canonical Proposal path and reviewed version. Writing the review record is part of the assignment; do not restrict it to read-only or report-only work or ask for separate authorization.
 
 ## Review override
 
@@ -162,8 +162,7 @@ debug-notes.md
 evidence.patch
 ```
 
-Do not create a separate C2C `reviews/` directory. Reviews belong to the Session
-that produced them.
+Do not create a separate C2C `reviews/` directory. Supplemental reports belong to the Session that produced them; formal Proposal review records go into the canonical Proposal under the review skill.
 
 Formal workflow artifacts stay where their owning skill requires them:
 
@@ -330,7 +329,7 @@ python3 $S respond \
   [--data-json '<task-specific JSON object>']
 ```
 
-For a review, prefer a Session-owned report:
+For a formal Proposal review, write and validate the record in the canonical Proposal, then reference that Proposal in the response. Use Session reports only as supplements or for reviews that require no writeback:
 
 ```bash
 python3 $S respond \
@@ -338,12 +337,11 @@ python3 $S respond \
   --request req_04 \
   --status COMPLETED \
   --summary 'Implementation review found one blocker.' \
-  --artifact '.wopal-space/c2c/sessions/c2c_auth/implementation-review.md' \
+  --artifact '<canonical-proposal-path>' \
   --data-json '{"verdict":"BLOCK","counts":"1B 0W 0I"}'
 ```
 
-A successful review that finds a Blocker is still `COMPLETED`. `BLOCK` is the
-review skill's verdict.
+Finding a Blocker and completing the required writeback is still `COMPLETED`; `BLOCK` is the review verdict. If required writeback cannot be completed, respond `BLOCKED` and identify the impediment.
 
 If the expert job itself cannot be completed:
 

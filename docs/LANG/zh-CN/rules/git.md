@@ -48,7 +48,7 @@ keywords:
 | `projects/` 下代码仓库 | 该仓库名 | `dev-flow` |
 
 - 本体工作固定使用规范项目名 `wopal-space-ontology`，不得写 `ontology`、`space` 等别名。
-- 本体工作由 `ontology-evolution` 判断路径：已约定行为的实现缺陷走 instant repair；能力或契约变化走 proposal 生命周期。
+- 本体修复和进化走经评审批准的本体 Proposal，不开 Issue。纯维护按 `ontology-evolution` 的既有授权执行。
 - 不把本体能力工作路由到 `dev-flow` Plan；也不把项目代码工作路由到 ontology proposal，除非 owning workflow 明确规定例外。
 - `--project` 只决定归属与路由，不授权移动记录、跨仓库写入或绕过 owning workflow。
 

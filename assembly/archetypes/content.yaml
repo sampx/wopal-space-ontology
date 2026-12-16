@@ -16,13 +16,19 @@ agents:
 # 声明该空间所需技能
 skills:
   - space-master
-  - ontology-evolution 
+  - ontology-evolution
+  - dev-flow
+  - df-proposal
+  - df-proposal-review
+  - df-implement
+  - df-implement-review
   - agents-collab
   - dev-doc-master
   - skill-creator
 
 # 声明该空间加载的规则
-rules: []
+rules:
+  - testing.md
 
 # 声明该空间加载的命令
 commands:
@@ -30,6 +36,7 @@ commands:
   - help.md
   - cupdate-prd.md
   - cupdate-design.md
+  - cupdate-proposal.md
   - cupdate-readme.md
   - context-continue.md
   - context-handoff.md

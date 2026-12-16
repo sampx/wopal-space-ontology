@@ -42,7 +42,7 @@ REQUIRED_SKILLS:
 - .codex/skills/<skill>/SKILL.md — <must govern this request>
 
 AUTHORITY:
-<what ChatGPT may read/edit/run/decide for this request>
+<what ChatGPT may read/edit/run/decide for this request; formal Proposal review includes writing its designated review record>
 
 CONSTRAINTS:
 <settled boundaries or none>
@@ -87,17 +87,17 @@ them.
 
 ### Review example
 
-A review that successfully finds a blocker is `COMPLETED`:
+A review that successfully finds a blocker and writes its required record is `COMPLETED`:
 
 ```bash
 python3 .codex/skills/codex-with-chatgpt/scripts/session.py respond \
   --session c2c_auth --request req_42 --status COMPLETED \
   --summary 'Implementation review found one blocker.' \
-  --artifact '.wopal-space/c2c/sessions/c2c_auth/implementation-review.md' \
+  --artifact '<canonical-proposal-path>' \
   --data-json '{"verdict":"BLOCK","counts":"1B 0W 0I"}'
 ```
 
-`BLOCK` is the review skill's verdict, not a C2C status.
+`BLOCK` is the review skill's verdict, not a C2C status. If required Proposal writeback cannot be completed, report the specific impediment rather than treating a session report as completion. Reviews without required writeback may reference a Session report.
 
 ### Blocked expert request
 

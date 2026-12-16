@@ -1,10 +1,15 @@
 ---
 name: dev-flow
 description: >
-  管理 Issue（创建、查询、编辑、合并、关闭等），以及两类实施 Plan 的创建、修订和生命周期推进：既定设计内、无需新提案且明确采用 Plan 交付的 Issue；已批准且 Delivery: plan 的 Proposal。Issue 管理不等于启动 Plan。仅讨论或编写提案、直接实施或独立评审时不加载本技能。
+  管理 Issue（创建、查询、编辑、合并、关闭等），以及两类实施 Plan 的创建、修订和生命周期推进：既定设计内、无需新提案且明确采用 Plan 交付的 Issue；已批准且 Delivery: plan 的 Proposal。Issue 管理不等于启动 Plan。仅讨论或编写提案或独立评审时不加载本技能。
+  也用于已批准本体 Direct 交付。
 ---
 
 # dev-flow — Issue 管理与实施 Plan 生命周期
+
+## 本体 Direct 公共交付
+
+已批准本体 Proposal 的 Direct 实施读取 `references/delivery.zh-CN.md`，使用公共 SOP 和 `wopal space df` 记录；不用下文旧 Python 流程或 Active Plan Graph。切换窗口暂缓未接入的普通项目正式实施与旧 Plan 写入，不把两套入口并用。本体 Plan 尚未启用。
 
 ## Controller responsibilities
 
@@ -45,13 +50,13 @@ Plan 是可选的实施组织机制。仅以下两类入口创建 Plan，后续�
 
 - 获批 Proposal 的 `Delivery: plan` → 按提案目标、契约、验收及未变更的既有设计约束组织实施；`Delivery: direct` → 交 `df-implement`，不创建 Plan。
 - 既定设计内的 Issue → 仅在范围已明确、无需新提案且明确采用 Plan 交付时创建 Plan。其他有界工作直接实施；复杂程度、任务数或并行需求本身不构成 Plan 授权。
-PRD、产品 DESIGN 与 Phase 提供产品意图、架构约束与追溯背景。若需求包含未确定的重要设计决定，先交 `dev-proposal` 讨论并获批；不从这些背景文档直接推导实施 Plan。
+PRD、产品 DESIGN 与 Phase 提供产品意图、架构约束与追溯背景。若需求包含未确定的重要设计决定，先交 `df-proposal` 讨论并获批；不从这些背景文档直接推导实施 Plan。
 
 Plan 组织已确定方案的实施，现状 DESIGN 与受影响术语表在实施验证后同步，不提前写入。
 
 提交前读取 `references/plan-guide.md`，按授权选择设计依据、推导 Task 和验收覆盖。重要设计决定在上游解决，不把设计审批写成实施 Task。主控负责 Plan 与授权一致。
 
-批准后正常维护状态、checkbox、AC 命令、Done 证据等流程记录。实质目标、范围、接口或验收变化需要停止受影响工作并交用户决定。用户明确授权的提案调整按 `dev-proposal` 维护当前 Proposal、协调 Task/AC，并按 `df-implement` 同步交付成果。不重复审批、不新增状态。
+批准后正常维护状态、checkbox、AC 命令、Done 证据等流程记录。实质目标、范围、接口或验收变化需要停止受影响工作并交用户决定。用户明确授权的提案调整按 `df-proposal` 维护当前 Proposal、协调 Task/AC，并按 `df-implement` 同步交付成果。不重复审批、不新增状态。
 
 ## Lifecycle
 
@@ -207,7 +212,7 @@ flow.sh complete <plan>
 
 - **实现问题**：已授权目标、未改变的约束与获批 Plan 已经给出答案 → 在原边界内修代码并重新验证。
 - **Plan 问题**：实施安排需要实质调整，但不改变授权目标 → 说明原因与影响，用户确认后修订 Plan，按需同步关联 Issue。
-- **设计问题**：需要改变目标方案或既有设计决定 → 停止受影响实施。提案驱动交付按 `dev-proposal` 维护用户明确授权的当前提案调整；其他工作若需要新设计决定，先形成并批准 Proposal，再协调后续实施。现状 DESIGN 按 `df-implement` 在实施验证后同步。
+- **设计问题**：需要改变目标方案或既有设计决定 → 停止受影响实施。提案驱动交付按 `df-proposal` 维护用户明确授权的当前提案调整；其他工作若需要新设计决定，先形成并批准 Proposal，再协调后续实施。现状 DESIGN 按 `df-implement` 在实施验证后同步。
 
 不要用 `reset` 代替这个判断。`reset` 是破坏性操作，只在用户明确要求时使用。
 
@@ -273,7 +278,7 @@ flow.sh archive <plan> [--keep-worktree]
 |---|---|
 | `approve --confirm` | 明确批准当前 Plan |
 | 修改已批准 Plan 实质内容 | 明确确认具体 Plan 修订 |
-| 改变设计决定或目标方案 | 用户明确授权，按 `dev-proposal` 维护提案；现状 DESIGN 按验证后的成果同步 |
+| 改变设计决定或目标方案 | 用户明确授权，按 `df-proposal` 维护提案；现状 DESIGN 按验证后的成果同步 |
 | 用户验证结果 | 用户明确确认验证通过或指出失败 |
 | `integrate --confirm` | 有开发分支时，用户明确同意把本次 Delivery 写入正式分支 |
 | `verify --confirm` | 用户明确确认对应 Plan 的验证结果并授权状态推进 |

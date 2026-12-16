@@ -1,7 +1,7 @@
 # DESIGN — Capability System
 
 > **Status**: Active
-> **Updated**: 2026-12-14
+> **Updated**: 2026-12-16
 > **Parent**: `./DESIGN.md`（ontology overall design: Module Architecture section）
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
@@ -22,8 +22,8 @@
 |------|---------|-------------|
 | Wopal（主控） | 意图解析、人机对齐、宏观规划、跨空间记忆承载、任务派发 | 未限制子任务工具，`wopal_skill_grant` 放开，`skill: "*"` 全开；`doom_loop` / `sandbox_escalation` 为 ask |
 | Fae（执行） | 编码、重构、构建、测试、写作、编辑、数据处理 | 未限制 `edit` / `bash`，只放开 `df-implement` 与 `skill-creator` 两个技能；`wopal_task*`、`task`、`memory_manage`、`context_manage` 与 `question` 一律 deny，防止套娃 |
-| Rook（审查） | 方案、实施成果、文稿与数据的独立审计 | 仅允许 `df-proposal-review` / `df-implement-review` / `ontology-evolution` 三个技能；不修订被评审成果 |
-| Maka（进化） | 分析会话错误、用户纠偏与记忆经验，撰写进化提案 | `edit` 只放开 `docs/evolutions/`，`skill` 只放开 `ontology-evolution`；只出提案不动刀 |
+| Rook（审查） | 方案、实施成果、文稿与数据的独立审计 | 仅允许 `df-proposal-review` / `df-implement-review` / `ontology-evolution` 三个技能；按评审技能写回自己的记录，不代作者或实施者修订被评审成果 |
+| Maka（进化） | 分析会话错误、用户纠偏与记忆经验，撰写进化提案 | `edit` 只放开 `docs/proposals/proposed/`，`skill` 放开 `ontology-evolution` 和 `df-proposal`；只出提案不动刀 |
 
 每个角色拥有明确的职责范围与物理权限沙箱：规划与统筹归 Wopal；全栈实施归 Fae；独立审查归 Rook；提案撰写由 Maka 主责，Wopal 也可以撰写。专职子代理仅在出现真正不同的角色时才新增，默认不增。
 
@@ -66,12 +66,12 @@ Agent soul 是角色级的，与空间类型无关。ellamaka 启动时扫描 `.
 | 层次 | 职责 | 代表 |
 |------|------|------|
 | 空间根技能 | 流程路由与概念模型入口：场景分流、核心技能导航、协作边界 | `space-master` |
-| 工作流技能 | 开发状态机、本体进化与维护执行协议、文档与评审契约、委派 API | `dev-flow`、`ontology-evolution`、`dev-proposal`、`dev-doc-master`、`df-*` 系列、`agents-collab` |
+| 工作流技能 | 开发状态机、本体进化与维护执行协议、文档与评审契约、委派 API | `dev-flow`、`ontology-evolution`、`df-proposal`、`dev-doc-master`、`df-*` 系列、`agents-collab` |
 | 专用技能 | 独立领域能力 | `git-worktrees`、`skill-creator`、`context-manage` 等 |
 
 每个技能遵循三级加载：元数据（name + description）→ 主体（`SKILL.md` body）→ 资源（`scripts` / `references` / `assets`）。技能池里的能力不因存在就进入某空间，是否装配由装配单与空间选择决定。
 
-两个工作流技能按对象分工：`dev-flow` 面向 `projects/` 下的代码仓库，`ontology-evolution` 面向空间自身的本体能力资产。四个核心角色在所有空间类型常驻，本体能力进化因此对每个空间可用，不依赖空间是否装配代码开发工作流。两条流程的状态词汇互不重合，实施与交付纪律见 `./DESIGN-evolution.md`。
+两个工作流技能按对象分工：`dev-flow` 面向 `projects/` 下的代码仓库，`ontology-evolution` 面向空间自身的本体能力资产。四个核心角色在所有空间类型常驻，本体能力进化因此对每个空间可用，不依赖空间是否装配代码开发工作流。两条流程的状态词汇互不重合，实施与交付纪律见 `./DESIGN-evolution.md`，统一 Proposal 与本体 Direct 见[统一 Proposal 与本体进化流程](./proposals/implemented/process/2026-12-01-unify-proposal-flow.md)。
 
 本体资产的全部维护面由 `ontology-evolution` 技能单点拥有：能力进化的完整流程，以及本体维护操作（`ontology sync` / `space sync` / 原生 Git/GitHub PR / 能力装配增删）的执行协议。`space-master` 只保留路由职责——把本体相关请求导向 `ontology-evolution`，不重复维护规范；`wopal/ontology-maintain` 命令是薄触发入口，加载该技能后按其协议执行，自身不承载规范。
 

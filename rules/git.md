@@ -48,7 +48,7 @@ An owning workflow takes precedence over this shared rule. When `dev-flow`, `ont
 | A code repository under `projects/` | That repository name | `dev-flow` |
 
 - Ontology work uses the canonical project name `wopal-space-ontology`; do not substitute aliases such as `ontology` or `space`.
-- For ontology work, let `ontology-evolution` decide the path: an implementation defect in already-agreed behavior uses its instant repair path; a capability or contract change uses the proposal lifecycle.
+- Ontology bug fixes and evolution use a reviewed, approved ontology Proposal, not an Issue. Pure maintenance follows its own authorization in `ontology-evolution`.
 - Do not route ontology capability work through a `dev-flow` Plan, and do not route project code work through an ontology proposal unless the owning workflow explicitly says otherwise.
 - `--project` selects ownership and routing; it does not authorize moving records between repositories or bypassing the owning workflow.
 

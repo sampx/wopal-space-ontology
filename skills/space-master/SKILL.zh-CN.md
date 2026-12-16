@@ -40,12 +40,11 @@ description: >
 
 | Issue 要改的东西 | `--project` | 流程 |
 |---|---|---|
-| 本体组件——本体 worktree 本身（`skills/`、`rules/`、`agents/`、`commands/`、`plugins/`、`assembly/`） | 该组件在 `STRUCTURE.md` 里的项目名 | `ontology-evolution` |
 | `projects/` 下的某个仓库 | 该仓库在 `STRUCTURE.md` 里的名字 | `dev-flow` |
 
 名字要从 `STRUCTURE.md` 读，不要凭印象猜：本体项目名和仓库清单每个空间都不一样，写一个不匹配的组件名，会让 Plan 或提案落进没有任何地方指向的目录。
 
-项目是本体组件的 Issue 就是本体工作：写成 `docs/evolutions/` 下的提案，走 `wopal space evo` 生命周期，绝不走 dev-flow 那条路——没有 Plan、没有特性分支、没有 worktree。Issue 只是需求的记录，提案才是实施的授权来源。
+本体 bug fix 与进化不使用 Issue；由 `ontology-evolution` 路由至本体 Proposal，获批后走 `dev-flow` 的本体 Direct。
 
 标签看不准时就按改动路径判断：落在本体 worktree 里就是本体工作，落在 `projects/` 下的仓库就是仓库工作。
 
@@ -63,7 +62,7 @@ description: >
 
 1. **三级归属、按层选模板与规则审计先行**：按**空间 → 项目 → 文档/模块子目录**确定归属、严禁跨层重复，并按层选用对应模板：
    - **项目根（`<project>/AGENTS.md`）** → `templates/agent-rules.md`（存在 `docs/DESIGN.md` 时接入 `Doc sync / consistency` 门禁与现状 `DESIGN` 同步常驻规则；所在空间装配 `dev-doc-master` 且 `<project>/docs/` 存在却缺 `<project>/docs/AGENTS.md` 时，在同一确认方案中主动建议一并建档）
-   - **文档目录（`<project>/docs/AGENTS.md`）** → `templates/agent-rules-docs.md`（25–45 行轻量护栏卡，强制路由 `dev-doc-master` / `dev-proposal`，钉死现状真实、防并行、可读性与实测诚实四条红线及 `verify-docset.py` 门禁，承载项目专属术语与校准文风，不抄写整套指南）
+   - **文档目录（`<project>/docs/AGENTS.md`）** → `templates/agent-rules-docs.md`（25–45 行轻量护栏卡，强制路由 `dev-doc-master` / `df-proposal`，钉死现状真实、防并行、可读性与实测诚实四条红线及 `verify-docset.py` 门禁，承载项目专属术语与校准文风，不抄写整套指南）
    - **模块 / 子目录（`<project>/<dir>/AGENTS.md`）** → `templates/agent-rules-subdir.md`（建议不超过 300 行，**仅当**该目录存在父级未覆盖的长期局部约束时按需创建，指回父级 `AGENTS.md` 并链接所属 `docs/DESIGN-<module>.md`）
    更新现有文件前逐条审计规则（判据见参考文档 Rule Audit）：
    - **删**：引用的代码已不存在 / 结构或 CI 已自动保证 / 只是设计细节、不含可执行约束（长期*工作约束*即使 DESIGN 有描述也要精简保留）/ 纯实现事实

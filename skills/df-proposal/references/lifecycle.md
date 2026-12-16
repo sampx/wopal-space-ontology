@@ -11,7 +11,7 @@ A Proposal belongs to **one** root:
 | Product | `docs/products/{product}/proposals/` | The decision shapes product positioning, capability boundaries, or a convention shared across projects |
 | Project | `projects/{project}/docs/proposals/` | The decision affects a single project or some of its modules |
 
-One decision, one home. A cross-project decision with a clear owner lives in the leading project's `proposals/`, and other projects link to it. Never keep two copies.
+Ontology is a single project at `.wopal/docs/proposals/`. A project Proposal designs, authorizes, and accepts changes in one project only. A product Proposal coordinates a multi-project goal; each project has its own approved child Proposal. Links to dependencies grant no write authority.
 
 ### Writing a cross-project link
 
@@ -23,11 +23,11 @@ Anchor the target at the **space root** and descend through the space's own dire
 #  ^ climb to the space root   ^ then descend through space-level names
 ```
 
-After climbing out with `../`, the next literal segment must be a space-level directory — `projects/`, `docs/`, `labs/`, or `scripts/` — never a sibling repository name reached in one jump. `../../../../../ellamaka/...` and `../../../../../../ellamaka/...` are the same defect: they assume a particular nesting depth between the repository and the space, which a worktree checkout relocates. The space root itself is stable because it is the directory that holds `.wopal-space/`, and a worktree root is always a repository root.
+After climbing out with `../`, the next literal segment must be a space-level directory — `projects/`, `docs/`, `.wopal/`, `labs/`, or `scripts/` — never a sibling repository name reached in one jump. `../../../../../ellamaka/...` and `../../../../../../ellamaka/...` are the same defect: they assume a particular nesting depth between the repository and the space, which a worktree checkout relocates. The space root itself is stable because it is the directory that holds `.wopal-space/`, and a worktree root is always a repository root.
 
 A link that climbs into the space and then descends stays verifiable; a link that jumps straight to a sibling repository name does not. The checker enforces the anchored shape: a relative target that escapes this repository is rejected as `LINK_UNANCHORED_CROSS_PROJECT` unless it climbs exactly as many levels as separate the file from the space root and then descends through a real space-level name. The error states the expected depth, so the fix is mechanical. Prefer the anchored form even where a sibling path would happen to resolve.
 
-Ontology capability-evolution proposals are not in scope: they live in the ontology repository's `docs/evolutions/` and belong to `ontology-evolution`.
+Anchor cross-repository links from ontology records at the registered `.wopal` depth. The verifier recognizes an isolated ontology checkout by its matching Git common directory and uses the same depth, not the extra `.worktrees/<name>` segment. The old `docs/evolutions/` records remain as history, not as inputs to the new format.
 
 ## 2. Paths
 
@@ -91,13 +91,13 @@ A file with `Status: approved` needs all three, and a missing one means it is no
 
 The script can check that all three exist and are well-formed, but **a passing check does not mean anyone approved**. Approval is the user's decision; recording it is the agent's job. Once the user makes the call the agent writes these three lines, and the agent never makes the approval decision for the user.
 
-### Review verdict line (optional)
+### Review verdict line
 
 ```markdown
 - **Review**: PASS — 2026-12-10
 ```
 
-Record one verdict line when the Proposal went through design review; when the user skips review, omit the line entirely — absence means it was not reviewed, and no "skipped" placeholder is needed. The line records only the verdict; findings and evidence live in the `## Review` section at the end, and a verdict here that disagrees with that section is a contradiction the validator reports.
+Omit the verdict before review. Record one verdict line once reviewed. The current target must pass independent review before approval. The line records only the verdict; findings and evidence live in the `## Review` section at the end, and a verdict here that disagrees with that section is a contradiction the validator reports.
 
 This line is the Proposal's own history, so it **survives approval**. What approval removes is the detailed `## Review` section, because those findings do not help implementation and only consume the implementer's context. A new Proposal starts without this line.
 
@@ -141,14 +141,14 @@ Fixed entry and exit sections; `Design Decisions` is optional:
 
 ### Temporary review records
 
-Design review is optional: when the user skips it the Proposal can still be approved. The reviewer writes their own record in the designated business Proposal. The implementer does not self-review, and the controller does not transcribe the result. Place the record at the end, before `## References` if present. Keep one section for the current stage, starting with `- **Verdict**: PASS`, `REVISE`, or `BLOCK`, followed by findings and evidence. Store no reviewer name, date, or round history. Absence means no result is recorded for the current stage. A review record does not change `Status` or substitute for approval or acceptance. Mirror the verdict into the header `Review` line. Use repository-relative evidence locations and run this skill’s Proposal validation after writing the record; the verifier rejects a section that belongs to a stage the file has already left.
+The current target must pass independent design review before approval. The reviewer writes their own record in the designated business Proposal. The implementer does not self-review, and the controller does not transcribe the result. Place the record at the end, before `## References` if present. Keep one section for the current stage, starting with `- **Verdict**: PASS`, `REVISE`, or `BLOCK`, followed by findings and evidence. Store no reviewer name, date, or round history. Absence means no result is recorded for the current stage. A review record does not change `Status` or substitute for approval or acceptance. Mirror the design-review verdict into the header `Review` line; implementation review updates only its own section and preserves the approved design-review verdict. Use repository-relative evidence locations and run this skill’s Proposal validation after writing the record; the verifier rejects a section that belongs to a stage the file has already left.
 
 - `Status: proposed`: The proposal reviewer writes `## Review`. The verdict applies only to the design reviewed. After a material revision, do not rely on the prior verdict as evidence of a current pass; whether to re-review is the user's call, and after re-review the reviewer replaces both the record and the header verdict line.
 - `Status: approved`: The reviewer appointed by the user writes `## Review and Verification`. Record the delivery version checked, checks actually performed and their results, findings, and unverified items. After rework, do not rely on the prior verdict for a changed candidate; the reviewer replaces the record after re-review.
 
 Approval removes the detailed `## Review` section but keeps the header `Review` verdict line. If the user wants another review after approval, return the status to `proposed` (see the return step in the migration checklist) instead of attaching `## Review` to an `approved` file.
 
-Before writing, confirm that the Proposal is still at the applicable stage and the reviewed design or candidate has not been replaced. If write access is unavailable, the task is explicitly read-only, or a conflict exists, return the report and state why it was not written. Do not bypass the restriction or have the controller transcribe it.
+The reviewer writes the record on every formal review round without separate authorization. The controller identifies the writable canonical Proposal and reviewed version; if evidence is checked in a fixed snapshot, identify the corresponding canonical record separately. Before writing, confirm stage, version and concurrent changes. If actual write access is unavailable, the target no longer matches or a conflict exists, return the report and explicitly identify the incomplete record. The controller resolves the impediment; the reviewer completes the write personally. Do not bypass access controls or have the controller transcribe it.
 
 ### `implemented/` — present tense
 
@@ -200,7 +200,7 @@ Keep the body and sections as they stood at archiving, plus the `Archived` line.
 ### `proposed` → `approved`
 
 1. Confirm the user explicitly agreed, and what scope they agreed to.
-2. Confirm that the text being approved is the version the current `## Review` covers. A material revision after that review needs a fresh review first; if the user decides to approve without one, say so plainly instead of carrying an unreviewed version forward as reviewed.
+2. Confirm that the text being approved is the version the current `## Review` covers. A material revision after that review needs a fresh review first and must pass it.
 3. Add `Approved`, `Authorized scope`, `Delivery`.
 4. Set `Status` to `approved` and remove the detailed `## Review` section in the same change; keep the header `Review` verdict line.
 5. **Keep the location**: it stays in `proposed/<class>/`.
@@ -236,12 +236,19 @@ Preconditions: the approved scope is **fully** delivered and the user has accept
 
 Partial delivery does not migrate: it stays in `proposed/` with `Status: approved`, and delivery evidence states which part is done.
 
+### Review final closeout before landing
+
+After complete approved scope, independent implementation review and user acceptance, migrate the new Proposal as a separate record by default. Absorb it into an active implemented record only with explicit user confirmation of the target and retained content. Keep frozen history untouched. Commit closeout on the isolated source branch, or on the registered branch for non-isolated delivery. Before formal integration or finalizing closeout the controller checks:
+
+1. The actual diff from `reviewCommit` to the closeout commit contains only authorized and accepted document finalization: Proposal migration or authorized consolidation, present-state DESIGN, GLOSSARY and related links. It adds no code, behavior, or design beyond the accepted target.
+2. When consolidating, effective decisions, rationale, residual risks and costs all survive without conflicting claims; the commit message or existing delivery evidence names the absorbed Proposal, approval and acceptance evidence, and Git versions.
+3. `verify-proposals.py` with the affected inbound-link scopes, `verify-docset.py`, and applicable rules gates pass. Pure documentation closeout needs no repeat implementation review. A substantive code, behavior or approved-design change blocks landing and returns to implementation, independent review and acceptance.
+
 ### `proposed` / `approved` → `rejected`
 
-Decide retention first:
+When the user explicitly abandons the entire undelivered Proposal, move it to `rejected/<class>/`, preserve its identity, record `Status: rejected — <one-line reason>`, and repair inbound links. Removing one Flow Node does not reject the entire Proposal. Preserve delivered decisions and verification evidence; do not automatically revert work or remove process artifacts.
 
-- **Keep**: the rejection prevents someone from repeating a genuinely tempting mistake → move to `rejected/<class>/` with `Status: rejected — <one-line reason>`.
-- **Delete**: the idea is obsolete, absorbed by a later decision, or clearly will not return → delete the file and repair every inbound link.
+Treat deletion of the record or process artifacts as a separate authorization and check preservation and inbound links. Deletion is not an alternative to the rejection transition.
 
 ### `implemented` → `archived`
 
@@ -275,7 +282,7 @@ Handle three cases:
 2. Links citing history — retarget into `archived/`, or drop;
 3. Proposal-to-proposal links — repair in the same change.
 
-The verifier checks relative outbound links in non-frozen directories and local inbound links inside the same tree. `--link-scope <docs-dir>` extends the scan to the documents that cite proposals — pass it once per directory (repeatable) so a move or deletion is caught at the caller instead of waiting for a human to notice. Archived records are excluded from link checking in both directions. A relative target that resolves outside the referring file's Git repository is a cross-repository reference: the checker cannot see that repository, so it reports the link as a warning and never as a failure, leaving the link a manual check. That boundary is what keeps a worktree checkout from reporting a sibling-repository link as broken; inside a non-Git directory the strict rule still applies.
+The verifier checks relative outbound links in non-frozen directories and local inbound links inside the same tree. `--link-scope <docs-dir>` extends the scan to the documents that cite proposals — pass it once per directory (repeatable) so a move or deletion is caught at the caller instead of waiting for a human to notice. Archived records are excluded from link checking in both directions. When checking the ontology, links to registered `.wopal` from Proposal bodies and external documents resolve against the same checked snapshot; a missing target in that snapshot is an error. Other cross-repository links still need a space-root anchor. Correctly anchored targets not visible in the current layout are warnings for manual verification. Relative links outside Git still use strict checking.
 
 ## 7. Verifier boundaries
 

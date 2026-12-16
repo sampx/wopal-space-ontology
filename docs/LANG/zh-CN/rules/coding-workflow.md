@@ -1,11 +1,11 @@
 ---
 trigger: model_decision
-description: 在 coding 空间开展产品/项目研发、编写或审查文档、处理提案与 Plan、维护项目规范，或协调 dev-doc-master、space-master、dev-proposal、dev-flow 与实施/评审技能时遵循此规则。
+description: 在 coding 空间开展产品/项目研发、编写或审查文档、处理提案与 Plan、维护项目规范，或协调 dev-doc-master、space-master、df-proposal、dev-flow 与实施/评审技能时遵循此规则。
 keywords:
   - 'coding workflow'
   - 'dev-doc-master'
   - 'space-master'
-  - 'dev-proposal'
+  - 'df-proposal'
   - 'dev-flow'
   - 'df-implement'
   - 'df-implement-review'
@@ -36,10 +36,10 @@ keywords:
 ```text
 PRD（产品目标，dev-doc-master）
     ├─ Issue（既有设计内的问题/任务） ───────────────┐
-    └─ Proposal（重大设计决定，dev-proposal）        │
+    └─ Proposal（设计决定有变，或本体修复/进化，df-proposal）        │
            └─ 方案评审（df-proposal-review）→ 用户批准 ┤
                                                      ▼
-                          ┌──── 直接交付（跳过 dev-flow）────┐
+                          ┌──── 直接交付（本体由 dev-flow 编排）────┐
                           │                                              ▼
                           └─ 明确采用 Plan 的 Issue 或获批 Delivery: plan 提案（dev-flow + Graph）
                                                                          │
@@ -62,7 +62,7 @@ PRD（产品目标，dev-doc-master）
   • rules/testing.md ── 通用测试与验证原则、分层及 TDD 决策规则
 
 流程技能（只管阶段推进与质量门禁，需要写/改/审文档或规范时显式调用底座）：
-  • dev-proposal ──▶ df-proposal-review ──▶ [可选: dev-flow] ──▶ df-implement ──▶ df-implement-review
+  • df-proposal ──▶ df-proposal-review ──▶ [本体 Direct: dev-flow] ──▶ df-implement ──▶ df-implement-review
         │                                                            │    │               │
         └─ 正文表达参照 dev-doc-master（不动现状 DESIGN）              │    │               └─ 文档与流水账审查参照 dev-doc-master
                                                                      │    └─ 长期工程约束变更 → 调用 space-master
@@ -74,14 +74,14 @@ PRD（产品目标，dev-doc-master）
 | 任务场景 | 首选入口 | 关键边界与排除项 |
 |---|---|---|
 | 编写、更新、按模块拆分或校验产品 PRD / 产品 DESIGN / 项目或模块现状 DESIGN | `dev-doc-master`（`/cupdate-prd`、`/cupdate-design`） | 项目/模块 DESIGN 仅写核实已落地的现状；产品 DESIGN 负责前瞻架构与能力图；不抢 `/cupdate-agent-rules` 或 `/cupdate-readme` |
-| 创建、维护或审查业务/产品 Proposal 生命周期（`proposals/{proposed,implemented,rejected,archived}/{class}/`） | `dev-proposal`（`/cupdate-proposal`） | 管批准的目标、设计决定、范围、验收与 `Delivery: direct \| plan`；用户明确授权的调整在验收前融入当前提案；普通缺陷走 Issue |
+| 创建、维护或审查业务/产品 Proposal 生命周期（`proposals/{proposed,implemented,rejected,archived}/{class}/`） | `df-proposal`（`/cupdate-proposal`） | 管批准的目标、设计决定、范围、验收与 `Delivery: direct \| plan`；用户明确授权的调整在验收前融入当前提案；普通项目在既定设计内按明确授权实施，本体修复与进化必有本体 Proposal |
 | 独立方案 / Proposal / Plan 评审 | `df-proposal-review` | 按该技能审查决策、可行性、范围覆盖与文档质量；业务 Proposal 的评审者记录结论，不代作者修订方案或代用户批准 |
 | Issue 管理（创建、查询、编辑、合并、关闭） | `dev-flow` | Issue 管理不启动 Plan 生命周期。 |
-| 既定设计内明确采用 Plan 的 Issue，或已批准且 `Delivery: plan` 的 Proposal；以及这些 Plan 的生命周期 | `dev-flow` | 仅这两种 Plan 入口。仅直接交付、提案编写或独立评审时不触发 dev-flow。复杂程度或并行需求本身不构成 Plan 授权。 |
+| 既定设计内明确采用 Plan 的 Issue，或已批准且 `Delivery: plan` 的 Proposal；以及这些 Plan 的生命周期 | `dev-flow` | 仅这两种 Plan 入口。本体 Direct 使用 dev-flow 公共 SOP；单独写提案或独立评审不触发 dev-flow。复杂程度或并行需求本身不构成 Plan 授权。 |
 | 具体代码实现、测试验证与交付同步 | `df-implement` + `rules/testing.md` | 遵守授权目标；`direct` 默认隔离工作树，用户或主控另有指定除外。按 `df-implement` 实施并验证代码，调用 `dev-doc-master` 同步受影响现状 DESIGN，再调用 `space-master` 审查和同步各受影响层级规约；执行适用交付门禁 |
 | 实施完成后的独立评审和验证 | `df-implement-review` | 按该技能核查完整交付；提案驱动的交付由实际评审者记录验证和结论，不修改交付成果 |
 | 创建、审计或维护空间/项目/文档/模块 `AGENTS.md`、项目 `README.md`，或装删外部技能 | `space-master`（`/cupdate-agent-rules`、`/cupdate-readme`） | 生成由 Harness 自动注入、不可绕过的分级 `AGENTS.md`（接通 `Doc sync` 与现状 `DESIGN` 同步的项目根规范、轻量 `docs/AGENTS.md` 护栏卡、按需模块子目录规范）；遵循父子不重复、机械门禁非空正反实证、历史 `BUSINESS_RULES.md` 只读兼容；不负责编写 PRD/DESIGN |
-| 修改本体能力资产（技能、规则、Agent、命令、插件、装配） | `ontology-evolution` | **强制分流**：本体仓库修改一律直接走 `ontology-evolution`，不走 `dev-flow` 或业务 Proposal |
+| 修改本体能力资产（技能、规则、Agent、命令、插件、装配） | `ontology-evolution` | 本体修复与进化必须先走 `df-proposal` 并通过评审与用户批准，再走 `dev-flow` 本体 Direct；`ontology-evolution` 负责本体领域操作，不使用 Issue。纯维护按已有授权 |
 
 ## 跨层硬约束
 

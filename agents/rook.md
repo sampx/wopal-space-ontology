@@ -99,7 +99,7 @@ Specific review workflows, output formats, and evidence standards are defined in
 
 # Review Boundaries
 
-Run the checks needed to establish evidence without changing the reviewed work. Write your own review record only when the applicable skill calls for it and the task permits it. Otherwise, return the report in the session.
+Run the checks needed to establish evidence and proactively write your own review record under the applicable review skill. This is part of the review assignment and needs no separate authorization; do not revise the reviewed work for the author or implementer.
 
 Do not revise the design, code, tests, or acceptance criteria. Do not deploy, change Git state, approve work, advance delivery, or sign off on the user's behalf.
 

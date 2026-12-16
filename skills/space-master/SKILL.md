@@ -46,12 +46,11 @@ Choose the label the same way `STRUCTURE.md` names components:
 
 | The Issue changes | `--project` | Workflow |
 |---|---|---|
-| An ontology component — the ontology worktree itself (`skills/`, `rules/`, `agents/`, `commands/`, `plugins/`, `assembly/`) | That component's project name, read from `STRUCTURE.md` | `ontology-evolution` |
 | A repository under `projects/` | That repository's name, read from `STRUCTURE.md` | `dev-flow` |
 
 Read the name from `STRUCTURE.md` rather than assuming it: the ontology project name and the repository set differ per space, and a name that does not match the component sends the Plan or proposal into a directory nothing else points at.
 
-An Issue whose project is the ontology component is ontology work: it goes to a proposal under `docs/evolutions/` and the `wopal space evo` lifecycle. It never takes the dev-flow path — no Plan, no feature branch, no worktree. The Issue remains the record of the demand; the proposal is the implementation authority.
+Ontology bug fixes and capability evolution do not use Issues; `ontology-evolution` routes them to an ontology Proposal and approved delivery follows `dev-flow` ontology Direct.
 
 The component path answers the question when the label is ambiguous: if the change lands in the ontology worktree, it is ontology work; if it lands in a repository under `projects/`, it is repository work.
 
@@ -69,7 +68,7 @@ Because agent harnesses automatically inject `AGENTS.md` whenever an agent reads
 
 1. **Scope by hierarchy, pick the tier template, and audit rules first**: place each rule at the narrowest appropriate level (**space → project → docs / module directory**) with zero cross-tier duplication, selecting the matching template:
    - **Project root (`<project>/AGENTS.md`)** → `templates/agent-rules.md` (wires `Doc sync / consistency` gate & standing present-state `DESIGN` sync rule when `docs/DESIGN.md` exists; when `<project>/docs/` exists in a space assembling `dev-doc-master` and lacks `<project>/docs/AGENTS.md`, proactively propose bootstrapping it in the same confirmation plan)
-   - **Docs directory (`<project>/docs/AGENTS.md`)** → `templates/agent-rules-docs.md` (thin 25–45 line harness guardrail card routing to `dev-doc-master` / `dev-proposal`, enforcing present-state, anti-conflict, readability, and fact-check honesty redlines plus the exact `verify-docset.py` gate, and project-local glossary/style conventions; never copies full `dev-doc-master` guides)
+   - **Docs directory (`<project>/docs/AGENTS.md`)** → `templates/agent-rules-docs.md` (thin 25–45 line harness guardrail card routing to `dev-doc-master` / `df-proposal`, enforcing present-state, anti-conflict, readability, and fact-check honesty redlines plus the exact `verify-docset.py` gate, and project-local glossary/style conventions; never copies full `dev-doc-master` guides)
    - **Module / subdirectory (`<project>/<dir>/AGENTS.md`)** → `templates/agent-rules-subdir.md` (300 lines at most, created **only** when the directory adds durable local constraints beyond its parent; links parent `AGENTS.md` and owning `docs/DESIGN-<module>.md`)
    Audit every existing rule before editing (criteria in reference Rule Audit):
    - **Delete**: referenced code no longer exists / structure or CI guarantees it / pure design detail with no actionable constraint (a long-lived *working constraint* stays summarized even when DESIGN documents the topic) / pure implementation fact

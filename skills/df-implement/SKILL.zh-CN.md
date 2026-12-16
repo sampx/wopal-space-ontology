@@ -26,6 +26,9 @@ description: >
 
 ## direct mode starts in an isolated worktree
 
+
+本体 Direct 由 `dev-flow` 主控按 `ontology-evolution` 的稀疏 Git 指导准备隔离工作树，或使用用户明确授权的注册 `.wopal`；本体不加载普通项目的 `git-worktrees`，不新建 Issue/Plan。下文的通用隔离创建要求仅针对普通项目。
+
 以已批准 Proposal（`Delivery: direct`）或独立 Issue 实施时，**先加载 `git-worktrees` 技能创建独立工作树和功能分支，再开始写代码**。严禁默认直接在主（集成）分支上实施——隔离能把半成品挡在主分支之外，也让并行 Agent 互不干扰。
 
 已批准 Proposal 必须先确认批准后的版本已提交到将作为工作树基线的集成分支。Proposal 若只在工作区里存在，先提交它，再从该提交创建工作树。
@@ -63,15 +66,15 @@ python3 <skill-dir>/dev-doc-master/scripts/verify-docset.py <docs-dir> --main DE
 - `--check-sync` 是文档门禁的开关，任何受治理的交付（含纯内部重构）都必须带上它：`--pure-refactor` 只在 `--check-sync` 开启时才被校验器识别，单独传它等于没跑门禁。纯内部重构不改文档时，运行 `--check-sync --base <delivery-base> --pure-refactor "<reason>"`——门禁照常执行，`--pure-refactor` 只为代码变更免除 DESIGN 同步要求并留下理由供评审审计。拿它搪塞实际改了对外行为的交付会被评审按违约处理。
 - 不修改 `verify-docset.py` 本身，也不另造替代工具；校验失败就回去补文档，不是改脚本来让检查变绿。
 
-**Proposal 门禁** — 涉及业务 Proposal 内容或生命周期时，**按需加载 `dev-proposal`** 并运行：
+**Proposal 门禁** — 涉及业务 Proposal 内容或生命周期时，**按需加载 `df-proposal`** 并运行：
 
 ```bash
-python3 <skill-dir>/dev-proposal/scripts/verify-proposals.py <proposals-root> [--link-scope <docs-dir>]...
+python3 <skill-dir>/df-proposal/scripts/verify-proposals.py <proposals-root> [--link-scope <docs-dir>]...
 ```
 
 `<skill-dir>` 解析方式同上；`<proposals-root>` 是该业务实际的 proposals 根目录（如产品级 `docs/products/<product>/proposals/` 或项目级 `projects/<project>/docs/proposals/`），不要想当然指向别处。迁移、删除或重命名 Proposal 导致外部文档可能断链时，按实际引用范围给 `--link-scope` 传入相关 docs 目录（可重复传入）。
 
-**Proposal 同步** — 按 `dev-proposal/references/lifecycle.md` 和 `references/supersession.md`（相对于 dev-proposal）完成授权调整、事实同步或迁移；全部交付并经用户验收前不迁移。主控协调共享文件。
+**Proposal 同步** — 按 `df-proposal/references/lifecycle.md` 和 `references/supersession.md`（相对于 df-proposal）完成授权调整、事实同步或迁移；全部交付并经用户验收前不迁移。主控协调共享文件。
 
 **质量门禁** — 项目已建立验证设计时以项目设计及 `AGENTS.md` 声明的入口为日常准绳，否则按 `rules/testing.md` 执行本次改动适用的检查（lint、format、typecheck、测试/架构静态检查，以及覆盖本次改动的测试），并把真实命令、候选基线、运行环境、实际结果和未验证项写进报告。范围随改动放大：先按影响选跑能证明它的那一层，共享基础改动或跨边界时再扩到项目规定的完整本地副本；这套阶梯由项目规约与验证设计拥有，不要在此复述或自造。动态选跑后必须核对实际输出，确认新增或预期用例确实执行（不以跑绿全量或静态清单代替选跑验证）。只在 `pre-commit` 或 CI 才第一次跑的门禁已经太晚了——验证由实施者负责，不是钩子。
 
@@ -136,7 +139,7 @@ python3 <skill-dir>/dev-proposal/scripts/verify-proposals.py <proposals-root> [-
 
 自动化实施发现目标、范围或验收要求需要变更时，停止受影响的工作，向主控或用户说明具体冲突和影响，取得决定后继续。现状 DESIGN 与明确获准的新行为不同并非冲突；它应在代码实现后同步。仍有实质设计未决、权威依据冲突或必须改变授权范围之外的既有约束时，不得当作实现细节自行选型或弱化契约，交回决策者。旧 Plan 的前置设计合同仍按原约定处理。
 
-用户在测试、验证中明确授权的调整，按 `dev-proposal` 的验收前维护规则优先融入当前提案再实施，已实施的调整在交付前补齐。委派任务由主控协调提案和共享文档的写入；不重新申请已经明确的批准，也不新增流程状态。
+用户在测试、验证中明确授权的调整，按 `df-proposal` 的验收前维护规则优先融入当前提案再实施，已实施的调整在交付前补齐。委派任务由主控协调提案和共享文档的写入；不重新申请已经明确的批准，也不新增流程状态。
 
 ## TDD
 

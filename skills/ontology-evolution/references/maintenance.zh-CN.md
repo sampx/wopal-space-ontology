@@ -40,15 +40,9 @@
 
 能力内容与装配范围是两个独立事实。正式保留的新能力进入本体 Git 能力池；是否加入类型默认装配或只在当前空间挂载由装配动作决定。`include` / `exclude` 只决定当前空间的装配差量，不决定共享内容是否可以上行。
 
-目标契约下，`space capability add` 遇到当前 Space worktree 中完整、但能力池尚无的新能力时，会先安全纳管该资产，再完成用户选择的类型默认或空间本地装配。**在 CLI 自动纳管尚未实现的版本中，维护者应手工完成等价动作：先扩宽 sparse 范围并把完整资产提交到注册 Space 分支，再更新 archetype 或空间 `include`。**
+提案的实施、独立评审、验收、文档收尾与本地合入统一走 `dev-flow` 的本体 Direct 公共交付流程。本地合入不触发同步、装配选择变更或贡献。
 
-## 把新能力交付进空间
-
-1. 资产提交到注册 Space 分支（提案先 `integrate --confirm`）。
-2. `wopal space sync --confirm`。能力池按 `local main` 解析，顺序不可颠倒。
-3. 对每个新资产执行 `wopal space capability add <kind>:<ref>`，技能、命令、规则同样处理。
-4. 验证：`git -C <space>/.wopal ls-files -v <path>` 全部为 `H`；`wopal space capability list --json` 的 `location` 存在。
-5. `archive` 会把提案改名为 `archived/YYYYMMDD-<name>.md`。同一改动内修复指向旧路径的入链；承载他人未提交工作的文件只上报、不修改。
+仅在确实需要改变装配选择且已有相应授权时，按上述范围使用 `wopal space capability add/remove`。核对实际稀疏范围、磁盘物化及 `wopal space capability list --json` 的发现结果。若所需资产尚不在能力池，先核对所在分支和装配来源；需要同步时单独取得授权。
 
 ## 未跟踪工作区保护
 

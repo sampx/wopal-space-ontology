@@ -49,12 +49,12 @@ flow.sh issue merge --into 40 41 42
 
 ### 本体相关的 Issue 不走 dev-flow
 
-改动落在本体组件里的 Issue 就是**本体变更**：写提案、走 `wopal space evo` 生命周期，即 `ontology-evolution` 技能。dev-flow 的 Plan、分支、worktree 都不参与。
+本体 bug fix 与进化不使用 Issue；由 `ontology-evolution` 路由至本体 Proposal，获批后走 `dev-flow` 的本体 Direct。
 
 先判断工作对象，再决定流程：
 
 - 改的是本体 worktree 下的技能、规则、agent、命令、插件、装配 → 本体提案（`ontology-evolution`）
-- 改的是 `projects/` 下的代码 → 需要新设计决定先走 `dev-proposal`；既定设计内的已授权工作按 SKILL.md 选择直接实施或 Plan。
+- 改的是 `projects/` 下的代码 → 需要新设计决定先走 `df-proposal`；既定设计内的已授权工作按 SKILL.md 选择直接实施或 Plan。
 
 拿不准时看改动路径落在哪个组件。详见 `space-master` 的场景路由表。
 
@@ -162,7 +162,7 @@ flow.sh sync-issue <issue> --body-only
 | 既定设计内的 Issue 明确采用 Plan，或获批 `Delivery: plan` 提案有关联 Issue | 使用 `flow.sh plan new <issue> ...` |
 | 获批 `Delivery: plan` 提案无关联 Issue | 使用 `flow.sh plan new --project ... --type ... --slug ...` |
 
-创建、查询、编辑、合并、关闭等 Issue 管理操作由 `dev-flow` 负责，无需创建 Plan。用户要求讨论或“出方案”时交 `dev-proposal`；Issue 号或“开发”本身不授权启动 Plan 流程。
+创建、查询、编辑、合并、关闭等 Issue 管理操作由 `dev-flow` 负责，无需创建 Plan。用户要求讨论或“出方案”时交 `df-proposal`；Issue 号或“开发”本身不授权启动 Plan 流程。
 
 一个目标需要**多份**实施时，不要合并成一个跨项目 Plan；分别创建多份 Plan，再用 Active Plan Graph `groups` 组织共同目标、用 `edges` 表达实施先后。详见 `references/plan-guide.md` / `references/plan-guide.zh-CN.md` 与 `references/active-plan-graph.md`。
 

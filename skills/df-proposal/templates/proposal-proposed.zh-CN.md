@@ -7,7 +7,8 @@ Status: proposed
 
 <!-- 先完成重要设计讨论，再按 specification.md 整理正式规格。使用用户偏好语言和明确的目标态；执行进度归 Plan 与 Issue。 -->
 
-<!-- 可选：做过方案评审时在 Created 下补一行 `- **Review**: PASS — YYYY-MM-DD`，结论与文末 ## Review 段一致；用户跳过评审则不需要此行。 -->
+<!-- 项目级提案只授权一个项目（包括本体）；跨项目目标由产品级提案协调，各项目各自写子提案。依赖不等于改动权限。实施进度归 Flow Graph 或 Plan。本体目标按需说明能力归属与 Assembly Intent。 -->
+<!-- 当前目标先通过独立评审，再批准。评审完成时在头部记录 `- **Review**: PASS — YYYY-MM-DD`，与 `## Review` 对应。 -->
 
 ## Problem
 

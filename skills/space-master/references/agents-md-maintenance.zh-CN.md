@@ -16,7 +16,7 @@
 
 - **空间级（根）**：全空间通行的工作区守则、跨仓库安全边界与全局路由规则。
 - **项目级（`<project>/AGENTS.md`）**：该项目的技术栈门禁、构建/测试/日志/错误契约、**`Doc sync / consistency` 文档同步门禁与常驻现状 `DESIGN` 同步硬规则**，以及项目内跨模块共性约束。
-- **项目文档目录（`<project>/docs/AGENTS.md`）**：凡装配了 `dev-doc-master` 且存在 `<project>/docs/` 的项目，**推荐配套一份轻量化护栏卡（25–45 行，上限 80 行）**。只要任何 Agent 进入 `docs/` 目录读写文件即由 Harness 自动注入：强制路由至 `dev-doc-master` / `dev-proposal`，钉死 4 条不可违背红线（现状真实与生效规则归 DESIGN、薄地图防并行与零孤立子文档、通用五要素覆盖与人类可读性红线、实测诚实），挂死真实可执行的 `verify-docset.py` 门禁命令，并承接本项目独有的术语表、读者对象或用户校准文风——绝不把 `dev-doc-master` 整套模板/长指南照抄进来。
+- **项目文档目录（`<project>/docs/AGENTS.md`）**：凡装配了 `dev-doc-master` 且存在 `<project>/docs/` 的项目，**推荐配套一份轻量化护栏卡（25–45 行，上限 80 行）**。只要任何 Agent 进入 `docs/` 目录读写文件即由 Harness 自动注入：强制路由至 `dev-doc-master` / `df-proposal`，钉死 4 条不可违背红线（现状真实与生效规则归 DESIGN、薄地图防并行与零孤立子文档、通用五要素覆盖与人类可读性红线、实测诚实），挂死真实可执行的 `verify-docset.py` 门禁命令，并承接本项目独有的术语表、读者对象或用户校准文风——绝不把 `dev-doc-master` 整套模板/长指南照抄进来。
 - **模块 / 子目录级（如 `packages/*/AGENTS.md`、`scripts/AGENTS.md`、`src/<complex-module>/AGENTS.md`）**：**只写入该局部目录特有的长期约束与避坑边界（建议不超过 300 行）**，指回父级 `AGENTS.md` 并直接链接所属 `docs/DESIGN-<module>.md`。凡父级 `AGENTS.md` 已经覆盖的规则绝不在子目录重复；**若某子目录没有任何不同于父级的新增长期约束，禁止新建该目录的 `AGENTS.md`（也不创建空壳占位文件）**。
 
 ### Template Selection by Tier (Single Sources of Truth)

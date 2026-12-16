@@ -72,7 +72,11 @@ Precondition: the old proposal still has independent historical value (it is the
 
 Then add `Archived: YYYY-MM-DD` per the archive flow, freeze the body, and repair or delete inbound links from active documents.
 
-There is no acceptable third option: leaving the old proposal in `implemented/` next to a new one that contradicts it makes readers see two claims with no clue which one holds.
+If the old record is retained outside the archive, mark the superseded claims explicitly and link to the governing decision.
+
+### Consolidation into an active record after acceptance
+
+The default is a separate new `implemented/` record with accurate supersession and survival links. After full implementation, independent implementation review and user acceptance, the controller may propose absorbing it into an active record; the user must explicitly confirm the target and retained content. Apply the final closeout check in `lifecycle.md` to preserve decisions, rationale, residual risks and costs, version evidence, and inbound links. Deletion needs separate authorization; otherwise retain or archive without claiming superseded decisions still apply.
 
 ## 3. After archiving
 

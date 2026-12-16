@@ -1,10 +1,10 @@
 ---
 name: df-proposal-review
 description: >
-  Independent review of business/project Proposals, Plans, ontology
-  evolution proposals, PRDs, DESIGN documents, and domain glossaries. Use to assess design
+  Independent review of product and project Proposals (including ontology),
+  Plans, PRDs, DESIGN documents, and domain glossaries. Use to assess design
   correctness, feasibility, acceptance and unnecessary complexity.
-  Proposal authoring and maintenance belong to dev-proposal or
+  Proposal authoring and maintenance belong to df-proposal or
   ontology-evolution; review of delivered implementations belongs to
   df-implement-review.
 ---
@@ -13,14 +13,14 @@ description: >
 
 ## Review object and authority
 
-Judge whether the proposal can achieve the user's goal correctly, completely and simply, and whether it is implementable and verifiable. Review substance before facts and format. Stay independent; do not decide product direction or revise the material for the author.
+Judge whether the proposal can achieve the user's goal correctly, completely and simply, and whether it is implementable and verifiable. Review substance before facts and format. Stay independent; do not decide product direction. Write your own review record under After review; the author owns design revisions.
 
 Choose the mode from the actual object:
 
 | Mode | Object | Authority and objective |
 |---|---|---|
-| Business Proposal | Business or project Proposal | User goal, higher-level design and rules, existing code, relevant decisions and terminology; assess target specification and acceptance |
-| Plan | dev-flow Plan, ontology evolution proposal | Current authorized source, task dependencies and real implementation paths; assess complete goal coverage |
+| Business Proposal | Product or project Proposal (including ontology) | User goal, higher-level design and rules, existing code, relevant decisions and terminology; assess target specification and acceptance |
+| Plan | dev-flow Plan | Current authorized source, task dependencies and real implementation paths; assess complete goal coverage |
 | Document | PRD, product DESIGN, project/module present-state DESIGN, GLOSSARY | Document kind and its governing skill standards; assess correctness, completeness and quality of intent or current facts |
 
 For mixed objects, apply the relevant modes and merge findings sharing a cause. A business Proposal needs no Tasks; a Plan does not reopen approved design decisions. For a Proposal-driven delivery, the current approved Proposal is the sole target authority for the authorized change; unchanged governing design constraints remain binding and the Plan organizes execution. Issues and legacy in-flight Plans retain their existing contract. Present-state DESIGN is a delivery artifact and a reference for existing system facts, not an advance specification of a new target. Product PRDs and product DESIGNs retain their forward-looking role.
@@ -31,21 +31,21 @@ Read the entire review object, identify its goal, decisions, behavioral boundari
 
 Review the actual working-tree content (including uncommitted changes) or specified revision; state the checked scope. Uncommitted, unpushed or unmerged content, normal draft states, pending installation/build steps and unavailable final-validation environments are not defects by themselves. Report only false premises or a missing viable path to obtain a required resource when needed.
 
-Reuse applicable mechanical gates (`flow.sh plan check`, `wopal space evo check`, `verify-proposals.py`, `verify-docset.py`) and actual results. Do not manually repeat proven checks or treat a future gate as a current failure. When reviewing documents or rules, load the owning skills (`dev-doc-master`, `dev-proposal`, `space-master`, as applicable) and use their actual SOP and quality requirements. Disclose unverified claims rather than presenting them as defects.
+Reuse applicable mechanical gates (`flow.sh plan check`, `verify-proposals.py`, `verify-docset.py`) and actual results. Do not manually repeat proven checks or treat a future gate as a current failure. When reviewing documents or rules, load the owning skills (`dev-doc-master`, `df-proposal`, `space-master`, as applicable) and use their actual SOP and quality requirements. Disclose unverified claims rather than presenting them as defects.
 
 ## Business Proposal: five checks
 
 | Check | Focus |
 |---|---|
 | P1 Determinate design and contracts | Settled material decisions, consistent domain model, scope and exclusions, complete applicable contracts; no material choice left to the implementer |
-| P2 Design basis and feasibility | Applicable architecture and terminology, inherited or explicitly changed decisions, verified facts and viable paths |
-| P3 Decisions and historical integrity | Final choices and material rationale; discarded options are not implementation alternatives; use dev-proposal for supersession and historical protection |
+| P2 Single-project ownership, design basis and feasibility | Applicable architecture and terminology, inherited or explicitly changed decisions, verified facts, single-project write scope, and viable paths |
+| P3 Decisions and historical integrity | Final choices and material rationale; discarded options are not implementation alternatives; use df-proposal for supersession and historical protection |
 | P4 Acceptance and risk resolution | Each material contract and affected invariant has falsifiable acceptance at a sufficient boundary; mitigations are contractual, residual risks explicitly addressed |
 | P5 Leanness | Avoid needless features, abstractions, configuration, dependencies or workflow costs; recommend simplification only with evidence |
 
-Load `dev-proposal` and its `references/specification.md` and relevant `references/practices.md`, plus the applicable `dev-doc-master` contract and glossary standards. Follow rubric §6; independently discover governing documents rather than trusting the Design Basis list. Check confirmed discussion decisions when available. Apply the current skeleton to every non-archived Proposal. Do not require a separate Design Decisions, Alternatives considered or Risks section just to fill a template. When checking P4 acceptance, distinguish two review targets: for Proposals establishing or adjusting a project's verification mechanism, check lowest-cost sufficient proof, current-delivery-only scope, controlled-double boundaries, and missed-run safeguards against `rules/testing.md`; for business or feature Proposals, verify acceptance aligns with the project's existing verification design (or `rules/testing.md` when absent) on layer choice and real entry points.
+Load `df-proposal` and its `references/specification.md` and relevant `references/practices.md`, plus the applicable `dev-doc-master` contract and glossary standards. Follow rubric §6; independently discover governing documents rather than trusting the Design Basis list. Check confirmed discussion decisions when available. Apply the current skeleton to every non-archived Proposal. Do not require a separate Design Decisions, Alternatives considered or Risks section just to fill a template. When checking P4 acceptance, distinguish two review targets: for Proposals establishing or adjusting a project's verification mechanism, check lowest-cost sufficient proof, current-delivery-only scope, controlled-double boundaries, and missed-run safeguards against `rules/testing.md`; for business or feature Proposals, verify acceptance aligns with the project's existing verification design (or `rules/testing.md` when absent) on layer choice and real entry points.
 
-An unapproved draft may identify open decisions; a material unresolved choice prevents a readiness PASS even if honestly disclosed. For approved Proposals, actual user decisions establish authorization, not valid formatting. Before acceptance, the Proposal owner integrates explicit user-authorized decisions (including expanded scope or a change of direction) under `dev-proposal` without duplicate approval. Undecided substantive changes still require the user's decision; disclose unavailable authorization evidence instead of assuming a violation. Protect historical `implemented/` decisions and frozen archives under `dev-proposal`.
+An unapproved draft may identify open decisions; a material unresolved choice prevents a readiness PASS even if honestly disclosed. For approved Proposals, actual user decisions establish authorization, not valid formatting. Before acceptance, the Proposal owner integrates explicit user-authorized decisions (including expanded scope or a change of direction) under `df-proposal` without duplicate approval. Undecided substantive changes still require the user's decision; disclose unavailable authorization evidence instead of assuming a violation. Protect historical `implemented/` decisions and frozen archives under `df-proposal`.
 
 Use the user's preferred language and clear, concise, affirmative target-state prose. Replace superseded statements, maintain coherent scope, design basis, target contracts, acceptance and material rationale/residual risks, and avoid appended process history or invented alternatives.
 
@@ -113,11 +113,11 @@ PASS: no Blocker or Warning in covered scope. REVISE: Warning(s), no Blocker. BL
 
 ## After review
 
-For the designated, not-yet-approved business Proposal, the reviewer writes or replaces `## Review` in that Proposal under `dev-proposal/references/lifecycle.md`. Put the verdict first and summarize the report within that section. Do not modify anything outside it. For other review objects, return the report without writing it into the artifact.
+For the designated, not-yet-approved business Proposal, the reviewer writes or replaces `## Review` in that Proposal under `df-proposal/references/lifecycle.md`. Put the verdict first and summarize the report within that section. Edit only `## Review` and the corresponding header `Review` line. Every formal Proposal review (including re-reviews and non-passing verdicts) writes and validates the record before reporting completion. This is part of the review assignment and needs no separate authorization. For other review objects, return the report without writing it into the artifact.
 
 Review does not authorize implementation, approval or status changes. Return findings to the document owner. Re-review fixes and their direct impact; aim to converge in two rounds without hiding grounded findings or reopening accepted choices. The controlling workflow handles approval, implementation and acceptance.
 
 ## References
 
 - `references/review-rubric.md` — detailed checks, evidence probes and examples by mode.
-- `dev-proposal`, `dev-doc-master`, `space-master` — governing document and rule standards.
+- `df-proposal`, `dev-doc-master`, `space-master` — governing document and rule standards.

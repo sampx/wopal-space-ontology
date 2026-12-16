@@ -2,7 +2,7 @@
 
 Detail behind the questions, per mode. Load this when a question needs its full method, the command cookbook, or a worked example.
 
-**Purpose reminder**: this review answers "will this work if executed or adopted as written". Form is owned elsewhere — `flow.sh plan check` for dev-flow Plans, `wopal space evo check` for evolution proposals, `dev-proposal/scripts/verify-proposals.py` for business Proposals, `scripts/verify-docset.py` for the doc-master document set.
+**Purpose reminder**: this review answers "will this work if executed or adopted as written". Form is owned elsewhere — `flow.sh plan check` for dev-flow Plans, `df-proposal/scripts/verify-proposals.py` for business Proposals, `scripts/verify-docset.py` for the doc-master document set.
 
 Contents:
 1. [Reading the artifact](#1-reading-the-artifact)
@@ -175,9 +175,11 @@ Any new third-party dependency in the Plan needs a stated reason the ladder cann
 
 Leanness alone never blocks; report evidenced needless cost as Warning and technical preferences only as useful suggestions. No mandatory line or dependency reduction estimates.
 
-### Evolution-proposal capability gate
+### Ontology Proposal capability gate
 
-On top of Q1–Q4, an ontology evolution proposal's deliverable must satisfy the platform's own capability standards:
+Verify that each project Proposal (including ontology) authorizes production changes only inside its owning project. A product Proposal coordinates child Proposals for cross-project goals; dependency links confer no write authority.
+
+On top of P1–P5, an ontology Proposal's deliverable must satisfy the platform's own capability standards:
 
 - frontmatter `name` + `description`; triggering conditions live in the description
 - body = workflow, output, notes; long content offloaded to `references/`
@@ -199,7 +201,7 @@ Locate the sentence that chooses. Then test it two ways:
 1. **State the choice from memory.** Close the proposal. Can you say what was chosen and what was excluded? If not, the reader will invent the answer during implementation.
 2. **Test the boundary.** Does the proposal say what it will not do? An empty boundary is not a scope; it is a blank cheque.
 
-Build a compact evidence map (authority or confirmed decision → target section → expected behavior and acceptance). Select applicable domains from `dev-proposal/references/practices.md` and apply the five-point behavior coverage from `dev-doc-master`. Exercise concrete normal, failure and boundary scenarios: actors, inputs, owners, state transitions, defaults, permissions, side effects, partial failure, recovery and compatibility. Check definitions against the glossary and owning DESIGN. If two independent implementers could legitimately choose materially different responsibilities, state, interfaces or behavior, identify the missing decision and divergent outcome. Missing material decisions or critical contracts block readiness; harmless implementation freedom is not a finding. Compare available settled discussion conclusions with the specification; disclose unavailable discussion evidence rather than assuming decisions.
+Build a compact evidence map (authority or confirmed decision → target section → expected behavior and acceptance). Select applicable domains from `df-proposal/references/practices.md` and apply the five-point behavior coverage from `dev-doc-master`. Exercise concrete normal, failure and boundary scenarios: actors, inputs, owners, state transitions, defaults, permissions, side effects, partial failure, recovery and compatibility. Check definitions against the glossary and owning DESIGN. If two independent implementers could legitimately choose materially different responsibilities, state, interfaces or behavior, identify the missing decision and divergent outcome. Missing material decisions or critical contracts block readiness; harmless implementation freedom is not a finding. Compare available settled discussion conclusions with the specification; disclose unavailable discussion evidence rather than assuming decisions.
 
 Approval trail:
 
@@ -211,7 +213,7 @@ Approval trail:
 | Substantive adjustment after approval lacks user authorization | unapproved new scope → BLOCKER; explicit user authorization not yet integrated into current Proposal → WARNING |
 | `Status: approved` with no approval block | the verifier catches the shape; report it as unauthorized content, not a formatting nit |
 
-**Do not accept a valid format as proof of approval.** The verifier checks that the fields exist and read correctly. Only the conversation establishes that a human granted them. When the authorization evidence is unavailable, disclose it in other notes rather than assuming either way. Before acceptance, the Proposal owner integrates explicit user-authorized adjustments under `dev-proposal` without duplicate approval.
+**Do not accept a valid format as proof of approval.** The verifier checks that the fields exist and read correctly. Only the conversation establishes that a human granted them. When the authorization evidence is unavailable, disclose it in other notes rather than assuming either way. Before acceptance, the Proposal owner integrates explicit user-authorized adjustments under `df-proposal` without duplicate approval.
 
 ### 6.2 P2 — Do the stated facts hold?
 
@@ -221,7 +223,7 @@ Independently discover applicable `AGENTS.md`, product PRD/architecture, project
 
 ### 6.3 P3 — Are decisions final and historically sound?
 
-Check the final choice and scope in the target itself. Review separate Design Decisions rationale only where dev-proposal requires lasting context; genuine rejected options and residual consequences may explain the choice, never authorize implementation alternatives. Do not demand invented alternatives or a separate rationale section. Then check the supersession ledger:
+Check the final choice and scope in the target itself. Review separate Design Decisions rationale only where df-proposal requires lasting context; genuine rejected options and residual consequences may explain the choice, never authorize implementation alternatives. Do not demand invented alternatives or a separate rationale section. Then check the supersession ledger:
 
 | Situation | Verdict |
 |---|---|

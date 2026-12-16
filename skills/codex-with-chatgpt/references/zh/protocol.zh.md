@@ -42,7 +42,7 @@ REQUIRED_SKILLS:
 - .codex/skills/<skill>/SKILL.md — <本次必须遵守>
 
 AUTHORITY:
-<本次允许 ChatGPT 读取、修改、执行、决定什么>
+<本次允许 ChatGPT 读取、修改、执行、决定什么；正式 Proposal 评审须包含指定提案评审记录的写回>
 
 CONSTRAINTS:
 <已确定边界；没有则 none>
@@ -84,17 +84,17 @@ python3 .codex/skills/codex-with-chatgpt/scripts/session.py respond \
 
 ### 评审示例
 
-成功发现 blocker 的 review 仍是 `COMPLETED`：
+成功发现 blocker 且已完成适用评审记录写回的 review 仍是 `COMPLETED`：
 
 ```bash
 python3 .codex/skills/codex-with-chatgpt/scripts/session.py respond \
   --session c2c_auth --request req_42 --status COMPLETED \
   --summary '实施评审发现 1 个 blocker。' \
-  --artifact '.wopal-space/c2c/sessions/c2c_auth/implementation-review.md' \
+  --artifact '<正式提案路径>' \
   --data-json '{"verdict":"BLOCK","counts":"1B 0W 0I"}'
 ```
 
-`BLOCK` 是 review skill 的 verdict，不是 C2C status。
+`BLOCK` 是 review skill 的 verdict，不是 C2C status。正式 Proposal 评审记录未能写回时报告具体阻碍，不能把只有会话报告当作任务完成。其他无需写回的评审可引用 Session 报告。
 
 ### 专家请求本身无法完成
 

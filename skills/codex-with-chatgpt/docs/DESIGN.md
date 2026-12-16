@@ -1,7 +1,7 @@
 # Codex with ChatGPT — Session-based Expert Collaboration Adapter
 
 > **Status**: Active
-> **Updated**: 2026-10-23
+> **Updated**: 2026-12-15
 
 ## 1. Positioning
 
@@ -120,11 +120,11 @@ May implement Plan Task 3, edit code/tests and run verification; do not commit o
 ```
 
 ```text
-Review only; do not modify the reviewed change.
+Review the specified version, run necessary checks, and write the review record in the designated Proposal under the review skill. Do not revise the design, implementation, tests or acceptance criteria, or commit.
 ```
 
 ChatGPT 不得从“自己有写权限”推断“本次允许写”。请求 authority、owning skill 与用户授权
-共同决定可写面。
+共同决定可写面。正式 Proposal 评审请求包含评审记录写回职责，主控须提供可写提案路径及对应受检版本，不另行申请授权。
 
 ## 5. Reviewer override
 
@@ -461,7 +461,7 @@ Codex 可以直接委派一个实施任务给 ChatGPT：
 
 ### 13.4 Review
 
-C2C 模式下全部 review 由 ChatGPT 完成，Rook 不再参与。review report 默认写 Session directory。
+C2C 模式下全部 review 由 ChatGPT 完成，Rook 不再参与。正式 Proposal 评审每轮按适用技能写回原提案后汇报；额外报告可写 Session directory，不能替代正式记录。
 
 ### 13.5 Debug / implementation assistance
 

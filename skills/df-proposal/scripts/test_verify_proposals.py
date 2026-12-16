@@ -6,7 +6,7 @@ suite never touches a real repository. Assertions target the observable
 contract: the exit code, the machines-readable issue codes, and the fact that a
 broken tree reports the specific defect rather than a generic failure.
 
-Run: python3 skills/dev-proposal/scripts/test_verify_proposals.py
+Run: python3 skills/df-proposal/scripts/test_verify_proposals.py
 """
 
 from __future__ import annotations
@@ -681,6 +681,92 @@ class LinkTests(BaseCase):
         proposals = self._space_tree("../../../DESIGN.md")
         (proposals.parent / "DESIGN.md").write_text("# D\n", encoding="utf-8")
         self.assertPassAt(proposals)
+
+    def test_ontology_links_use_registered_depth_in_both_worktrees(self) -> None:
+        self.tree.init_space()
+        space = self.tree.root
+        registered = space / ".wopal"
+        registered.mkdir()
+        def git(root: Path, *args: str) -> None:
+            subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
+
+        git(registered, "init", "-q")
+        git(registered, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+            "commit", "--allow-empty", "-qm", "baseline")
+        candidate = space / ".worktrees" / "ontology-test"
+        git(registered, "worktree", "add", "--detach", str(candidate))
+        external = self.tree.write("projects/other/docs/DESIGN.md", "# Other\n")
+        incoming = self.tree.write("docs/products/test/note.md", "")
+        rel = "docs/proposals/proposed/architecture/2026-11-20-ontology-links.md"
+        for checkout in (registered, candidate):
+            body = PROPOSED_BODY.replace("## Proposal\n", "## Proposal\n\n"
+                "See [other](../../../../../projects/other/docs/DESIGN.md).\n")
+            self.tree.write(str((checkout / rel).relative_to(space)),
+                            proposal("Ontology links", "Status: proposed", body=body))
+        incoming.write_text(f"[Ontology](../../../.wopal/{rel})\n", encoding="utf-8")
+        for checkout in (registered, candidate):
+            result = self.assertPassAt(checkout / "docs/proposals", "--json", "--link-scope", str(incoming.parent))
+            self.assertEqual(json.loads(result.stdout)["counts"]["warnings"], 0, result.stdout)
+        # An inbound link must be checked against the candidate, not the still-live registered copy.
+        (candidate / rel).unlink()
+        self.tree.write(str((candidate / rel.replace("ontology-links", "new-links")).relative_to(space)),
+                        proposal("New links", "Status: proposed"))
+        result = run(candidate / "docs/proposals", "--json", "--link-scope", str(incoming.parent))
+        self.assertIn("LINK_BROKEN_OUTBOUND", codes(result), result.stdout)
+        self.assertTrue(external.is_file())
+
+    def test_space_anchored_ontology_proposal_links_use_candidate_targets(self) -> None:
+        self.tree.init_space()
+        space = self.tree.root
+        registered = space / ".wopal"
+        registered.mkdir()
+
+        def git(root: Path, *args: str) -> None:
+            subprocess.run(["git", "-C", str(root), "-c", "user.name=Fixture",
+                            "-c", "user.email=fixture@example.invalid", *args],
+                           check=True, capture_output=True)
+
+        directory = "docs/proposals/proposed/architecture"
+        source = f"{directory}/2026-11-20-source.md"
+        old = f"{directory}/2026-11-20-old.md"
+        new = f"{directory}/2026-11-20-new.md"
+
+        def write_source(checkout: Path, target: str) -> None:
+            body = PROPOSED_BODY.replace("## Proposal\n", "## Proposal\n\n"
+                                        f"See [target](../../../../../.wopal/{target}).\n")
+            self.tree.write(str((checkout / source).relative_to(space)),
+                            proposal("Source", "Status: proposed", body=body))
+
+        git(registered, "init", "-q")
+        write_source(registered, old)
+        self.tree.write(f".wopal/{old}", proposal("Old target", "Status: proposed"))
+        git(registered, "add", "--", source, old)
+        git(registered, "commit", "-qm", "baseline proposals")
+        candidate = space / ".worktrees" / "ontology-body-links"
+        git(registered, "worktree", "add", "--detach", str(candidate))
+        candidate_root = candidate / "docs/proposals"
+        for checkout in (registered, candidate):
+            with self.subTest(snapshot=checkout.name):
+                result = self.assertPassAt(checkout / "docs/proposals", "--json")
+                self.assertEqual(warning_codes(result), [], result.stdout)
+
+        git(candidate, "rm", "--", old)
+        git(candidate, "commit", "-qm", "delete target from candidate")
+        with self.subTest(snapshot="candidate deleted target"):
+            self.assertTrue((registered / old).is_file())
+            result = run(candidate_root, "--json")
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertEqual(codes(result), ["LINK_BROKEN_OUTBOUND"], result.stdout)
+
+        write_source(candidate, new)
+        self.tree.write(str((candidate / new).relative_to(space)),
+                        proposal("New target", "Status: proposed"))
+        git(candidate, "add", "--", source, new)
+        git(candidate, "commit", "-qm", "link to candidate-only target")
+        with self.subTest(snapshot="candidate added target"):
+            self.assertFalse((registered / new).exists())
+            result = self.assertPassAt(candidate_root, "--json")
+            self.assertEqual(warning_codes(result), [], result.stdout)
 
     def test_external_and_anchor_links_are_ignored(self) -> None:
         self.tree.write(

@@ -100,22 +100,7 @@ The point of a proposal is not to archive what happened; it is to make the same 
 
 ## Decide whether a proposal is needed first
 
-**A proposal is the exception, not the default.** Small maintenance — a wording fix, a wrong rule corrected, a bloated rule removed, a missing constraint added, a broken reference repaired — lands directly on the registered `space/<name>` branch through instant mode: no proposal, no working branch, no extra worktree, no waiting. Never escalate a small correction into a formal proposal, and never tell the user one is required.
-
-A formal proposal is for evolution that needs its own design, implementation, review, or validation boundary. Before creating one, explicitly ask the person who raised the problem whether they want a proposal; do not create one automatically merely because the target is a reusable capability.
-
-Prefer direct maintenance when all of the following describe the work:
-
-- the capability owner is clear; for a new capability, its kind, purpose, and complete-asset boundary are also clear, with no ownership split;
-- the expected change touches fewer than 10 files;
-- no dedicated automated test, human validation, or multi-stage validation flow is needed;
-- the change does not alter a cross-capability contract, assembly model, loading lifecycle, or high-risk migration boundary.
-
-Make this kind of change directly on the registered `space/<name>` branch and commit it by name through instant mode. Do not create a proposal, working branch, or extra worktree.
-
-**Adding a complete Skill / Rule / Command is not, by itself, a Proposal trigger.** If ownership, purpose, scope, and assembly intent are clear and the low-risk conditions above hold, maintain it directly. Recommend a formal proposal only when the change itself needs a separate design boundary, such as a cross-capability contract change, assembly-model or loading-lifecycle change, high-risk migration, dedicated testing, or multi-stage validation. Run `wopal space evo new` only after the user confirms that choice.
-
-When the boundary is unclear, ask whether the user wants a proposal instead of silently choosing the heavier workflow.
+Ontology bug fixes and capability evolution require an ontology Proposal; do not open an Issue on the fork or upstream. Use `df-proposal` to check settled design and current authorization. Observation does not automatically create a Proposal: confirm with the requester before writing one. Pure synchronization and assembly retain their own authorization and do not bypass design review, approval, or acceptance for ontology changes.
 
 ## Generalize first
 
@@ -142,56 +127,19 @@ Entering the capability pool does not imply that a capability must enter a type 
 
 ## Write it
 
-Only enter this section after the user has explicitly confirmed that a proposal is wanted.
-
-Use `wopal space evo new "<title>"` to create `docs/evolutions/<name>.md` from `templates/proposal.md`, then fill the template completely.
-
-- Write in the user's preferred language; preserve the template headings and field labels.
-- Preserve the primary target capability's canonical name; prefer a short, recognizable 2–3 segment `<capability>-<topic>` slug.
-- Anchor every material claim in evidence; mark unverified statements as unverified.
-- Keep one coherent change per proposal; few and strong beats many and weak.
-
-Once written, the proposal waits for the user to read it. Landing begins only after approval.
-
----
+After explicit confirmation to write a Proposal, load `df-proposal` and use its unified template in the ontology repository's `docs/proposals/`. Cover capability ownership and Assembly Intent where relevant; use no separate template or implementation stage. Query the new format through `wopal space proposal list/view` without needing a Flow Node; read legacy records in place and preserve frozen archives. Obtain independent design review and user approval before implementing.
 
 # Landing an approved proposal
 
-The state machine is fixed:
+The controller uses `dev-flow` ontology Direct for implementation orchestration, independent review, and user acceptance. This skill owns the ontology-specific Git and assembly guidance, not a separate lifecycle. The controller coordinates approved implementation; if delegated, Fae does not commit, edit Proposals, or move state. Synchronization and contribution are authorized separately.
 
-```text
-draft → accepted → implementing → validating → archived
-```
-
-Its vocabulary is deliberately different from `dev-flow`; do not mix or “unify” them. Review is not a stage: it is a mandatory gate inside `implementing`, before the user is invited to validate.
-
-## Main flow
-
-1. The **user approves** the proposal.
-2. **Wopal** runs `accept`, then enters `implementing`.
-3. **Fae** implements; it does not commit or edit the proposal.
-4. **Wopal** verifies each task, backfills the record, and lands that task's asset changes and record in one commit.
-5. **Rook** performs implementation review; findings are reworked and re-reviewed while still in `implementing`.
-6. After review passes, **Wopal** enters `validating` and lets the user choose validation form; recommend branch switch first, use integrate-first only on explicit user choice.
-7. The **user** validates and confirms the result; integration happens only after an explicit go.
-8. **Wopal** archives; `space sync`, upstream PR publication, and deletion remain separate user decisions.
-
-Before landing, read [`references/landing.md`](references/landing.md). For concrete command arguments, refusal conditions, or sparse-worktree mechanics, then read [`references/commands.md`](references/commands.md).
-
-## Defect repair vs evolution
-
-- **Defect**: agreed behavior is implemented incorrectly → use `wopal space evo commit` in instant mode; no proposal.
-- **Direct capability maintenance**: a bounded, clearly owned change with no dedicated test/validation flow may land directly; creating one complete Skill / Rule / Command does not automatically escalate it to a Proposal.
-- **Formal evolution**: cross-capability contracts, assembly-model or loading-lifecycle changes, high-risk migrations, or changes that need dedicated testing / staged validation → recommend the proposal lifecycle, but create the proposal only after explicit user confirmation.
-- When the distinction is unclear, ask whether the user wants a proposal. Do not silently escalate to a formal proposal or bypass a formal flow the user requested.
-
----
+Before ontology Git writes, read [Ontology Git Operations](references/ontology-git.md); use `scripts/ontology-worktree.sh` only for creation or reuse.
 
 # Maintaining ontology and space capabilities
 
 This skill also owns the maintenance entrypoint for ontology / space status, synchronization, capability assembly, and upstream contribution.
 
-- For `space status/sync`, `ontology status/sync`, capability add/remove, untracked-path protection, or delivering a new capability into a space, read [`references/maintenance.md`](references/maintenance.md).
+- For `space status/sync`, `ontology status/sync`, capability add/remove, or untracked-path protection, read [`references/maintenance.md`](references/maintenance.md).
 - Before creating, revising, retrying, or closing an upstream PR, also read [`references/contribution.md`](references/contribution.md).
 - Synchronization authorization does not authorize PR publication, merge, or deletion; each remains a separate user decision.
 - A merged contribution with a retained contribution worktree or branch is unfinished closeout work: surface the residue in the same interaction and obtain the user's cleanup decision before concluding. If the current instruction already authorizes cleanup for that PR, proceed without asking again; ordinary sync still never implies deletion.
@@ -200,8 +148,8 @@ This skill also owns the maintenance entrypoint for ontology / space status, syn
 
 # Boundaries
 
-- **Maka writes proposals only.** Its write scope is `docs/evolutions/`; it never edits capability assets.
-- **Wopal orchestrates, Fae implements, Rook gates.** Nothing uploads or publishes automatically.
+- **Maka writes proposals only.** Its write scope is `docs/proposals/proposed/`; it never edits capability assets.
+- **Wopal orchestrates, Fae implements when delegated, Rook gates.** Nothing uploads or publishes automatically.
 - `/wopal:evolve` and `/wopal:distill` belong to the memory-evolution loop; if distilled memory calls for ontology change, it still enters this workflow.
 - `wopal/ontology-maintain` is only a thin trigger for this skill; it does not define another protocol.
 - Implement capabilities in the assembled `.wopal` worktree or derived isolation; upstream publication uses a separate contribution worktree.
@@ -209,10 +157,6 @@ This skill also owns the maintenance entrypoint for ontology / space status, syn
 # References
 
 - Capability ownership and routing boundaries: `references/capability-routing.md`
-- Proposal landing workflow: `references/landing.md`
-- `wopal space evo` command contract: `references/commands.md`
 - Ontology / space maintenance: `references/maintenance.md`
 - Upstream PR creation, revision, and closeout: `references/contribution.md`
-- Proposal template: `templates/proposal.md`
-- State-machine design: `docs/DESIGN-evolution.md`
 - Assembly / sparse-isolation background: `docs/DESIGN-distribution.md`

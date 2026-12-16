@@ -40,15 +40,9 @@ Read this file for status inspection, space / ontology synchronization, capabili
 
 Capability content and assembly scope are separate facts. A formal new capability that is kept enters Ontology Git; whether it becomes a type default or only mounts in the current Space is an independent assembly decision. `include` / `exclude` only express the current Space's delta and do not decide whether shared content may upload.
 
-Under the target contract, `space capability add` can adopt a complete new capability that already exists in the current Space worktree, then perform the requested type-default or space-local assembly. **Until the CLI version in use supports that automatic adoption, perform the equivalent maintenance manually: widen sparse safely, commit the complete asset to the registered Space branch, then update the archetype or Space `include`.**
+Proposal implementation, independent review, acceptance, document closeout, and local integration follow the `dev-flow` ontology Direct delivery procedure. Local integration does not trigger synchronization, assembly selection changes, or contribution.
 
-## Delivering a new capability into a space
-
-1. Land the asset on the registered Space branch (`integrate --confirm` first for a proposal).
-2. `wopal space sync --confirm`. The pool resolves from `local main`; this order is not optional.
-3. `wopal space capability add <kind>:<ref>` for every new asset — skills, commands, and rules alike.
-4. Verify: `git -C <space>/.wopal ls-files -v <path>` all `H`; `wopal space capability list --json` `location` exists.
-5. `archive` renames the proposal to `archived/YYYYMMDD-<name>.md`. Repair inbound links to the old path in the same change; report, do not edit, files holding someone else's uncommitted work.
+Use `wopal space capability add/remove` at the appropriate scope only when an assembly selection actually needs to change and is authorized. Check the effective sparse range, files on disk, and discovery via `wopal space capability list --json`. If the required asset is not in the capability pool, check its branch and assembly source; obtain separate authorization if synchronization is needed.
 
 ## Untracked working-tree protection
 

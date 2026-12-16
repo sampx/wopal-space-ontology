@@ -1,10 +1,14 @@
 ---
 name: dev-flow
 description: >
-  Use for Issue management (create, query, edit, merge, close) and for creating, revising, or advancing two kinds of implementation Plans: an explicitly chosen Plan for an Issue within settled design requiring no new Proposal, or an approved Proposal with Delivery: plan. Managing Issues does not start a Plan. Proposal discussion or writing, direct implementation, and independent review alone do not trigger this skill.
+  Use for Issue management (create, query, edit, merge, close) and for creating, revising, or advancing two kinds of implementation Plans: an explicitly chosen Plan for an Issue within settled design requiring no new Proposal, or an approved Proposal with Delivery: plan. Managing Issues does not start a Plan. Also use for approved ontology Direct delivery. Proposal authoring and independent review do not trigger it by themselves.
 ---
 
 # dev-flow — Issue Management and Implementation Plan Lifecycle
+
+## Public ontology Direct delivery
+
+For approved ontology Direct, use `references/delivery.md` and the `wopal space df` record; do not use the legacy Python workflow or Active Plan Graph below. During the cutover pause ordinary-project formal implementation not yet onboarded and old Plan writes; do not run both entries. Ontology Plan is not enabled here.
 
 ## Controller responsibilities
 
@@ -45,13 +49,13 @@ A Plan is optional implementation orchestration. Create Plans only through the t
 
 - Approved Proposal with `Delivery: plan` → organize implementation under its target, contracts, acceptance, and unchanged governing design constraints; `Delivery: direct` → route to `df-implement` without creating a Plan.
 - Issue within settled design → create a Plan only when scope is settled, no new Proposal is needed, and Plan delivery has been explicitly chosen. Other bounded work goes directly to implementation; complexity, task count, or parallelism alone does not authorize a Plan.
-PRD, product DESIGN, and Phase provide product intent, architectural constraints, and traceability. Route unresolved material design decisions to `dev-proposal` for discussion and approval; do not derive implementation Plans directly from these context documents.
+PRD, product DESIGN, and Phase provide product intent, architectural constraints, and traceability. Route unresolved material design decisions to `df-proposal` for discussion and approval; do not derive implementation Plans directly from these context documents.
 
 A Plan organizes implementation of the settled solution. Synchronize present-state DESIGN and affected glossary after verified implementation, not in advance.
 
 Before submission, read `references/plan-guide.md` for design-source selection, Task derivation and acceptance coverage. Resolve material design choices upstream; do not turn design approval into implementation Tasks. The controller keeps the Plan consistent with its authorization.
 
-After approval, maintain workflow records (status, checkboxes, AC commands, Done evidence) normally. If a substantive target, scope, interface or acceptance change is needed, stop affected work and return the decision to the user. For explicitly authorized Proposal adjustments, follow `dev-proposal` to maintain the current Proposal, coordinate Task/AC changes, and use `df-implement` for delivery sync. No duplicate approval or new state.
+After approval, maintain workflow records (status, checkboxes, AC commands, Done evidence) normally. If a substantive target, scope, interface or acceptance change is needed, stop affected work and return the decision to the user. For explicitly authorized Proposal adjustments, follow `df-proposal` to maintain the current Proposal, coordinate Task/AC changes, and use `df-implement` for delivery sync. No duplicate approval or new state.
 
 ## Lifecycle
 
@@ -207,7 +211,7 @@ When implementation or validation reveals disagreement among the authorized targ
 
 - **Implementation problem**: the authorized target, unchanged constraints, and approved Plan already answer it → fix code within the current boundaries and re-verify.
 - **Plan problem**: implementation arrangement needs a substantive revision without changing the authorized target → explain cause and impact, get user confirmation, then revise the Plan and sync its Issue where applicable.
-- **Design problem**: a target solution or existing design decision must change → stop affected implementation. For Proposal-driven work, maintain explicit user-authorized adjustments to the current Proposal under `dev-proposal`; for other work requiring a new design decision, form and approve a Proposal before coordinating subsequent implementation. Synchronize present-state DESIGN under `df-implement` after verified implementation.
+- **Design problem**: a target solution or existing design decision must change → stop affected implementation. For Proposal-driven work, maintain explicit user-authorized adjustments to the current Proposal under `df-proposal`; for other work requiring a new design decision, form and approve a Proposal before coordinating subsequent implementation. Synchronize present-state DESIGN under `df-implement` after verified implementation.
 
 Do not use `reset` as a substitute for this decision. `reset` is destructive and runs only on explicit user request.
 
@@ -273,7 +277,7 @@ Do not load a separate worktree-management skill to take over worktrees already 
 |---|---|
 | `approve --confirm` | explicit approval of the current Plan |
 | substantive approved-Plan change | explicit confirmation of that Plan revision |
-| Change to a design decision or target solution | explicit user authorization; maintain the Proposal under `dev-proposal` and synchronize present-state DESIGN from verified results |
+| Change to a design decision or target solution | explicit user authorization; maintain the Proposal under `df-proposal` and synchronize present-state DESIGN from verified results |
 | user validation result | explicit pass confirmation or failure feedback |
 | `integrate --confirm` | when a work branch exists, explicit authorization to write this Delivery to the integration branch |
 | `verify --confirm` | explicit confirmation of that Plan's validation result and authorization to advance its state |

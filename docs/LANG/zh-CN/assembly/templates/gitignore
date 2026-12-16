@@ -25,3 +25,6 @@ Thumbs.db
 # 空间运行时（临时文件）
 .wopal-space/.tmp/
 .wopal-space/logs/
+/.wopal-space/flow-graph.json
+/.wopal-space/flow-graph.json.*
+/.worktrees/

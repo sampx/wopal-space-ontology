@@ -1,7 +1,7 @@
 # Ontology — Space Soul, Regulations and Capability Genome Toolkit
 
 > **Status**: Active
-> **Updated**: 2026-12-14
+> **Updated**: 2026-12-16
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
 
@@ -48,7 +48,7 @@ ontology 由装配定义与多类能力资产构成。下表把每个模块映�
 | 辅助脚本   | ontology 维护与开发辅助（仓库资产，不随空间装配物化）    | -                             | `./DESIGN-capabilities.md`   |
 | 分发与物化 | 来源输入、装配 worktree 物化与运行时加载衔接            | -                             | `./DESIGN-distribution.md`   |
 | 进化闭环   | 能力演化、同步与防污染审查                              | `skills/ontology-evolution/`  | `./DESIGN-evolution.md`      |
-| 开发工作流 | 决定记录、实施前评审与文档底座的协作契约                | `skills/dev-doc-master/`、`skills/dev-proposal/`、`skills/df-proposal-review/`、`skills/df-implement/`、`skills/df-implement-review/`、`rules/coding-workflow.md`、`commands/cupdate-proposal.md` | `./DESIGN-coding-workflow.md` |
+| 开发工作流 | 决定记录、实施前评审与文档底座的协作契约                | `skills/dev-doc-master/`、`skills/df-proposal/`、`skills/dev-flow/`、`skills/df-proposal-review/`、`skills/df-implement/`、`skills/df-implement-review/`、`rules/coding-workflow.md`、`commands/cupdate-proposal.md` | `./DESIGN-coding-workflow.md` |
 
 装配定义与能力资产是两个层级的语义：装配定义回答「空间该长什么样、该装什么能力」，能力资产是「可被装配的武器本身」。装配定义本身不作为能力资产被装配单声明；其内容作为始终装配清单成员无条件物化进空间（清单与机制见 `./DESIGN-assembly.md` 的 Sparse Materialization Mechanics）。分发与物化模块的大部分实现位于 Ellamaka 与 Wopal CLI 仓库，本设计只描述其契约，因此没有本体侧的载体目录。
 
@@ -104,7 +104,7 @@ ellamaka 在 wopal-space mode 下从 ontology 加载：
 | `wopal space sync`                         | 与 local main 双向对齐                          |
 | `wopal space capability add/remove`        | 增删空间装配能力                                |
 | `wopal space capability list`              | 查询空间有效能力集（skill / rule / tool，全局+空间） |
-| `wopal space evo <family>`                 | 本体进化提案状态机、隔离实施与集成              |
+| `wopal space proposal list/view`、`wopal space df` | 只读提案查询与实施事实记录；本体 Git 由主控按技能指导操作 |
 | `wopal ontology install/list/status/sync`  | 本体安装、列举、来源链状态与对齐                |
 | `wopal ontology capability list`           | 只读列出本体能力池的全部能力                    |
 
@@ -219,7 +219,7 @@ Runtime 维护由 ontology commands 驱动：`/init`（结构校准）、`/wopal
 
 代码项目开发流程由 `dev-flow` 拥有，状态机为 `planning → reviewing → executing → verifying → done → archived`。`approve --confirm` 确认当前 Plan 版本并进入 `executing`，`complete` 进入 `verifying`，`verify --confirm` 进入 `done`，`archive` 结束。Plan 内容与生命周期状态记在 Plan 文件的 `Status` 字段；`submit` 到 `archive` 之间的实施依赖与顺序记在 `.wopal-space/plans/active-graph.json`。每个 Plan Task 固定目标、范围、公开契约与可验证完成条件，内部实施步骤由实施 Agent 依据最新代码确定。
 
-本体能力进化流程由 `ontology-evolution` 拥有，状态机为 `draft → accepted → implementing → validating → archived`。提案默认不带 Issue 载体；推进状态记在提案的 `Stage` 字段，由 `wopal space evo` 命令族维护。两套流程的对象不同：前者面向 `projects/` 下的代码仓库，后者面向空间自身的本体能力资产，字段名与词表都不重叠。进化提案文档位于本体仓库 `docs/evolutions/`，与它所改变的能力资产同行一条分发链路；实施、隔离与交付纪律见 `./DESIGN-evolution.md`。
+本体使用统一 Proposal 格式（[统一 Proposal 与本体进化流程](./proposals/implemented/process/2026-12-01-unify-proposal-flow.md)）与 `dev-flow` 本体 Direct，`ontology-evolution` 提供专业操作指导。本体修复与进化不使用 Issue；提案与能力同属本体版本历史，实施状态仅记在 Flow Graph。注册分支为基线，默认隔离，用户明确授权时才直接在注册分支实施。详见 `./DESIGN-evolution.md`。
 
 跨项目 Plan 编排方向（依赖 DAG、排期与受控自动实施）尚在产品设计阶段，其范围与验收记录在产品仓库 `docs/products/wopal-space/phases/wopal-space-p4-plan-orchestration.md`。ontology 只发布能力装配与版本，不含工作流状态机，技能也不依赖调度器才能独立使用。
 
@@ -229,9 +229,9 @@ Runtime 维护由 ontology commands 驱动：`/init`（结构校准）、`/wopal
 
 1. **local main 是能力唯一真相源**：共享能力只在中央仓库维护，空间独有提交是待集成的进化，不是第二套能力池。
 2. **装配引用必须解析**：装配单、骨架或模板引用的任何能力缺失，都会让空间装配 fail closed，空间无法初始化。
-3. **`.gitignore` 与根 `AGENTS.md` 必须物化**：它们落在稀疏范围外会让敏感文件被误提交、启动入口缺失；删除或重命名由写入命令在提交前从 `HEAD` 恢复。
+3. **`.gitignore` 与根 `AGENTS.md` 必须物化**：它们落在稀疏范围外会让敏感文件被误提交、启动入口缺失；原生交付按稀疏和装配完整性核对。
 4. **运行时配置只写 `settings.local.jsonc`**：`settings.jsonc` 随空间分支汇入中央能力池，实例相关内容写入会污染所有空间。
-5. **能力内容与装配选择正交**：文件是否共享由是否进入本体 Git 决定，能力是否被某空间使用由装配单与 `space-meta.json` 的 `include` / `exclude` / `private` 决定。
+5. **能力内容与装配选择正交**：文件是否共享由是否进入本体 Git 决定，能力是否被某空间使用由装配单与 `space-meta.json` 的 `include` / `exclude` 决定。
 6. **加载链路改动以重启验证为准**：涉及 `agents/`、`skills/`、`commands/`、`rules/`、`plugins/` 的加载方式变化，须在用户重启 ellamaka 后确认实际加载结果。
 
 失败与恢复：
@@ -240,7 +240,6 @@ Runtime 维护由 ontology commands 驱动：`/init`（结构校准）、`/wopal
 | --- | --- | --- |
 | 装配引用悬空 | 空间初始化 fail closed，报缺失引用与 ontology source | 补齐能力资产或修正装配单，两者同批落地 |
 | 必需模板缺失 | 共享服务 fail fast，报告缺失模板，registry 与 active space 不变 | 在 `assembly/templates/` 补文件后重跑 |
-| 保护路径被删除或重命名 | 写入命令在提交前恢复，不产生提交 | 无需人工介入；若已提交，按内容变更修回 |
 | 配置文件被误改 | `settings.jsonc` 被写入实例内容，污染中央能力池 | 回退该文件，改写到 `settings.local.jsonc` |
 | 同步碰撞未跟踪文件 | `space sync` 在首个文件变更前拒绝并列出路径 | 用户决定保留则先纳管提交，否则移走或删除 |
 

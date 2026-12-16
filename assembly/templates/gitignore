@@ -25,6 +25,9 @@ Thumbs.db
 # Space runtime (transient)
 .wopal-space/.tmp/
 .wopal-space/logs/
+/.wopal-space/flow-graph.json
+/.wopal-space/flow-graph.json.*
+/.worktrees/
 
 # Private held content (CLI-managed; never committed)
 .wopal-space/state/held/

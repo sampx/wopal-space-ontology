@@ -33,7 +33,7 @@ A project present-state DESIGN is neither a speculative blueprint nor a transcri
 
 ## Shared contract coverage for target and present-state design
 
-The five-point checklist above is a semantic coverage test, not a mandatory section outline. Apply it to each material behavior contract according to the document's role: in a Proposal, define the intended new or changed behavior, reference unchanged governing constraints, and connect material outcomes to acceptance; in present-state DESIGN, describe verified delivered behavior. An inapplicable aspect need not create a section. A glossary defines concepts, not their runtime contracts. For target-design discussion, domain-specific coverage, and verification design, use `dev-proposal`.
+The five-point checklist above is a semantic coverage test, not a mandatory section outline. Apply it to each material behavior contract according to the document's role: in a Proposal, define the intended new or changed behavior, reference unchanged governing constraints, and connect material outcomes to acceptance; in present-state DESIGN, describe verified delivered behavior. An inapplicable aspect need not create a section. A glossary defines concepts, not their runtime contracts. For target-design discussion, domain-specific coverage, and verification design, use `df-proposal`.
 
 ## Parallel document synchronization
 

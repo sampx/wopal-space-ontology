@@ -69,9 +69,9 @@ C2C 不削弱前两层。
 - 只分析，不改文件；
 - 可以修改指定 DESIGN，不改代码；
 - 可以实施指定 Task，修改代码/测试并运行验证，但不 commit；
-- 只做评审，不修改被评审内容。
+- 正式评审：运行必要验证，按评审技能写回指定 Proposal 的评审记录；不修改方案、实施代码、测试或验收标准，不 commit。
 
-不要自行扩大权限。owning skill 对委派工作的限制仍然适用于 ChatGPT。
+不要自行扩大权限。owning skill 对委派工作的限制仍然适用于 ChatGPT。正式 Proposal 评审请求必须提供可写的正式提案路径及受检版本，写回评审记录是任务本身的职责，不另设授权，不用只读或只返回报告的指令阻断它。
 
 ## 评审替代
 
@@ -142,7 +142,7 @@ debug-notes.md
 evidence.patch
 ```
 
-不再创建 C2C 专用 `reviews/` 目录；评审报告归产生它的 Session。
+不再创建 C2C 专用 `reviews/` 目录；额外报告归产生它的 Session，正式 Proposal 评审记录按评审技能写回原提案。
 
 正式产物仍留在 owning skill 的 canonical 位置：
 
@@ -285,7 +285,7 @@ python3 $S respond \
   [--data-json '<任务特定 JSON>']
 ```
 
-评审报告优先放 Session：
+正式 Proposal 评审写回并校验原提案后，以原提案路径作为响应产物。仅补充报告或不要求写回的评审报告留在 Session：
 
 ```bash
 python3 $S respond \
@@ -293,11 +293,11 @@ python3 $S respond \
   --request req_04 \
   --status COMPLETED \
   --summary '实施评审发现 1 个 blocker。' \
-  --artifact '.wopal-space/c2c/sessions/c2c_auth/implementation-review.md' \
+  --artifact '<正式提案路径>' \
   --data-json '{"verdict":"BLOCK","counts":"1B 0W 0I"}'
 ```
 
-评审成功发现 Blocker 仍然是 `COMPLETED`；`BLOCK` 是 review skill 的 verdict。
+发现 Blocker 且完成规定写回，仍是 `COMPLETED`；`BLOCK` 是评审结论。若规定的写回无法完成，响应 `BLOCKED` 并说明阻碍。
 
 本次专家工作本身无法完成时：
 

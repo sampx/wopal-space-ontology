@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify a Business Proposal tree against the dev-proposal contract.
+"""Verify a Business Proposal tree against the df-proposal contract.
 
 Usage:
   python3 verify-proposals.py <proposals-root> [--json]
@@ -329,6 +329,8 @@ def _space_root(directory: str) -> Path | None:
     """
     current = Path(directory).resolve()
     for candidate in (current, *current.parents):
+        if candidate.name == ".wopal-space":
+            break  # Runtime fixtures below this directory are not projects of the live space.
         if (candidate / ".wopal-space" / "STRUCTURE.md").is_file():
             return candidate
     return None
@@ -342,6 +344,28 @@ def _ascending_segments(target: str) -> tuple[int, str]:
         ups += 1
         rest = rest[3:]
     return ups, rest.split("/", 1)[0] if rest else ""
+
+
+@functools.lru_cache(maxsize=None)
+def _common_git_dir(repository: Path) -> Path | None:
+    result = subprocess.run(
+        ["git", "-C", str(repository), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+        capture_output=True, text=True, check=False,
+    )
+    return Path(result.stdout.strip()).resolve() if result.returncode == 0 else None
+
+
+def _registered_ontology(repository: Path | None, space: Path | None) -> Path | None:
+    """Recognize the registered checkout or a linked worktree of that same Git repository."""
+    if repository is None or space is None:
+        return None
+    registered = space / ".wopal"
+    if _repository_root(str(registered)) != registered:
+        return None
+    if repository == registered:
+        return registered
+    common = _common_git_dir(repository)
+    return registered if common is not None and common == _common_git_dir(registered) else None
 
 
 def _anchor_violation(path: Path, target: str) -> str | None:
@@ -383,8 +407,12 @@ def _anchor_violation(path: Path, target: str) -> str | None:
     )
 
 
-def _check_links(path: Path, text: str, report: Report) -> None:
+def _check_links(path: Path, text: str, report: Report, candidate: Path | None) -> None:
     repository = _repository_root(str(path.parent))
+    space = _space_root(str(path.parent))
+    registered = _registered_ontology(repository, space)
+    coordinate = registered / path.relative_to(repository) if registered and repository else path
+    candidate_registered = _registered_ontology(candidate, space) if candidate != repository else registered
     for number, line, in_fence in _fence_aware_lines(text):
         if in_fence:
             continue
@@ -403,11 +431,23 @@ def _check_links(path: Path, text: str, report: Report) -> None:
                 continue
             resolved = (path.parent / target.split("#")[0]).resolve()
             outside_repository = repository is not None and not resolved.is_relative_to(repository)
-            if outside_repository:
-                violation = _anchor_violation(path, target)
+            ontology_inbound = (
+                candidate_registered is not None and candidate != repository
+                and resolved.is_relative_to(candidate_registered)
+            )
+            if outside_repository or ontology_inbound:
+                violation = _anchor_violation(coordinate, target)
                 if violation:
                     report.add("LINK_UNANCHORED_CROSS_PROJECT", path, violation, number)
                     continue
+                resolved = (coordinate.parent / target.split("#")[0]).resolve()
+                if candidate_registered and candidate and resolved.is_relative_to(candidate_registered):
+                    # Links to the ontology resolve in the checked snapshot, not
+                    # in a still-live registered checkout with different records.
+                    resolved = candidate / resolved.relative_to(candidate_registered)
+                    if not resolved.exists():
+                        report.add("LINK_BROKEN_OUTBOUND", path, f"broken relative link in candidate: {target}", number)
+                        continue
             if resolved.exists():
                 # Confirmed reachable. Whether it sits inside the repository is
                 # irrelevant once the target is really there.
@@ -427,7 +467,7 @@ def _check_links(path: Path, text: str, report: Report) -> None:
             report.add("LINK_BROKEN_OUTBOUND", path, f"broken relative link: {target}", number)
 
 
-def _check_link_scope(scope: Path, report: Report, seen: set[Path]) -> None:
+def _check_link_scope(scope: Path, report: Report, seen: set[Path], candidate: Path | None) -> None:
     """Check every Markdown file in a referring directory for broken links.
 
     The proposal tree only sees its own files. A design document one level up
@@ -441,10 +481,14 @@ def _check_link_scope(scope: Path, report: Report, seen: set[Path]) -> None:
         if any(part in _LINK_SCOPE_SKIP_DIRS for part in rel_parts):
             continue
         resolved = path.resolve()
+        if candidate and any(resolved.is_relative_to(root) for root in (
+            candidate / "docs/proposals/archived", candidate / "docs/evolutions/archived",
+        )):
+            continue
         if resolved in seen:
             continue
         seen.add(resolved)
-        _check_links(path, path.read_text(encoding="utf-8"), report)
+        _check_links(path, path.read_text(encoding="utf-8"), report, candidate)
 
 
 def _section_body(text: str, name: str) -> tuple[int | None, list[str]]:
@@ -599,7 +643,7 @@ def _archived_date_is_adjacent(text: str, status_line: int | None) -> bool:
     return bool(match) and _is_real_date(match.group(1))
 
 
-def inspect_file(path: Path, lifecycle: str, class_dir: str, report: Report) -> None:
+def inspect_file(path: Path, lifecycle: str, class_dir: str, report: Report, candidate: Path | None) -> None:
     report.scanned.add(path.resolve())
     text = path.read_text(encoding="utf-8")
     header = text[: _header_boundary(text)]
@@ -691,10 +735,10 @@ def inspect_file(path: Path, lifecycle: str, class_dir: str, report: Report) -> 
     _check_skeleton(path, text, lifecycle, report)
     _check_authorization(path, header, normalized, report)
     _check_review_records(path, text, lifecycle, normalized, report)
-    _check_links(path, text, report)
+    _check_links(path, text, report, candidate)
 
 
-def inspect_lifecycle_dir(root: Path, lifecycle: str, report: Report) -> None:
+def inspect_lifecycle_dir(root: Path, lifecycle: str, report: Report, candidate: Path | None) -> None:
     base = root / lifecycle
     for path in sorted(base.rglob("*.md")):
         parts = path.relative_to(base).parts
@@ -739,10 +783,10 @@ def inspect_lifecycle_dir(root: Path, lifecycle: str, report: Report) -> None:
                 f"filename date '{filename_match.group(1)}' is not a real calendar date",
             )
 
-        inspect_file(path, lifecycle, class_dir, report)
+        inspect_file(path, lifecycle, class_dir, report, candidate)
 
 
-def inspect_tree(root: Path, report: Report) -> None:
+def inspect_tree(root: Path, report: Report, candidate: Path | None) -> None:
     for entry in sorted(root.iterdir()):
         if entry.name == "INDEX.md":
             report.add(
@@ -775,7 +819,7 @@ def inspect_tree(root: Path, report: Report) -> None:
                 )
             continue
 
-        inspect_lifecycle_dir(root, entry.name, report)
+        inspect_lifecycle_dir(root, entry.name, report, candidate)
 
 
 def _resolve_root(raw: str) -> tuple[Path | None, Path | None]:
@@ -851,7 +895,8 @@ def main(argv: list[str]) -> int:
                 f"singular 'proposal/' sits next to 'proposals/': "
                 f"{path.relative_to(singular_sibling.parent)}",
             )
-    inspect_tree(root, report)
+    candidate = _repository_root(str(root))
+    inspect_tree(root, report, candidate)
 
     for raw_scope in args.link_scope:
         scope = Path(raw_scope).expanduser().resolve()
@@ -862,7 +907,7 @@ def main(argv: list[str]) -> int:
                 f"--link-scope directory not found: {raw_scope}",
             )
             continue
-        _check_link_scope(scope, report, report.scanned)
+        _check_link_scope(scope, report, report.scanned, candidate)
 
     if args.as_json:
         print(json.dumps(report.as_dict(), indent=2))

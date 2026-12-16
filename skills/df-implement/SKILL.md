@@ -30,7 +30,9 @@ For a Proposal-driven delivery, the current approved Proposal is the sole target
 
 ## direct mode starts in an isolated worktree
 
-When implementing an approved Proposal (`Delivery: direct`) or a standalone Issue, **load the `git-worktrees` skill and create an isolated worktree and feature branch before writing any code**. Never implement directly on the main (integration) branch by default — isolation keeps half-finished work off the main branch and out of parallel agents' way.
+For ontology Direct, the `dev-flow` controller prepares isolation with `ontology-evolution` or uses the explicitly authorized registered `.wopal` checkout. Do not load ordinary-project `git-worktrees` or create an Issue/Plan for ontology.
+
+For ordinary projects, when implementing an approved Proposal (`Delivery: direct`) or a standalone Issue, **load the `git-worktrees` skill and create an isolated worktree and feature branch before writing any code**. Never implement directly on the main (integration) branch by default — isolation keeps half-finished work off the main branch and out of parallel agents' way.
 
 For an approved Proposal, confirm its approved revision is committed on the integration branch that will serve as the worktree base. If the proposal exists only in the working tree, commit it first, then create the worktree from that commit.
 
@@ -67,15 +69,15 @@ python3 <skill-dir>/dev-doc-master/scripts/verify-docset.py <docs-dir> --main DE
 - `--check-sync` is the doc gate's switch: every governed delivery carries it, including pure internal refactors. `--pure-refactor` is recognized by the checker only when `--check-sync` is on — passing it alone runs no gate at all. For a pure internal refactor that touches no docs, run `--check-sync --base <delivery-base> --pure-refactor "<reason>"`: the gate executes as usual, and `--pure-refactor` only exempts the code change from the DESIGN-sync requirement while putting the reason on record for review. Using it to wave through a delivery that actually changed external behavior is treated as a contract violation in review.
 - Do not modify `verify-docset.py` itself and do not build a substitute; when the check fails, go back and fix the docs — not the script.
 
-**Proposal gate** — when the delivery touches business Proposal content or lifecycle, **load `dev-proposal` on demand** and run:
+**Proposal gate** — when the delivery touches business Proposal content or lifecycle, **load `df-proposal` on demand** and run:
 
 ```bash
-python3 <skill-dir>/dev-proposal/scripts/verify-proposals.py <proposals-root> [--link-scope <docs-dir>]...
+python3 <skill-dir>/df-proposal/scripts/verify-proposals.py <proposals-root> [--link-scope <docs-dir>]...
 ```
 
 `<skill-dir>` resolves the same way; `<proposals-root>` is the business's actual proposals root (product-level `docs/products/<product>/proposals/` or project-level `projects/<project>/docs/proposals/`), not wherever happens to be convenient. When a Proposal move, deletion, or rename can break links from external docs, pass each affected docs directory to `--link-scope` (repeatable), sized to the real reference scope.
 
-**Proposal sync** — Apply `dev-proposal`'s `references/lifecycle.md` and `references/supersession.md` to authorized adjustments, fact synchronization or migration. Migrate only after full delivery and user acceptance. The controller coordinates shared files.
+**Proposal sync** — Apply `df-proposal`'s `references/lifecycle.md` and `references/supersession.md` to authorized adjustments, fact synchronization or migration. Migrate only after full delivery and user acceptance. The controller coordinates shared files.
 
 **Quality gate** — when the project has a verification design, treat it together with `AGENTS.md` entry points as the daily guide; otherwise follow `rules/testing.md` to run the quality gates for the change (lint, format, typecheck, static test/architecture checks, plus the tests covering what you changed), and put the real command, candidate baseline, runtime environment, actual results, and `Not Verified` items in the report. Scale the scope to the change: run the layer matching the affected contracts first, and widen toward the project's full local replica only when shared foundations change or boundaries cross modules; the project's rules and verification design own that ladder — do not restate or invent it here. After dynamic scoped runs, inspect actual output to confirm new or expected tests genuinely executed (never substitute a green full suite or static listing for scoped verification). A gate that first runs in `pre-commit` or CI has run too late: the implementer verifies the change, not the hook.
 
@@ -140,7 +142,7 @@ A few easy-to-misjudge boundaries:
 
 If automated implementation needs a change to the target, scope or acceptance criteria, stop affected work, explain the concrete conflict and impact to the controller or user, and resume after the decision. Present-state DESIGN differing from the explicitly authorized new behavior is not a conflict; synchronize it after implementation. A design question left materially undecided, conflicting authority, or a need to change an inherited constraint outside the approved scope is not an implementation detail: return it for decision rather than choosing an alternative or weakening the contract. Legacy Plans retain their prior design-source contract.
 
-For explicit user-authorized adjustments during testing or validation, follow the pre-acceptance maintenance rules in `dev-proposal`: integrate the decision into the current Proposal preferably before implementation, or before delivery if already implemented. The controller coordinates Proposal and shared document edits in delegated work. Do not ask for approval again or add workflow states.
+For explicit user-authorized adjustments during testing or validation, follow the pre-acceptance maintenance rules in `df-proposal`: integrate the decision into the current Proposal preferably before implementation, or before delivery if already implemented. The controller coordinates Proposal and shared document edits in delegated work. Do not ask for approval again or add workflow states.
 
 ## TDD
 

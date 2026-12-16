@@ -1,7 +1,7 @@
 # DESIGN — Evolution Loop
 
 > **Status**: Active
-> **Updated**: 2026-12-10
+> **Updated**: 2026-12-16
 > **Parent**: `./DESIGN.md`（ontology overall design: Module Architecture section）
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
@@ -10,11 +10,11 @@
 
 ## Overview and Scope
 
-进化闭环回答本体怎么长大：一次会话里踩的坑、用户的纠偏、重复出现的摩擦，先被沉淀成观察，成熟后写成提案，经用户批准再实施、验证、归档，最终汇入中央能力池。落地由 Wopal 主控、Fae 实施、Rook 审查；用户掌握批准、验证、交付三个终点。
+进化闭环回答本体怎么长大：一次会话里踩的坑、用户的纠偏、重复出现的摩擦，先被沉淀成观察，成熟后写成提案，经独立评审、用户批准后再实施与验收，最终汇入中央能力池。落地由 Wopal 主控、Fae 实施、Rook 审查；用户掌握批准、验证、交付三个终点。
 
 最重要的限制是：进化只在被测出价值时才发生，零提案是正常结果；能力内容与装配选择是两件事——内容进 Git 就算共享，某空间用不用由装配单和空间选择决定。
 
-本文件拥有协作模型、自进化闭环、提案状态机、隔离与交付纪律、维护命令面与设计知识分层。装配字段归 `./DESIGN-assembly.md`，分发与加载归 `./DESIGN-distribution.md`，技能与命令形态归 `./DESIGN-capabilities.md`。
+本文件拥有协作模型、自进化闭环、提案与实施状态边界、隔离与交付纪律、维护命令面与设计知识分层。装配字段归 `./DESIGN-assembly.md`，分发与加载归 `./DESIGN-distribution.md`，技能与命令形态归 `./DESIGN-capabilities.md`。
 
 ## Ontology Collaboration Model
 
@@ -39,128 +39,45 @@ Ontology 以「中央能力池 + 空间装配 worktree」模型承载能力演�
 6. **机制安全，不设审批门控**：CLI 默认 dry-run 预览，`--confirm` 才落盘；agent 按用户意图直接执行 `--confirm`，不引入额外审批门控。安全保障由机制承担——隔离整合、ff-only、冲突即停、工作区检查——最坏结果是未发生变更，而非破坏工作区。`--dry-run` 是诊断工具，不是执行前门控。
 7. **共享内容与空间选择正交**：共享资产的 Git 新增、修改、删除随提交上行；空间装配选择以完整能力或 `path:` 身份记录在空间根仓库，只决定当前空间物化范围。共享资产可只在一个空间挂载，其选择不阻止内容上行。
 8. **显式选择**：装配命令和新增整项资产的进化集成能更改空间挂载选择；已装配资产的内部文件编辑保持 Git 内容语义。同步范围由当前装配单、能力/`path:` 级选择及临时游离文件保护重算；未跟踪内容只是 working-tree 事实，内部文件删除不触发本地卸载。
-9. **提案按复杂度触发**：新增一个完整 Skill / Rule / Command 本身不构成提案理由。普通能力新增、修改与修复可以直接在注册空间分支维护；只有需要独立设计、跨能力契约、复杂迁移、专门评审或多阶段验证时才进入正式提案流程。
+9. **本体变更先获批准**：本体修复和能力进化均须采用本体 Proposal；纯装配与同步按既有授权执行。
 
 ## Self-Evolution Loop
 
 进化观察、提案撰写与落地分离：Wopal 在正常工作中识别可能具有复用价值的纠正、摩擦、失败和有效模式，按需复用同一个 Maka 子线程持续分析；Maka 在观察期只诊断、归类和积累证据，不立即产出提案。主任务完成或用户准备结束会话时，Wopal 才触发汇总；空间运行中产生的经验遵循防污染与隔离纪律：
 
-```
-会话运行事实 / 用户纠偏 / 重复摩擦 / 工具与环境失败 / 有效模式
-  │
-  ▼
-[Wopal：识别信号，按需启动/复用 Maka；主任务继续]
-  │
-  ▼
-[Maka Observation：诊断、归类、积累证据]
-  │  • discard：无复用价值 / 已正确覆盖
-  │  • local：只属于当前项目或空间
-  │  • candidate：值得继续观察
-  │  • mature：证据足够，等待收尾汇总
-  │
-  ▼ 主任务完成 / 用户准备结束 / 显式要求进化总结
-[Maka Synthesis：去重、去弱证据、泛化、能力路由]
-  │  • 先找已有能力 owner，优先修正而非新增
-  │  • 作用范围判定：项目/空间局部知识 / 类型装配 / 公共能力
-  │  • 组件路由：Agent / Rule / Skill / Command / Plugin / Assembly / local knowledge
-  │  • 零提案是有效结果
-  ▼
-进化提案落盘 docs/evolutions/，呈交用户审查                 Stage: draft
-  │
-  ▼ 用户批准
-space evo accept <name>                                   Stage: accepted
-  │  解析实施模式：isolated（派生隔离 worktree，默认）/ quick（无隔离）
-  ▼
-space evo advance <name> --to implementing                Stage: implementing
-  │  [Wopal 主控] ──委派──> [Fae 规范实施]（不提交）
-  │  主控逐任务验证、回填记录，按任务一次提交（代码 + 记录）：
-  │    • isolated：提交逐次落隔离分支（空间分支不动）
-  │    • quick：直落空间分支
-  ▼
-[Rook 实施评审]（强制门，先于邀请用户验证；交付质量与反污染底线）
-  │  评审通过
-  ▼
-space evo advance <name> --to validating                  Stage: validating
-  │  用户验证：主控先询问验证方式，优先分支切换——
-  │    space evo switch <name> 进出隔离视图（.wopal 检出隔离分支、worktree 让位；验证后切回）
-  │    （或用户显式选择「先集成后验证」：先行 integrate --confirm，在空间分支上验证；集成已完成，跳过下方 integrate 节点）
-  ▼ 用户确认验证通过
-space evo integrate <name> --confirm（仅 isolated；「先集成后验证」已在验证前完成，跳过本条）
-  │    squash 隔离分支进空间分支（直连分支，无需 worktree；quick 无此步）
-  ▼
-space evo advance <name> --to archived                    Stage: archived
-  ▼
-space evo archive <name>（事务化归档 + 隔离清理）
-  ▼
-交付终端：space sync 汇入 local main / git + gh PR 回流上游
-  —— 由用户逐次拍板，不在实施路径内
+```text
+会话观察 → Maka 诊断归类 → 主控请求归纳 → 用户决定是否写提案
+  → 独立方案评审 → 用户批准 → dev-flow 本体 Direct
+  → 实施验证与独立评审 → 用户验收 → 文档收尾与正式交付
 ```
 
 核心进化规则：
 
 1. **观察与提案分离**：单次批评或失败先进入 Maka 的观察池，不立即形成提案；Wopal 不等待或向用户暴露 Maka 的中间分析。只有收尾汇总后仍成立的成熟信号才进入提案阶段，零提案是正常结果。
-2. **提案与落地分离，且提案须经用户批准**：Maka 只出提案、不动刀（`edit` 仅放开 `docs/evolutions/`；Wopal 也可以撰写提案）；具体改动经用户批准后，由 Wopal 主控、委派 Fae 规范实施，提交由主控按任务落盘，Rook 审查把关。
+2. **提案与落地分离，且提案须经用户批准**：Maka 只编辑 `docs/proposals/proposed/`，Wopal 也可撰写。独立方案评审与用户审批后由 Wopal 主控实施，Rook 独立实施评审。
 3. **能力路由先于资产修改**：Maka 先判断问题应由哪个能力组件承载，优先修正已有 owner；只有现有组件都无法自然承载时才新增能力。产品 DESIGN 只在 owner 边界、加载机制或架构职责本身不清时按需读取。
-4. **进化先落在空间侧，再经 `space sync` 汇入**：空间内正常写改、提交——isolated 的逐任务提交先落隔离分支、经 `integrate` squash 进空间分支，quick 直落空间分支；`space sync` 时申请受控提权，将空间独有提交隔离整合进 local main。
+4. **进化先落在空间侧，再经 `space sync` 汇入**：完成评审、用户验收及正式本地交付后，另经同步授权，才把空间提交整合进 local main。
 5. **项目经验物理隔离**：属于当前项目特有的架构规范写入空间记忆或项目 `AGENTS.md`。空间选择可以只挂载当前空间所需的共享资产；尚未提交的新能力只是临时 working-tree 内容，决定保留后进入空间分支 Git。
 
 进化粒度遵循严格的防污染纪律：项目/空间局部经验留在对应局部载体，类型经验作用于类型装配，只有高度抽象且经受反污染审查的通用资产才允许回流中央。
 
 ## Capability Evolution Workflow
 
-本体能力进化的执行机制由 `ontology-evolution` 技能承载。该技能是四个核心角色在所有空间类型下的常驻能力：任意空间都能维护与补充自己的本体能力，无需装配代码开发工作流。代码项目开发流程由 `dev-flow` 拥有（见 `./DESIGN-capabilities.md`）；本体能力进化流程由 `ontology-evolution` 拥有。两条流程的对象不同——前者面向 `projects/` 下的代码仓库，后者面向空间自身的本体能力资产。技能同时承载本体维护操作的执行协议（`ontology sync` / `space sync` / 原生 Git/GitHub PR / 能力装配增删）——进化的机制操作与日常维护共用同一套命令面与安全纪律，规范单点维护在技能内。
+`ontology-evolution` 负责观察、归纳、能力归属、装配和本体 Git 安全；`df-proposal` 负责统一格式及审批记录；`dev-flow` 负责本体 Direct，主控协调实施与用户验证，Rook 独立评审。Coding 和 Content 装配同一组必要技能，缺依赖时先补装。本体 bug fix 与进化都需要经独立方案评审和用户批准的本体 Proposal，不开 Issue。纯装配与同步沿用各自授权。
 
-技能覆盖这项工作的三个环节，职责不重叠：
+### Decisions and implementation state
 
-| 环节 | 承担者 | 产出 |
-|------|--------|------|
-| 会话观察与汇总 | Wopal 识别信号并复用 Maka；Maka 观察、诊断、归类，收尾时汇总成熟信号 | discard / local / candidate / mature 信号，以及经过汇总的成熟问题 |
-| 提案撰写 | Maka（仅在 Wopal 明确触发 synthesis 后）；Wopal 也可以撰写 | `docs/evolutions/` 下的进化提案，允许零提案 |
-| 提案落地 | Wopal 主控编排、Fae 实施、Rook 审查；批准、验证与交付由用户掌握 | 经隔离实施、验证并归档的能力变更 |
+新决策存于本体仓库 `docs/proposals/{lifecycle}/{class}/`，随 Git 分发；统一 `proposed`、`approved`、`implemented`、`rejected`，归档冻结，旧 `docs/evolutions/` 原样留存，新查询只接受新格式。实施不写 Stage 或 Task。CLI 的 `space proposal list/view` 不依赖交付节点。见[统一 Proposal 与本体进化流程](./proposals/implemented/process/2026-12-01-unify-proposal-flow.md)。
 
-进化提案是落地环节的工作对象，不是代码任务。
+Flow Graph 记录 `pending` → `implementing` → `validating` → `done`、真实工作身份、评审版本、评审与验收事实及落地结果；返工退到 `implementing` 时清除旧结论。主控用 `space df create/update/remove/status` 操作，本体 Git 写入由原生 Git 完成。Graph 不控制流程，不签发授权，不运行 Git。切换范围是同一 Git common dir 的全部受管写入口，新旧入口不并用；普通项目正式流程与旧 Plan 写入暂停至完成接入。
 
-### Evolution Workflow States
+### Isolation and validation
 
-本体进化提案的状态机与代码开发流程使用互不重合的词汇，使两个流程在同一空间内不会被混淆：
+注册 `space/<name>` 分支上先单独提交获批提案。默认用本体脚本从 HEAD 创建 `ontology/<space>/<slug>` 与 `.worktrees/ontology-<slug>`，保留稀疏范围并验证 index 与磁盘。冲突先拒绝；复用仅接受真实已有节点基线或完整创建 reflog，不用前移的 merge-base 猜测。部分失败报告步骤并保留现场。仅用户明确授权才在注册 `.wopal` 和分支直接实施，Graph 记录真实 `.wopal` 路径和开始时的基线；评审、验收与门禁不省略（见[统一 Proposal 与本体进化流程 § Evolution delivery](./proposals/implemented/process/2026-12-01-unify-proposal-flow.md#evolution-delivery)）。
 
-```text
-draft → accepted → implementing → validating → archived
-```
+范围外路径先扩宽后按名暂存，不清空 skip-worktree 位。验证若需要 `.wopal` 视图，先核对覆盖冲突及 tracked、staged、untracked、ignored、子仓库内容；安全释放占用，合并稀疏范围并验证新能力实际加载，验收后回注册分支。切换期间不合并、同步或贡献。
 
-| 状态 | 含义 |
-|------|------|
-| `draft` | 提案落盘于本体仓库 `docs/evolutions/`，等待用户审阅 |
-| `accepted` | 用户接受提案，进入实施 |
-| `implementing` | 实施进行中：隔离 worktree 内的实施提交（或 quick 模式直提空间分支） |
-| `validating` | 验证期先行：用户可经验证视图（`switch`）在集成前观察确认；`integrate` 以用户 `--confirm` 为门、在用户确认后执行（亦支持用户显式选择「先集成后验证」） |
-| `archived` | 用户确认通过，提案归档 |
-
-提案默认不创建 Issue 载体，Issue 仅在用户明确要求时引入；实施评审是落地流程内的强制门、不可跳过。
-
-推进状态记在提案的 `Stage` 字段。与代码开发流程相比，字段名与词表都不重叠；与设计文档的 `Status` 字段（Draft / Proposed / Active）相比，词表出现一个同形词 `draft`，靠字段名区分。三者同处 `docs/` 之下，字段名是主要的区分依据。状态推进由机制命令承担，Agent 不手改 `Stage` 字段；机制命令的唯一操作面是 CLI `space evo` 命令族。
-
-### Evolution Documents
-
-进化提案文档位于本体仓库的 `docs/evolutions/`。提案描述的是本体自身的变更，因此与它所改变的能力资产同处一条版本控制谱系：随装配分发到每个空间，并随 `space sync` 与 原生 Git/GitHub PR 汇入能力池与上游。任何空间都能读到完整的进化历史。
-
-| 位置 | 内容 |
-|------|------|
-| `docs/evolutions/<name>.md` | 活跃提案，等待审阅或正在实施 |
-| `docs/evolutions/archived/` | 已完成提案 |
-| `docs/evolutions/backlogs/` | 暂缓提案 |
-
-### Isolation Discipline
-
-本体能力的改动先在空间侧落地，再经 `space sync` 汇入 local main，最后由用户决定是否经 原生 Git/GitHub PR 回流上游。默认实施模式是**从 `.wopal` 派生稀疏 worktree**：派生的 worktree 继承空间的稀疏装配范围，实施边界因此天然等于空间确权的能力范围，宿主中央仓库无需切换分支。
-
-快速模式在 `.wopal` 空间分支内直接小步提交，适用于 typo、bug-fix、普通能力新增以及用户明确指定的小范围文件改动；判定不清或涉及独立设计/高风险验证时才进入隔离提案模式。
-
-稀疏装配带来三条硬约束：
-
-1. **范围外文件由 Git 原生拒绝暂存**。需要新增能力目录时，提交前先扩宽实施侧稀疏范围以使内容可写，再按名暂存；验证期由 `switch`（或集成）扩宽 `.wopal` 稀疏范围并重新物化，验证者即可看到新能力。
-2. **skip-worktree 位是装配范围的派生状态，禁止批量清除**。调整可见范围一律通过扩展装配完成；配置缺失且位被批量清除时，全量暂存会把范围外文件记为删除。
-3. **合并与对象层不受稀疏影响**。分支推进、squash 合并与树比较都在对象层完成，稀疏只决定哪些文件落到磁盘。
+完成独立评审与用户验收后做纯文档收尾；隔离交付先在源分支提交收尾并复核 diff、决策追溯和文档门禁，再经授权本地合入。squash 按实际内容核对，保留历史才检查源提交祖先。正式落地并在目标视图确认装配和物化后记录 Graph `done`。非隔离记录注册分支的真实落地提交，不另行合并。Graph 写失败先核对 Git 和文档再补记录，不重复合并。
 
 ### Delivery Terminal
 
@@ -181,20 +98,20 @@ draft → accepted → implementing → validating → archived
 | `space status` | — | 只读：refs 双向差异、稀疏健康、当前有效装配、本地选择（include / exclude）与未登记未跟踪文件 |
 | `space sync` | 双向 | 先整合空间分支提交、再 fast-forward 下行；按当前装配事实重算范围，并在触及未跟踪路径前拒绝碰撞；CLI 默认 dry-run 预览，`--confirm` 落盘 |
 | `space capability add/remove` | — | 无旗标：调整类型默认装配；`--local`：调整本空间装配。`add` 遇到当前 worktree 新建但尚未入池的完整能力时，先安全纳入空间分支共享内容，再完成对应装配 |
-| `space evo <family>` | — | 提案落地：提案状态机、隔离实施、稀疏安全落盘、集成与验证切换；CLI `space evo` 命令族为唯一操作面 |
+| `space proposal list/view`、`space df create/update/remove/status` | — | 只读提案查询与交付事实记录；本体 Git 写操作由主控处理 |
 | `ontology capability list` | — | 只读：列出本体拥有的全部能力，供空间装配挑选 |
 | `ontology sync` | 三角 | `upstream ⇄ origin ⇄ local main` 三步双向对齐（fork：origin/main merge 进 local → upstream/main merge 进同一 local 结果 → local push origin；clone 仅 origin/main → local），`ontology update` 为兼容别名 |
 | `git` + `gh`（技能指导） | 上行 | 选取已验证的主题改动 → upstream PR（fork 模式）；一个 PR 复用一个分支/worktree |
 
 **内容与挂载分界**：文件是否共享由是否进入本体 Git 决定，能力是否被某个空间使用由类型装配单和空间本地覆盖决定。`space capability` 无旗标调整类型默认装配，`--local` 调整当前空间的 `include` / `exclude`；新能力若已经在当前 worktree 创建，`add` 同时负责把完整资产安全纳入空间分支。显式卸载完整资产与共享删除其内容是不同操作。多空间目录删除与重命名以全部适用装配单的候选树引用完整性为门禁，详见 `./DESIGN-assembly.md`。
 
-**未跟踪内容保护**：`space sync`、装配重算和 Evolution 写入在第一个文件变更前计算会触及的精确路径集，并检查这些路径上的未跟踪内容。发生碰撞时拒绝执行并列出路径；未跟踪文件不会被自动暂存、删除或覆盖。决定保留的新能力先扩宽 sparse range并提交到空间分支，再参与正常同步。
+**未跟踪内容保护**：`space sync`和装配重算在第一个文件变更前计算会触及的精确路径集，并检查这些路径上的未跟踪内容。发生碰撞时拒绝执行并列出路径；未跟踪文件不会被自动暂存、删除或覆盖。决定保留的新能力先扩宽 sparse range并提交到空间分支，再参与正常同步。
 
 `space sync` 由 CLI 默认 dry-run 预览、`--confirm` 落盘，agent 按用户意图直接执行，不设审批门控；`--dry-run` 保留为诊断用途，展示将集成、将更新与将纳入范围保护的清单。向上游贡献使用 fork 分支上的原生 Git/GitHub PR，clone 模式 `ontology sync` 塌缩为单向下行拉取。
 
 `ontology capability list` 揭示本体拥有的全部共享能力。对已有共享能力，`space capability add/remove` 调整类型默认组合，`--local` 调整本空间挂载；对刚在当前 worktree 创建的新能力，`space capability add` 可以直接完成共享纳管与装配。若只想把能力放入共享池而不改变任何装配，使用普通本体提交即可。
 
-空间内普通能力维护直接在注册空间分支完成并提交，再经 `space sync` 汇入 local main。需要独立设计、跨能力契约或多阶段验证的复杂演进才进入提案流程。空间装配出的能力组合若具备类型通用性，可沉淀为类型装配单，供同类空间复用。
+
 
 ## System Prompt Self-Evolution
 
@@ -213,7 +130,7 @@ WopalSpace 的设计知识按三层分工，避免细节错位和维护混乱：
 关系：
 
 - 产品 DESIGN 回答"系统如何组成"；项目 DESIGN 回答"单个项目现在长什么样"；Proposal 回答"要改成什么、为什么"。
-- 稳定契约只进项目 DESIGN，进度与任务拆解归 Plan 与 Issue。
+- 稳定契约只进项目 DESIGN，交付状态归 Flow Graph，任务拆解归 Plan。
 - 产品 DESIGN 引用但不复制项目 DESIGN 细节；Proposal 引用但不复制现有契约，只写增量。
 - 讨论中形成的决定在落地时沉淀进对应项目 DESIGN，决定理由留在 Proposal。
 
@@ -224,9 +141,9 @@ WopalSpace 的设计知识按三层分工，避免细节错位和维护混乱：
 1. **提案不是实施授权**：任何提案都等用户明确批准后才落地；批准、验证、交付三个终点都归用户。
 2. **观察与提案分离**：单次失败或批评先进观察池；零提案是有效结果，不为"有产出"硬凑提案。
 3. **能力 owner 先于新资产**：优先修正已有 owner，只有现有组件都无法承载时才新增。
-4. **单个完整 Skill / Rule / Command 不构成提案理由**：owner、用途、范围、装配意图清楚且低风险时直接维护。
+4. **本体修复与进化有专有入口**：先通过本体 Proposal 独立评审与用户授权，不使用 Issue。
 5. **防污染边界**：项目/空间局部经验留在局部载体，只有通过反污染审查的通用资产才回流中央。
-6. **状态字段不可手改**：`Stage` 只由 `space evo` 命令族推进；Agent 不手改字段。
+6. **进度只在 Graph**：Proposal 保存决定，实施里程碑由 Flow Graph 记录。
 7. **实施评审是强制门**：Rook 评审先于邀请用户验证，不可跳过。
 8. **交付不由流程自动完成**：`space sync` 与上游 PR 都是用户逐次决定的独立动作。
 
@@ -234,16 +151,15 @@ WopalSpace 的设计知识按三层分工，避免细节错位和维护混乱：
 
 | 失败 | 表现 | 恢复 |
 | --- | --- | --- |
-| 状态跳跃或回退 | `space evo advance` 拒绝并给出合法后继，提案文件字节不变 | 按合法边重新推进 |
+| 状态跳跃或非法回退 | `space df` 拒绝并保留有效快照 | 根据当前状态核对真实证据再推进 |
 | 稀疏范围外无法暂存 | Git 原生拒绝范围外文件 | 先扩宽稀疏范围，再按名暂存 |
 | skip-worktree 位被批量清除 | 全量暂存会把范围外文件记为删除 | 用 `sparse-checkout reapply` 恢复索引，通过扩展装配调整范围 |
 | 同步遇到未跟踪路径碰撞 | 首个文件变更前停止并列出路径 | 保留则先纳管提交，否则移走或删除 |
 | 合并冲突 | 冲突即停，双方保持原状 | 在隔离 worktree 中由用户决定保留哪边 |
-| 隔离 worktree 丢失 | 验证视图状态记录缺失，命令拒绝切换 | 重建隔离 worktree，或按用户授权直接集成 |
+| 隔离 worktree 丢失 | 保留源分支及真实交付证据 | 排除占用后按已核实的原始基线复用；证据缺失则停下 |
 | Graph 更新失败 | 生命周期命令成功但 Graph 未更新 | 先核对真实 Git 与文档事实，再补记录，不伪造回滚 |
 
 已知边界：
 
 - 克隆模式不向上游贡献，`ontology sync` 塌缩为单向下行拉取。
-- 进化提案与业务 Proposal 是两套系统：前者改本体能力，后者改代码项目设计；词汇与状态机不互借。
 - 本体不自动向上游推送；贡献、清理与分支删除都需单独授权。

@@ -4,11 +4,11 @@ description: Create, approve, migrate, or archive Proposals
 
 # Create, Approve, Migrate, or Archive a Proposal
 
-Create or maintain one business/product Proposal through its lifecycle, or triage a change to an already-implemented Proposal. This command is a thin entry: the contract lives in the `dev-proposal` skill.
+Create or maintain one business/product Proposal through its lifecycle, or triage a change to an already-implemented Proposal. This command is a thin entry: the contract lives in the `df-proposal` skill.
 
 **Input**: `$ARGUMENTS`
 
-**Parameter Notes**: A proposal path, a topic to look up, or a short request. When the target is not named, locate the owning `proposals/` root by matching `docs/products/*/proposals/` and `projects/*/docs/proposals/`; ask the user when the owner is unclear.
+**Parameter Notes**: A proposal path, a topic to look up, or a short request. When the target is not named, locate the owning `proposals/` root by matching `docs/products/*/proposals/` and `projects/*/docs/proposals/`, `.wopal/docs/proposals/`; ask the user when the owner is unclear.
 
 ---
 
@@ -20,13 +20,13 @@ Create or maintain one business/product Proposal through its lifecycle, or triag
 
 ## Step 1: Load the contract
 
-Load the `dev-proposal` skill and follow its workflow. Do not restate the layout, state machine, or skeleton rules here.
+Load the `df-proposal` skill and follow its workflow. Do not restate the layout, state machine, or skeleton rules here.
 
 **Output**: The loaded contract for this task.
 
 ## Step 2: Establish the ownership and the starting point
 
-Find the owning root (`docs/products/{product}/proposals/` or `projects/{project}/docs/proposals/`) and audit for existing proposals on the same topic. If a matching `implemented/` record exists, decide between fact-only sync, partial supersession, and full replacement before writing anything.
+Find the owning root (`docs/products/{product}/proposals/` or `projects/{project}/docs/proposals/`, `.wopal/docs/proposals/`) and audit for existing proposals on the same topic. If a matching `implemented/` record exists, decide between fact-only sync, partial supersession, and full replacement before writing anything.
 
 **Output**: The target path and the triage outcome.
 
@@ -39,7 +39,7 @@ Draft, record approval, migrate, reject, archive, or triage, using the skill's s
 ## Step 4: Verify
 
 ```bash
-python3 <dev-proposal-skill-dir>/scripts/verify-proposals.py <proposals-root> --link-scope <docs-root>
+python3 <df-proposal-skill-dir>/scripts/verify-proposals.py <proposals-root> --link-scope <docs-root>
 ```
 
 Exit 0 before reporting done. A non-zero exit lists each problem with a fix hint.

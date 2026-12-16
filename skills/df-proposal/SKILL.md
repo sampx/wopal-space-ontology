@@ -1,5 +1,5 @@
 ---
-name: dev-proposal
+name: df-proposal
 description: >
   Analyze, discuss, write, and maintain business/project Proposals. Use when
   asked to discuss a proposed change, settle its requirements and decisions,
@@ -10,7 +10,7 @@ description: >
   dev-flow for Plan orchestration.
 ---
 
-# dev-proposal — Business Proposals
+# df-proposal — Business Proposals
 
 A Proposal records the **determinate target solution, important decisions, and acceptance criteria** of a change. Settle the solution before writing the Proposal specification. The user owns product and architectural decisions; the agent investigates facts, analyzes options, recommends, and records accurately.
 
@@ -30,20 +30,11 @@ An approved Proposal owns the target only for the authorized change; unchanged a
 
 ## When a Proposal is required
 
-Write a Proposal when any of these holds:
+Before implementation, check applicable present-state DESIGN, settled decisions, actual authorization, and real code. The sole design test is whether the target can fully follow those decisions. The entry point, change size, file count, and labels like “optimization” or “fix” do not change the result.
 
-- Several viable paths exist and a material decision cannot be derived from code or settled authorization.
-- An active default, boundary, permission, failure semantic, or external contract changes.
-- An implemented decision is partly or wholly overturned.
-- A shared convention across projects or modules changes, or the user needs to re-decide scope.
-
-Skip the Proposal when all three hold:
-
-- The task or defect is within an existing decision.
-- One Issue or direct implementation can state scope and acceptance.
-- No design-level decision needs to be made by the user.
-
-Routine bugs, style tweaks, mechanical renames, and internal refactors preserving contracts go through an Issue or direct implementation; do not manufacture records for every change. Search active and implemented Proposals on the topic first; sync factual drift in place, create a new Proposal for changed decisions.
+- Ordinary projects implement inside settled behavior, responsibilities, interfaces, and constraints under explicit authorization; synchronize fact drift in place. To add, change, or overturn a design decision, write a new Proposal, settle the solution, pass independent design review, and obtain user approval before implementing.
+- Ontology bug fixes and capability evolution always require an ontology Proposal, not an Issue, with independent review and explicit approval before implementation. Pure synchronization and assembly retain the existing `ontology-evolution` maintenance authorization.
+- If settled decisions cannot be shown to cover the target, investigate and settle the design before starting. If implementation exposes a necessary adjustment to an approved but unaccepted target, stop affected work, obtain explicit user authorization, update the current Proposal, and recheck affected evidence.
 
 ## Workflow overview
 
@@ -54,7 +45,7 @@ Enter at the stage the user requests; simple approval, migration, or fact mainte
 | 1. Investigate | Determine need and ownership; verify facts, decisions, governing constraints | Problem and design basis understood |
 | 2. Discuss | Model domain, discuss decision dependencies in rounds, test scenarios and risks | All material decisions settled |
 | 3. Write | Synthesize Proposal specification, acceptance and verification boundaries; self-check | `Status: proposed` |
-| 4. Review (optional) | Independent `df-proposal-review`; resolve material findings; the user may skip it | Ready for user decision |
+| 4. Review | Independent `df-proposal-review`; resolve material findings; pass before approval | Ready for user decision |
 | 5. Approve | User approves scope and selects Delivery; commit approved record | `Status: approved` |
 | 6. Deliver | Route implementation; maintain explicitly authorized adjustments | Evidence matches authorization |
 | 7. Close | Migrate after full delivery and user acceptance; handle supersession | `Status: implemented` |
@@ -114,13 +105,13 @@ Record the choice itself in the target solution. Separate rationale is useful wh
 - Reconcile the specification with confirmed decisions; detect omissions, weakening, unauthorized expansion, terminology conflicts, and architectural drift.
 - Simulate an implementer absent from discussion: can the Proposal and its authority references determine materially equivalent responsibilities, interfaces, state, and behavior? Return to discussion if a material choice still requires guessing.
 
-After self-check you may send the Proposal for independent review; the user may also skip it, which does not block approval. The reviewer records the verdict under `references/lifecycle.md` and mirrors that verdict into the file header. Keep `Status: proposed`; a review pass is not user approval.
+After self-check, send the Proposal for independent review; a pass on the current target is required before approval. The reviewer records the verdict under `references/lifecycle.md` and mirrors that verdict into the file header. Keep `Status: proposed`; a review pass is not user approval.
 
 ### Two gates
 
 | Gate | When | What it judges | Where it is recorded | Who decides |
 |---|---|---|---|---|
-| Design review | Before approval | Whether the direction is right | `## Review` at the end plus the header `Review` line | The user decides whether to review and how many rounds |
+| Design review | Before approval | Whether the direction is right | `## Review` at the end plus the header `Review` line | The independent reviewer issues the verdict; the user approves |
 | Delivery verification | After implementation | Whether the result is right | `## Review and Verification` plus the header `Verification` line | The user decides the verification form |
 
 A Proposal can be approved only after design review passes, and moves to `implemented` only after delivery verification passes.
@@ -139,8 +130,8 @@ Attach that check to an action: **each time a child Proposal closes out its deli
 
 Read `references/lifecycle.md` for creation, approval, migration, or link maintenance; it owns complete fields and operational details.
 
-- Product: `docs/products/{product}/proposals/`; project: `projects/{project}/docs/proposals/`. One decision, one home; a cross-project decision with a clear owner belongs to the leading project.
-- Cross-project links anchor at the space root and descend through space-level names (`projects/`, `docs/`, `labs/`, `scripts/`); never jump straight to a sibling repository name, which breaks in a worktree checkout. The checker rejects an unanchored cross-project link, so this is enforced rather than remembered. The exact shape is in `references/lifecycle.md`.
+- Product: `docs/products/{product}/proposals/`; project: `projects/{project}/docs/proposals/`. Ontology is a project at `.wopal/docs/proposals/`. Each project Proposal authorizes only its own project. A product-level Proposal coordinates a multi-project goal, with separately written and approved child Proposals for each project; references express dependencies, not write authority.
+- Cross-project links anchor at the space root and descend through space-level names (`projects/`, `docs/`, `.wopal/`, `labs/`, `scripts/`); never jump straight to a sibling repository name, which breaks in a worktree checkout. The checker rejects an unanchored cross-project link, so this is enforced rather than remembered. The exact shape is in `references/lifecycle.md`.
 - Path: `<proposals-root>/{lifecycle}/{class}/yyyy-mm-dd-<slug>.md`. Use the first-proposed date, lowercase kebab-case slug (2–4 words), and retain the filename on migration.
 - Closed classes: `feature`, `bug-fix`, `simplification`, `architecture`, `process`, `testing`.
 - A new Proposal requires a title, standalone `Status: proposed` line, `Class`, and `Created`; no centralized index or separate execution progress fields.
@@ -150,10 +141,10 @@ Read `references/lifecycle.md` for creation, approval, migration, or link mainte
 | proposed/ | proposed | Proposal written |
 | proposed/ | approved | Explicit user approval; authorization fields recorded |
 | implemented/ | implemented | Full delivery and user acceptance |
-| rejected/ | rejected — reason | Explicit rejection with lasting guardrail value |
+| rejected/ | rejected — reason | The user explicitly abandons the entire undelivered Proposal |
 | archived/ | implemented | No longer guides daily work; add Archived date and freeze |
 
-Archiving does not introduce another Status. Handle rejected or obsolete records under retention and deletion authorization rules, repairing inbound links. Frozen bodies are not edited, fact-synced, or checked for outbound links.
+Archiving does not introduce another Status. Rejection and record deletion are separate decisions under the lifecycle rules. Frozen bodies are not edited, fact-synced, or checked for outbound links.
 
 ## Approval and delivery
 
@@ -167,8 +158,8 @@ While it is back at `proposed` the Proposal no longer authorizes implementation;
 
 The user must choose `Delivery`:
 
-- `direct`: no Plan split; `df-implement` uses `git-worktrees` for an isolated worktree by default.
-- `plan`: `dev-flow` organizes Plan/Task, isolated worktree, and shared delivery.
+- `direct`: no Plan split. Ontology uses the public `dev-flow` SOP and `ontology-evolution` isolation by default; use the registered checkout only with explicit user authorization. Ordinary projects follow their own worktree rules.
+- `plan`: `dev-flow` organizes Plan/Task. The currently supported ontology path is Direct only.
 
 Help the user choose with objective facts such as repo count, parallel work, and staged acceptance; never choose on their behalf. Before creating a delivery branch or worktree, commit the approved Proposal alone on the integration branch as the delivery baseline. Link related Plans, commits, review and acceptance evidence; do not copy progress tables.
 
@@ -184,6 +175,12 @@ Only after full approved delivery and user acceptance, move to implemented, chan
 
 In the same delivery, synchronize affected present-state DESIGNs and glossary, link the implemented record inline from the DESIGN sentence whose behavior it justifies, and repair inbound links. Partial delivery stays approved. Completing one Plan cannot migrate the entire Proposal.
 
+### Consolidation and pre-integration closeout
+
+Do not decide whether to consolidate or rewrite an old decision before full approved scope, independent implementation review, and user acceptance. The default is a separate `implemented/` record with precise supersession and survival links. To absorb the new decision into an active `implemented/` record, name the target and content to retain and obtain explicit user confirmation. During delivery closeout, preserve effective decisions, necessary rationale, residual risks and costs, and repair all affected inbound links. Identify the absorbed Proposal, actual user approval and acceptance evidence, and relevant Git versions in the delivery commit or existing evidence. Frozen archives stay untouched and active records must not declare conflicting decisions. Delete an absorbed record only with authorization, preserved unique content, and repaired inbound links; otherwise retain or archive it under the applicable rules.
+
+Before integration or finalizing closeout, the controller applies the lifecycle check to the actual `reviewCommit`-to-closeout diff, decision and traceability preservation, and applicable document gates. Passing documentation-only closeout does not repeat the full implementation review. A substantive code, behavior or approved-design change stops integration and returns to implementation, fresh review, and user acceptance. Explicit abandonment of the entire undelivered Proposal leads to `rejected`; removing a single node does not. Preserve delivered decisions and evidence; do not automatically roll back or remove process artifacts.
+
 ## Maintain and supersede implemented Proposals
 
 Read `references/supersession.md` when an implemented decision is involved.
@@ -193,7 +190,7 @@ Read `references/supersession.md` when an implemented decision is involved.
 - Full replacement: create a new Proposal; at full delivery, absorb unique rationale, costs, verification and other lasting content before deletion, or archive and freeze when independent historical value remains.
 - An implemented decision cannot move back to proposed or be rewritten into a different decision. Archiving adds only the Archived date and repairs external inbound links; the archived body is permanently frozen.
 
-Retain rejections only for lasting guardrail value; otherwise delete under deletion authorization and repair inbound links. Small UI or mechanical changes are not archived merely to accumulate history.
+Small UI or mechanical changes are not archived merely to accumulate history.
 
 ## Verification and handoff
 
@@ -203,7 +200,7 @@ After each write or state transition, run (path relative to this skill):
 python3 scripts/verify-proposals.py <proposals-root>
 ```
 
-For moves or deletions, search inbound links as described in lifecycle and use repeatable `--link-scope <docs-dir>` to check consumers; manually inspect cross-repository references, which the checker reports only as warnings. Exit 0 proves snapshot format and link validity, not design correctness, historical integrity, or human approval.
+For moves or deletions, search inbound links as described in lifecycle and use repeatable `--link-scope <docs-dir>` to check consumers; links to the ontology are checked in the snapshot under review. A correctly anchored target elsewhere that cannot be seen in the current layout is a warning for manual verification. Exit 0 proves snapshot format and link validity, not design correctness, historical integrity, or human approval.
 
 Independent review belongs to `df-proposal-review`; route delivery through `df-implement` or `dev-flow`. This skill owns Proposal discussion, writing, authorization records, and lifecycle maintenance only.
 

@@ -5,7 +5,7 @@ keywords:
   - 'coding workflow'
   - 'dev-doc-master'
   - 'space-master'
-  - 'dev-proposal'
+  - 'df-proposal'
   - 'dev-flow'
   - 'df-implement'
   - 'df-implement-review'
@@ -36,10 +36,10 @@ This rule defines the cross-project orchestration and skill-routing boundaries f
 ```text
 PRD (Product Goals, dev-doc-master)
     ├─ Issue (Defect/Task within settled design) ────────┐
-    └─ Proposal (Substantial decision, dev-proposal)     │
+    └─ Proposal (design change or ontology fix/evolution, df-proposal)     │
            └─ Proposal Review (df-proposal-review) → User Approval ┤
                                                          ▼
-                          ┌──── Direct delivery (skip dev-flow) ────┐
+                          ┌──── Direct delivery (ontology uses dev-flow) ────┐
                           │                                                       ▼
                           └─ Explicit Issue Plan or approved Proposal Delivery: plan (dev-flow Plans + Graph)
                                                                                   │
@@ -63,7 +63,7 @@ Capability Bases (single sources of truth; load on demand, never duplicate):
   • rules/testing.md ── General testing and verification principles, layers, and TDD decision policy
 
 Workflow Skills (own phase advancement and gates; call capability bases explicitly when authoring/auditing docs or rules):
-  • dev-proposal ──▶ df-proposal-review ──▶ [Optional: dev-flow] ──▶ df-implement ──▶ df-implement-review
+  • df-proposal ──▶ df-proposal-review ──▶ [ontology Direct: dev-flow] ──▶ df-implement ──▶ df-implement-review
         │                                                                │   │               │
         └─ Prose aligns with dev-doc-master (keeps present-state clean)  │   │               └─ Doc & slop audit via dev-doc-master
                                                                          │   └─ Durable constraint change → space-master
@@ -75,14 +75,14 @@ Workflow Skills (own phase advancement and gates; call capability bases explicit
 | Task / Intent | Load | Boundaries & Exclusions |
 |---|---|---|
 | Author, update, module-split, or audit a Product PRD, Product DESIGN, or Project/Module Present-State DESIGN | `dev-doc-master` (`/cupdate-prd`, `/cupdate-design`) | Project/module DESIGNs document verified shipped reality only; Product DESIGNs plan ahead of implementation; never intercepts `/cupdate-agent-rules` or `/cupdate-readme` |
-| Create, maintain, or check business/product Proposal lifecycle (`proposals/{proposed,implemented,rejected,archived}/{class}/`) | `dev-proposal` (`/cupdate-proposal`) | Owns approved target, decisions, scope, acceptance and `Delivery: direct \| plan`; maintain explicit user-authorized adjustments in the current Proposal before acceptance; routine bugs use Issues |
+| Create, maintain, or check business/product Proposal lifecycle (`proposals/{proposed,implemented,rejected,archived}/{class}/`) | `df-proposal` (`/cupdate-proposal`) | Owns approved target, decisions, scope, acceptance and `Delivery: direct \| plan`; maintain explicit user-authorized adjustments in the current Proposal before acceptance; ordinary projects may implement inside settled design with explicit authorization; ontology fixes and evolution require an ontology Proposal |
 | Independent pre-execution review of Proposals or Plans | `df-proposal-review` | Review decisions, feasibility, scope coverage, and document quality under the skill. Business Proposal reviewers record their verdict without revising the design or substituting for user approval |
 | Issue management (create, query, edit, merge, close) | `dev-flow` | Issue management does not start the Plan lifecycle. |
-| Implementation Plan explicitly chosen for an Issue within settled design, or approved Proposal with `Delivery: plan`; lifecycle of those Plans | `dev-flow` | Only these two Plan routes. Direct delivery, proposal writing and independent reviews alone do not trigger dev-flow. Complexity or parallelism alone does not authorize a Plan. |
+| Implementation Plan explicitly chosen for an Issue within settled design, or approved Proposal with `Delivery: plan`; lifecycle of those Plans | `dev-flow` | Only these two Plan routes. Ontology Direct uses the public dev-flow SOP; proposal writing and independent reviews alone do not trigger dev-flow. Complexity or parallelism alone does not authorize a Plan. |
 | Execute implementation, testing/verification, and delivery sync | `df-implement` + `rules/testing.md` | Respect authorized targets; `direct` starts in an isolated worktree unless the user or controller specifies otherwise. Follow `df-implement`: implement and verify code, synchronize affected present-state DESIGN via `dev-doc-master`, then audit/sync all affected rule tiers via `space-master`; verify applicable delivery gates |
 | Independent review and verification after implementation | `df-implement-review` | Check the full delivery under the skill. In Proposal-driven delivery, the reviewer records verification and the verdict without modifying deliverables |
 | Create, audit, or maintain space/project/docs/module `AGENTS.md`, project `README.md`, or install/scan/remove external skills | `space-master` (`/cupdate-agent-rules`, `/cupdate-readme`) | Generates the unbypassable harness-injected `AGENTS.md` hierarchy (`<project>/AGENTS.md` wiring `Doc sync` + `DESIGN` sync, thin `<project>/docs/AGENTS.md` guardrail card, and on-demand `<dir>/AGENTS.md`); enforces zero parent-child duplication, non-empty +/- gate verification, and read-only legacy `BUSINESS_RULES.md`; does not author PRDs or DESIGNs |
-| Modify ontology capability assets (skills, rules, agents, commands, plugins, assembly) | `ontology-evolution` | **Mandatory split**: ontology changes always run through `ontology-evolution`, never `dev-flow` or business Proposals |
+| Modify ontology capability assets (skills, rules, agents, commands, plugins, assembly) | `ontology-evolution` | Ontology fixes and evolution require a reviewed and approved `df-proposal` record, then `dev-flow` ontology Direct; `ontology-evolution` owns domain operations. No Issues; pure maintenance retains its existing authorization |
 
 ## Cross-Layer Hard Constraints
 

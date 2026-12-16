@@ -33,3 +33,5 @@ Status: implemented
 ## References
 
 <!-- Optional. List only reference sources outside this project (noting briefly what each contributed): external protocol specs / vendor API docs, external projects researched, or reference materials in other workspace repos. Never repeat this project's own DESIGNs or Proposals (those belong in Design Basis), and never link this project's source code, tests, symbols, commits, Issues, Plans, or file inventories. Delete this section if none apply. -->
+
+<!-- Finalize only after independent review and user acceptance of the entire scope. Retain separately by default; consolidation requires explicit authorization and the lifecycle closeout check. -->
