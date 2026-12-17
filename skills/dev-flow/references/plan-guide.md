@@ -1,141 +1,140 @@
 # Plan Authoring Guide
 
-A Plan has two kinds of readers: **the human reviewer** (must understand what you want) and **the implementing agent** (must be able to build it).
+A Plan organizes one delivery in one project. Reviewers and implementers use it to understand the authorized goal, the work, and how to check the result. Say what the tasks must achieve and which boundaries they must respect. Leave the details of the implementation to the implementer.
 
-So a Plan's job is to translate an authorized target into three things: **what is wanted (behavior)**, **what counts as done (acceptance)**, and **what must not be touched (contracts and boundaries)**. Which files to change and how to organize code internally are decisions that can only be made well during implementation, against the real code — written into a Plan they become straitjackets and guesses.
+## Create, review, and approve
 
-One line: **pin the contract surface, open up the implementation surface.**
+1. **Start from an authorized source.** Write a Plan from an approved proposal with `Delivery: plan`, or a settled-design project Issue for which the user explicitly asked to use a Plan. An ontology Plan comes only from an ontology proposal. Use the approved goal and verification approach; add the tasks, their order, and who does what without rewriting the design. New Plans start with `- **Review**: PENDING` and `- **Verification**: PENDING` and keep both lines through closeout.
+2. **Check the format, then confirm review.** Start with `Status: proposed` and run the read-only Python check for the applicable format (`verify-plan.py <Plan path> [--project <id>] --require-review-fields`). The coordinator then asks the user whether to review and who should review; the user may arrange it or authorize the coordinator to hand it to a named reviewer. Without a reply, wait; never send it automatically or treat silence as consent to skip. When arranged, `df-proposal-review` checks that the tasks cover the goal, their order works, and verification is sufficient. The reviewer writes `Review` in the header and the latest details in `## Review`; they do not approve the Plan for the user. When the user explicitly skips review, the coordinator writes `Review: SKIPPED — YYYY-MM-DD` and records the authorizing party, scope, and basis.
+3. **Queue the Plan after user approval.** After review passes or the user explicitly skips it, the user still has to approve the Plan. Record `Status: approved` only after the user approves, remove the detailed `## Review`, and keep the header result. Register authorized implementation work in Flow Graph at this point, not when the document is created. For a change after approval, the user confirms whether to review again, who reviews, or whether to return the Plan to its earlier state; do not return or swap reviewers automatically. An explicit return pauses work that relies on that approval.
+4. **Review the result and close.** The coordinator verifies each task before ticking it. Once all tasks and required checks are ready, report the actual candidate version and verification evidence to the user, confirm the reviewer, and hand over for implementation review per that arrangement. Independent implementation review is mandatory by default; only when the user explicitly makes an exception for this delivery may it be skipped, and where the tool cannot record that truthfully, keep `validating` and the skip basis without a false pass, moving documents, or unblocking dependents. The reviewer writes `Verification` and the latest `## Review and Verification`, stating the version checked, verification results, and unverified items; `Verification: SKIPPED` only means independent implementation review was skipped, not that technical verification passed or the user accepted. A Plan is one delivery; when a proposal is delivered in stages, its `## Review and Verification` detail carries `- **Scope**: partial — <covered range>` on the line directly after `- **Verdict**:` and the whole proposal's `Verification` stays `PENDING` early. Do not repeat review for each Plan in a shared delivery. After integration and successful verification, wait for explicit user authorization to close. Record `Status: done`, move the file into that project's `done/`, keep the header results, and remove the details. See the [code delivery guide](delivery.md) for cleanup.
 
-## Plans and multi-Plan organization
+The Plan keeps its own approval and tasks. It does not duplicate the implementation, validation, or Git fields. A Flow Graph node can link multiple approved Plans from the same project, source, and workspace, with one acceptance and one delivery. Use the Graph for prerequisites across deliveries and task order for work within a node.
 
-- **One Plan = one implementation**: it links 0..1 Issue and must have exactly one Target Project. When created from an Issue, the only `project/*` label may be inferred; zero or multiple project labels require explicit `--project <name>`.
-- **Several Issues but one implementation**: run `issue merge --into` first, then author one Plan. Multi-Issue Plan metadata is not supported.
-- **One confirmed overall delivery goal requiring several implementations**: create separate Plans, then organize them in `.wopal-space/plans/active-graph.json` `groups` as each one is submitted. Never group solely because they share a project, Phase, or time period. Express implementation order only with Graph `edges`.
-- A Graph group is not a Plan. It owns no Issue, lifecycle state, Acceptance Criteria, worktree, or Delivery. It records only the overall goal, currently submitted members, and responsibilities. Each Plan belongs to at most one group; groups do not nest. Once the user confirms the organization, the Agent keeps membership in sync mechanically. See `active-plan-graph.md`.
-- Current implementation relationships between Plans do not belong in the Plan itself. Active Plan Graph owns the current nodes, hard dependencies, and groups.
+Store Plans under `.wopal-space/plans/<project-name>/`, or `.wopal-space/plans/.wopal/` for ontology. Keep the same name when moving a Plan to `done/`. Do not bulk-migrate historical Plans.
 
-Examples:
+## `wopal-plan/v1` document format
 
-```bash
-flow.sh plan new 42 --project api --type feature --slug endpoint
-flow.sh plan new --project api --type feature --slug local-task
+The CLI query parser and the Python validator use the same conventions for shared fields; pseudo-markers inside fenced code blocks (```` ``` ```` / `~~~`) are ignored.
+
+```markdown
+# <plan-name>
+
+- **Format**: wopal-plan/v1
+- **Project ID**: <projectId>
+- **Source**: <locator>
+- **Design Source**: <ref>
+- **Status**: proposed
+- **Review**: PENDING
+- **Verification**: PENDING
+
+## Goal
+...
 ```
+
+Header rules:
+
+- The first level-1 heading `# <title>` is the Plan `title`; missing or empty is invalid.
+- Metadata must be top-level list lines `- **<Key>**: <value>` immediately after `# <title>` and before the first level-2 heading `## `.
+- The four known keys `Format`, `Project ID`, `Source`, `Design Source` may appear at most once each; duplicates report `PLAN_FORMAT_INVALID` and the parser must not choose one value.
+- `- **Format**: wopal-plan/v1` is required. Historical files missing `Format` are silently skipped by `plan list` and report `PLAN_LEGACY_FORMAT_UNSUPPORTED` when viewed directly; unknown `Format` values report `PLAN_FORMAT_UNSUPPORTED`.
+- `- **Project ID**: <projectId>` is required and must equal the project derived from the file directory (`projects/<name>` for ordinary projects, `.wopal` for the ontology); mismatch reports `PLAN_FORMAT_INVALID`.
+- `- **Source**: <locator>` is required and allows only:
+  - `proposal:<projectId>:<yyyy-mm-dd-slug>`, where `<projectId>` must equal this file's `Project ID`; cross-project sources report `PLAN_FORMAT_INVALID`;
+  - `issue:<host>/<owner>/<repo>#<number>`, ordinary projects only; `Project ID` `.wopal` forbids Issue sources.
+  - `proposal:product:...` and `request:...` are forbidden as Plan sources.
+- `- **Design Source**: <ref>` is optional; it may be omitted or carry a design-basis note, and the parser does not require the disk target to exist.
+
+Additional header fields for the skill's document check:
+
+- `Status` is required on newly written Plans and is `proposed`, `approved`, or `done`. Existing documents remain readable through the current queries; do not bulk-backfill old documents or infer actual verdicts from missing fields.
+- `Review` and `Verification` stay from creation through closeout, with English keys and values; new templates write `PENDING` for both. Values are:
+  - `PENDING`: no verdict applies to the current stage yet; waiting for the user's reply also remains `PENDING`;
+  - `PASS / REVISE / BLOCK — YYYY-MM-DD`: written by the actual reviewer, with the verdict and basis in the end `## Review` or `## Review and Verification` detail;
+  - `SKIPPED — YYYY-MM-DD`: written by the coordinator only when the user explicitly authorizes skipping independent review for that stage, recording the authorizing party, scope, and basis. `Verification: SKIPPED` only means independent implementation review was skipped, not that technical verification passed or the user accepted.
+  Keep only the latest detailed round for the current stage; approval removes the `## Review` detail and final closeout removes `## Review and Verification`, keeping the header results and the skip authorization basis. `Verification` is not user acceptance. A review detail's first line is one `- **Verdict**: PASS|REVISE|BLOCK` value; a failed verdict on an approved Plan cannot stand without its retained detail. A Plan is one delivery; a staged proposal delivery records `- **Scope**: partial — <covered range>` directly after `- **Verdict**:` in the proposal's `## Review and Verification` detail, not in a Plan, and keeps the whole proposal's `Verification` as `PENDING` until full delivery.
+- The CLI exposes only the fields it already supports. Run the Python format check within the skill; it does not ask the CLI or Graph to establish authorization. Run `--require-review-fields` before review to check the new fields and their consistency with retained details; work without review is still checked for the applicable format. A passing script does not prove the design is right, approved, or authorized to skip.
+
+Task and checkbox rules:
+
+- Task headings match exactly `### Task <id>: <title>`; `<id>` matches `^[A-Za-z0-9][A-Za-z0-9_-]*$`, is case-sensitive, and must be unique within the Plan; duplicates report `PLAN_FORMAT_INVALID`.
+- Zero Tasks (for example a newly created Plan skeleton) are allowed. Each Task block runs from its heading to the next heading of the same or higher level.
+- Progress markers must match the whole line `- [ ] Done` or `- [x] Done` (`x`/`X` both complete; default incomplete); more than one Done marker in one Task block reports `PLAN_FORMAT_INVALID`.
+- Parsing outputs `tasks: [{id, title, completed}]` and `taskSummary: {total, completed}`. Use the same accepted and rejected examples to check agreement on the fields shared by `wopal space plan list/view` and the Plan validator.
+- planName is the file basename without `.md` and must match `^[a-z0-9][a-z0-9._-]*$`; it is preserved when moved into `done/`. Names must be lean and understandable, and stay stable after submission because they are the Flow Node `planIds` link key.
 
 ## Writing style
 
-Write Plan content in the user's preferred language while keeping template headings and field names unchanged. Prefer plain, direct language that a human reviewer can understand without engineering context. Avoid jargon, abbreviations, and abstract technical wording when ordinary words are enough.
+Start from the [Plan template](../templates/plan.md).
 
-Use exact technical terms where precision matters — especially `Design Source`, `Interface`, `Constraints`, commands, identifiers, types, and protocol names. When a non-obvious term is unavoidable, explain its practical meaning on first use. Do not repeat the same fact across multiple fields.
+Write Plan content in the user's preferred language while keeping required headings, field names, and `wopal-plan/v1` syntax unchanged. Prefer plain, direct language a human reviewer can understand without implementation detail. Use exact technical terms only where precision requires them — especially `Design Source`, `Interface`, `Constraints`, commands, identifiers, types, and protocol names. Do not repeat the same fact in several places.
 
-## Plan must derive from an authorized target
+## Deriving a Plan from an authorized target
 
-Choose `Design Source` under SKILL.md's authorization and delivery rules: a Proposal-derived Plan cites the current approved Proposal's relevant target sections and unchanged governing DESIGN/companion contracts; an Issue-derived Plan cites the authorized Issue scope and applicable Active DESIGN. PRD and Phase supply context, constraints, and traceability, not direct implementation authorization. Every Task names the concrete decision/contract it implements using space-relative paths and headings; list multiple sources when needed. Use N/A only for simple work with no project and no design basis.
+Choose the right basis for each Plan:
 
-Derive Tasks from the authorized target against real code and entry paths. Map every material changed contract to an implementation owner and falsifiable AC, including affected existing invariants. A document gate does not prove runtime behavior. Unapproved proposals and Draft/Proposed DESIGNs are research references, not target authority.
+- Proposal-derived Plan: `Source` points to the current approved Proposal; `Design Source` and Tasks cite the Proposal's target clauses and unchanged governing DESIGN/contracts.
+- Issue-derived Plan: `Source` points to the Issue inside settled design; Tasks cite the authorized Issue scope and applicable settled DESIGN.
+- Unapproved proposals and Draft/Proposed DESIGNs are research references, not target authority; PRDs and Phases supply context and traceability, not direct implementation authorization.
+- Do not reopen approved design decisions; route design changes to `df-proposal`. Approving the Plan is about the implementation arrangement, not approving a settled design again.
 
-Design analysis, decisions and approval are upstream. A code Plan organizes implementation, tests and delivery synchronization under `df-implement`, not preliminary Tasks to author or approve its controlling design. A separately requested documentation product can have its own delivery scope.
-
-Before approval, correct Plan inconsistencies with the authorized target; if the target is materially unresolved or conflicts with unchanged governing design, return the decision to the user. After approval, substantive changes follow SKILL.md's authorization boundary.
-
+Derive Tasks against real code and entry points: every material changed contract has an implementation owner and falsifiable verification; affected existing invariants are verified too. A document gate does not prove runtime behavior.
 
 ## How to define contracts: Key Interfaces
 
-`Technical Context > Key Interfaces` is the external-contract section. **Entry is a red line.**
+`Interfaces` is the external-contract section. **Entry is a red line.**
 
-**What belongs**: interfaces that cross modules, cross projects, or face outward — CLI commands, API endpoints, events, schemas, exported types. **What does not**: module-private functions and internal helper types. Let those in and the section degenerates into another file-by-file manifest — the rigidity returns.
+- **What belongs**: interfaces that cross modules, cross projects, or face outward — CLI commands, API endpoints, events, schemas, exported types. **What does not**: module-private functions and internal helper types.
+- **How precise**: signature + error codes + key semantics (idempotency, versioning, failure behavior). Write them in the project's own language — TS interface, Python type, JSON Schema — in code blocks.
+- **Criterion**: a downstream consumer can write calling code and compatibility tests from this section alone.
+- **Binding force**: when implementation reveals a signature, error code, or key semantic must change, stop and return to the controller; continue only if the issue resolves inside the authorized target, unchanged design constraints, and current Plan; otherwise return to the Proposal or user authorization.
+- Keep top-level `Interfaces` for cross-Task or cross-module contracts; a Task-local contract goes in that Task's `Interface`, and Tasks reference top-level interfaces instead of copying them.
 
-**How precise**: signature + error codes + key semantics (idempotency, versioning, failure behavior). Write them in the project's own language — TS interface, Python type, JSON Schema all work, as code blocks.
+## How to write verification
 
-**One criterion**: if a downstream consumer could write their calling code and compatibility tests from this section alone, the contract is defined. If not, it isn't finished.
+A Plan does not own user-acceptance lifecycle; it writes verification clearly enough for implementation and independent review to prove results.
 
-**Binding force**: if implementation reveals that a signature, error code, or key semantic must change, stop and return to the controlling workflow. Continue only if the issue can be resolved within the authorized target, unchanged design constraints, and approved Plan; changes to the Plan or design decisions follow SKILL.md's conflict rules. Write N/A when the Plan has no shared or cross-Task contract.
-
-Keep this top-level section for contracts shared across Tasks or important across module/project boundaries. A contract owned only by one Task belongs in that Task's `Interface`; if a Task uses a top-level Key Interface, reference it instead of copying it.
-
-**Example**:
-
-```typescript
-/** Registers a Plan execution. Repeated calls with the same execution ID
- *  return the same result; no double execution. */
-interface BeginExecution {
-  request:  { executionId: string; planId: string }
-  response: { status: 'started' | 'already-running'; revision: string }
-  errors:
-    | 'APPROVAL_EXPIRED'   // approval no longer valid, re-review needed
-    | 'DEPENDENCY_PENDING' // upstream not delivered
-}
-```
-
-## How to pin outcomes: the two-beat AC
-
-You cannot write future test commands at Plan time (the test files do not exist yet) — that is reality, not a defect. The two-beat scheme pins outcomes by separating the *right to define* from the *right to prove*:
-
-**Beat 1 (at Plan-writing time)**: each AC = behavioral criterion + pass standard. Write "what observable behavior the system shows, and what you see when it passes". Criterion-style entries are legal — no guessing future file names.
-
-There is exactly one standard for a good beat-1 entry: **can this AC catch a bad implementation?** Ask yourself: if the agent cuts corners or gets it wrong, will this criterion fail? An AC that passes no matter what ("feature works", "build passes") is decoration and must be rejected during authoring/review.
-
-**Beat 2 (during implementation and controller acceptance)**: the implementer determines the real verification command while implementing/Verifying and reports the command and result to the controller; after the Task passes controller acceptance, the controller **writes it back into the Plan in place**. The implementer does not edit the Plan.
-
-At `complete`, the script only checks that Agent Verification checkboxes are actually complete. Whether the command/evidence is meaningful is a controller and review responsibility, not something a regex should guess. Definition lives in the Plan; proof comes from the controller actually running the verification.
-
-**Evolution example**:
-
-```markdown
-Beat 1 (at Plan-writing time):
-1. [ ] Runner consistency tests all green, no interactive hang in the background
-2. [ ] Repeated begin with the same execution ID returns the same result, no double execution
-
-Beat 2 (after controller acceptance of the Task):
-1. [ ] `python -m pytest tests/runner/consistency/ -v` all green (interactive hang covered by test_no_stdin_hang)
-2. [ ] `python -m pytest tests/runner/test_idempotent_begin.py -v` all green
-
-During final Agent Verification, the controller re-runs these commands and ticks them only after they pass.
-```
+- Each Task has an independently runnable `Verify`: a real command or clear pass standard. Before implementation write behavioral criterion + pass standard ("what observable behavior the system shows, and what you see when it passes"); during implementation determine the real command and report it to the controller.
+- A criterion must be able to catch a bad implementation. Entries that pass no matter what ("feature works", "build passes") are decoration.
+- Automatable tests, lint, typecheck, static checks, and script assertions belong to verification; user-observed acceptance happens at the delivery node, not as a per-Plan acceptance gate.
+- Put overall cross-Task gates under `## Verification`; Task-level verification goes in `Verify`, without repeating it in every Task.
+- The Plan keeps task progress and the two review fields, whose values may be `PENDING`, a real verdict, or a user-authorized skip. Flow Graph is the record for user acceptance and delivery-node status.
 
 ## How to split Tasks
 
-One Task should represent one cohesive outcome or behavior group and have an independently runnable `Verify`. Do not force every Task into TDD; TDD is chosen from the nature of the change.
+One Task is one cohesive outcome or behavior group with an independent `Verify`. Start from implementation outcomes, not a preliminary "write DESIGN" Task, and do not split documentation consistency checks into a pseudo-delivery.
 
-Start with the **implementation outcomes** identified from the design delta, not with a preliminary Task to write the DESIGN. Do not split off documentation consistency checks as a pseudo-delivery just to give a Task its own `Verification Intent`.
+Check three things when splitting:
 
-Use three checks when splitting:
-
-1. Does the Task describe one coherent outcome instead of a file list?
-2. Does the work fit one implementation context?
+1. Is this one coherent outcome rather than a file list?
+2. Does one implementation context hold it?
 3. Can its result be verified independently?
 
-`Pre-read` carries forward useful investigation already done by the Plan author: list the files/docs the implementer should read first. It is not a predicted edit list. Plan-level `Affected Files` gives coarse impact; `Done` records what was actually touched after acceptance.
+`Pre-read` passes on investigation the Plan author already did: which key files/docs the implementer should read first, not a predicted edit list. Actual touched files are backfilled into `Done` after controller acceptance.
 
 ### Task-local Interface and Constraints
 
-- `Interface` is optional. Use it for a contract this Task adds, changes, removes, or must preserve: API/CLI shape, event/schema, exported type, or an important module boundary. Shared/cross-Task contracts belong in top-level `Key Interfaces`; reference them from the Task instead of duplicating them.
-- `Constraints` is optional. Use it only for hard implementation limits not already clear from `Design Source`, `Behavior`, or `Interface`.
-- Do not add a generic `Design` field just to restate upstream design or Behavior.
+- `Interface` is optional: write it only for a contract this Task adds, changes, removes, or must preserve. Shared contracts go in top-level `Interfaces`; Tasks reference them.
+- `Constraints` is optional: write only hard limits not already covered by `Design Source`, `Behavior`, or `Interface`.
 
-## TDD decision rule
+### TDD decision rule
 
-TDD is a behavior-design tool, not a tax on every code change. Set `TDD: true` only when all three are true:
+Set `TDD: true` only when all three hold:
 
 1. the Task adds, fixes, or intentionally changes observable behavior;
-2. that behavior can be stated as an automated assertion before implementation;
-3. the test remains useful as regression protection after the Task is done.
+2. the behavior can be stated as an automated assertion before implementation;
+3. the test retains lasting regression value after the Task is done.
 
-Typical `TDD: true` work includes business rules, validation/parsing/data transforms, state machines, API/CLI behavior, and reproducible bug fixes.
+Typical `TDD: true`: business rules, validation/parsing/data transforms, state machines, API/CLI behavior, reproducible bug fixes.
 
-Use `TDD: false` when RED→GREEN would add little or no design value, including pure behavior-preserving refactors, removal of obsolete internal code/modules, move/rename/import cleanup, config/build/CI/metadata/dependency work, UI layout/style changes, exploratory work, or glue/wiring better checked by integration/smoke validation.
+`TDD: false` covers pure behavior-preserving refactors, obsolete-code deletion, move/rename/import cleanup, config/build/CI/metadata/dependency changes, UI layout/style changes, exploratory work, or wiring better checked by integration/smoke validation. `false` still requires real verification.
 
-`TDD: false` never means “no testing.” Choose verification that matches the risk: existing regression tests, characterization tests, build/typecheck/static checks, integration tests, smoke tests, or user validation as appropriate.
-
-**Deletion rule**: when removing obsolete behavior/code, remove tests whose only purpose was to assert that deleted behavior. Keep or update tests that still protect surviving contracts. If deletion creates a new observable behavior (for example an old command must now be rejected), TDD may apply to that new behavior — never to the fact that source code was deleted.
-
-**Refactor rule**: pure refactoring keeps existing behavior and tests green. If the legacy area lacks a safety net, add characterization/regression tests for current behavior before refactoring; do not manufacture a fake RED test for unchanged behavior.
-
-Avoid trivial or implementation-coupled tests that add maintenance cost without protecting a meaningful contract.
+Deletion rule: when removing obsolete behavior, remove tests that only protected it; keep or update tests that still protect surviving contracts. New observable behavior created by deletion (for example an old command now rejected) may get TDD for that new behavior — never for "source code was deleted." Refactor rule: pure refactoring keeps behavior and tests green; when legacy code lacks a safety net, add characterization/regression tests first and do not manufacture a fake RED.
 
 ### Task example
 
 ```markdown
-**Verification Intent**: AC#1, AC#2
+### Task T1: Email validation
 
 **Design Source**: `projects/example/docs/DESIGN.md#validation-contract`
 
@@ -151,244 +150,55 @@ Avoid trivial or implementation-coupled tests that add maintenance cost without 
 
 **TDD**: true
 
-**Verify**: `python -m pytest tests/ -v`
+**Verify**: `python -m pytest tests/validators -v`
 
 **Done**:
-Actually touched files: (backfilled after controller acceptance)
-- [ ] Controller accepted this Task after Verify passed
+Actually touched files: <backfilled by the controller after acceptance>
+- [ ] Done
 ```
 
 ## Task field quick reference
 
 | Field | Required | Meaning |
 |------|------|------|
-| **Verification Intent** | yes | Which Agent Verification entries this Task is responsible for |
-| **Design Source** | project/phase Plans | Approved Proposal or applicable settled DESIGN/authorization `path#heading`; simple no-design work may use N/A |
-| **Behavior** | yes | Observable outcome in plain language; technical precision only where needed |
-| **Pre-read** | yes | Files/docs the Plan author already found important to read first; N/A if none |
+| **Design Source** | yes | Approved Proposal clause, Issue scope, or applicable settled DESIGN `path#heading` this Task implements; simple no-design work may use N/A |
+| **Behavior** | yes | Observable outcome and important failure boundaries in plain language |
+| **Pre-read** | yes | Files/docs the author confirmed worth reading first; N/A if none |
 | **Interface** | optional | Task-local contract added/changed/removed or explicitly preserved |
 | **Constraints** | optional | Hard implementation limits not already stated elsewhere |
-| **TDD** | yes | true only under the TDD rule above; false should state the short reason |
-| **Verify** | yes | Real command(s) that verify this Task |
-| **Done** | yes | Controller-owned completion checkbox + actual touched files |
+| **TDD** | yes | true only under the rule above; false states a short reason |
+| **Verify** | yes | Real command(s) or pass standard that verify this Task |
+| **Done** | yes | `Actually touched files` + the single `- [ ] Done` / `- [x] Done` checkbox line |
 
-## The Agent Verification / User Validation boundary
+## Ordering, dependencies, and parallel write sets
 
-### Agent Verification (everything automatable)
-
-Everything verifiable automatically goes here: tests, lint, typecheck, static checks, scriptable behavior assertions. Two-beat scheme above. Cross-Task verifications go at the end of the list, marked "(cross-Task)".
-
-For design-backed implementation Plans, ACs establish the delivered behavior and preservation of affected contracts. Checks that merely prove the controlling DESIGN is well-formatted, linked or indexed belong to the earlier design workflow, not to the Plan's AC list.
-
-Purely descriptive entries are forbidden: ❌ "build passes" / "feature works" / "no errors" — criteria must be able to catch a bad implementation.
-
-### User Validation (only what the user can verify)
-
-Carries only items **the user must execute and observe by hand**: UI/UX, interaction feel, business flows, visual confirmation.
-
-**Mandatory double question before writing into UV**:
-
-1. Can an agent verify this automatically? → Yes: **UV forbidden**; put it in Agent Verification
-2. Must the user execute and observe it manually? → No: **UV forbidden**
-
-**Four mandatory elements per scenario**:
-
-| Element | Requirement | Bad example (fails) |
-|---|---|---|
-| Validation environment | Reference the mechanism section in project specs or the script entry | Just "start the app" |
-| Launch command | One real command the user can copy-paste, env vars included | "Run the command and observe" |
-| Pass criteria | A specific, assertable observable result | "Confirm behavior is correct" |
-| Failure feedback | What the user provides on failure (log path, diff output) | Missing |
-
-If a mechanism the validation depends on is not yet documented in the project's AGENTS.md, add it to the project rules first, then reference it — never let it appear once in a Plan and be lost.
-
-**Correct scenario example**:
-
-```markdown
-#### Scenario 1: onboarding flow regression-free
-- Goal: Confirm each wizard step behaves as before the change
-- Validation environment: AGENTS.md "validation mechanisms" section (ELLAMAKA_TEST_ONBOARDING sandbox mode)
-- Precondition: sandbox mode (WOPAL_HOME=/tmp/wopal-onboarding-sandbox), no build needed
-- Launch command: `ELLAMAKA_TEST_ONBOARDING=1 ./scripts/dev.sh desktop`
-- User Actions:
-  1. Walk the onboarding flow: system check → install CLI → configure AI provider
-  2. Watch prompts and status at each step
-- Pass criteria: steps advance normally, no new errors, no `[object Object]` text in the UI
-- Failure feedback: attach `logs/dev/<scope>/ellamaka-dev-desktop.log` and `git diff -w` output
-
-- [ ] The user has completed the validation above and confirmed the results
-```
-
-## Metadata rules
-
-`Product` and `Phase` items are always present in a Plan — creation renders both lines even when empty. The pair is atomic: a phase-linked plan declares both values, an unlinked plan leaves both empty. Values come from the Issue body or the `--product`/`--phase` flags at creation (flags override the body); a half-declared pair is rejected at creation, and `check_doc_plan` gates item presence and pair atomicity at submit/approve. These fields describe stable product/phase traceability only; they do not drive Plan status synchronization or execution ordering.
-
-`Project Path`, `Project Type`, `Target Project` are looked up from the space's `STRUCTURE.md`:
-
-1. Determine the domain from the code paths involved (projects / contents / ...)
-2. Match path/type/repo in `STRUCTURE.md` frontmatter or tables
-3. Fill in the mapping:
-
-| STRUCTURE.md type | Project Type | Project Path example |
-|---|---|---|
-| `projects` | projects | `projects/<name>/` |
-| `contents` | contents | `contents/<name>/` |
-
-Common mistakes: treating a subdirectory (e.g. `projects/<name>/packages/app/`) as the project root — use the repo root.
-
-## Plans, phases, and Gaps
-
-Plans add no Gap-related metadata fields. The phase–Gap relationship is carried naturally by product phase documents; a Plan only states its phase in Goal or Context.
-
-- **Plan phase**: the `Phase` metadata field (declared at creation from the Issue body or `--product`/`--phase`). Multiple authorized Plans may reference the same Phase; its `Related Plans` table records stable scope/gap/project traceability, neither originating Plans nor copying Plan state.
-- **Plan execution relationships**: Plan-level ordering, blockers, and current implementation sequence belong only to the Active Plan Graph. A Phase may describe capability-level ordering where inherently necessary, but never maintains a Plan DAG.
-- **Archive boundary**: `archive` no longer writes Plan status into the Phase document. A Plan enters the Active Graph after its first successful `submit` and stays there until `archive` succeeds; `done` is only a workflow state and does not remove Graph membership. The Phase does not participate in that lifecycle synchronization.
-- **Unlinked Plans** do not need `Product`/`Phase`, and no Phase row is invented merely to display status or orchestration.
-- **Gaps**: the single source of truth is the project's `GAPS.md`. Plans reference the Gap identifier they close (e.g. `CLI-G3`) in Goal or Context without copying the description. When a Plan reaches `done` and its Exit criteria hold, the entry is removed from `GAPS.md` (the number retires, never reused).
-
-## Delegation Strategy
-
-Assign work from the agents currently available using capability fit, Task dependencies, and parallelism; the Agent column contains only the specific agent name.
+- Organize order through Task dependencies and write sets: parallel Tasks must have non-conflicting write sets; shared documents or shared interfaces are coordinated by the controller, never placed in the same wave with conflicting write sets.
+- When delegation is needed, the `## Order and Parallel Write Sets` table assigns each Task to a currently available Agent with prerequisites and write set; the Agent column contains only a specific agent name.
+- Multiple Plans in one Node share workspace, review, acceptance, and formal delivery; cross-Node dependencies record only real prerequisite deliveries, never Plan prose.
 
 ## Implementation handoff
 
-The controller may implement directly or delegate. Whoever implements should load `df-implement`; do not duplicate that skill inside a handoff prompt.
+The controller may implement directly or delegate; whoever implements loads `df-implement` first; do not copy the implementation skill into the handoff prompt.
 
-For a delegated Plan Task, pass only the context needed to do the work:
-
-    ## Plan
-    Read the Plan and execute Task <N>:
-    <absolute path to the Plan document>
-
-    ## Context
-    - Working path: <project/worktree absolute path>
-    - Baseline: <Delivery Base Commit from Plan Metadata>
-    - Follow project/module AGENTS.md
-
-    ## Report
-    Return: Goal / Accomplished / Files / Verified / AC Commands / Status
-
-The Task already carries `Design Source`, Behavior, Pre-read, any task-local Interface/Constraints, and Verify. A delegated implementer returns only implementation evidence: actual touched files, Verify commands/results, and the real commands corresponding to relevant ACs; **do not commit code, edit the Plan, or tick Done/AC**. The controller then inspects the actual diff and independently runs Task Verify; failure goes straight back for repair, while success is the point at which the controller updates Plan evidence and creates the Task's implementation commit.
-
-If the implementer is also the controller, keep the same order: implementation → controller check → Plan update/commit. Conflicts return to dev-flow handling. With delegated implementation, conflicts return to the delegator. `df-implement` owns STOP/report format; dev-flow owns acceptance and any escalation to the user.
-
-## Validation and advancement
-
-`plan check` is intentionally mechanical. It checks lifecycle structure needed by the workflow: valid `Status`, Product/Phase pairing, the 0..1 Issue contract, a Target Project and usable Project Path, and authoring residue such as HTML comments / known template placeholders. It does **not** judge design quality, TDD choice, Behavior wording, Interface/Constraints, or User Validation prose; those belong to authoring/review.
-
-`complete`/`verify` only gate completion state: Task Done, Agent Verification, and User Validation checkboxes must be completed where those sections exist.
-
-- `submit` / `approve` run `plan check` automatically; do not repeat it manually.
-- `submit` moves the Plan into `reviewing`; only then ask the user to review it.
-- Run `approve --confirm` only after the user explicitly approves the current Plan; if validation blocks it, fix the Plan and retry.
-
-## Plan naming rules
-
-The Plan name is the authoritative identifier used to derive feature branches. Names must be lean — Issue titles are free text; Plan names and branch names must be short.
-
-### Naming structure
+Pass only the context needed for a delegated Task:
 
 ```
-<issue_number>-<type>-<slug>     # Issue-driven
-<type>-<slug>                    # no Issue
+## Plan
+Read the Plan and execute Task <id>:
+<absolute path to the Plan document>
+
+## Context
+- Working path: <project/worktree absolute path>
+- Baseline: <Flow Node baseCommit or delivery base>
+- Follow project/module AGENTS.md
+
+## Report
+Return: Goal / Accomplished / Files / Verified / Task Verification Commands / Status
 ```
 
-- `type` uses standard values (feature/fix/enhance/refactor/docs/test/chore/perf), fully spelled
-- No `scope` segment — scope already shows up in `--project` and the slug
+The Task already carries `Design Source`, Behavior, Pre-read, any task-local Interface/Constraints, and Verify. A delegated implementer returns only implementation evidence: actual touched files, Verify commands/results, and relevant verification commands; **does not commit code, edit the Plan, or tick Done**. The controller inspects the actual diff and independently runs Verify; failure returns for repair, and only after pass does the controller update Plan evidence, flip `- [ ] Done` to `- [x] Done`, and create the implementation commit. If the implementer is also the controller, keep the same order: implementation → controller check → Plan update/commit.
 
-### Finding a Plan by Issue
+## Mechanical validation and quality review
 
-Anywhere a lifecycle command takes a `plan-id`, an Issue number works. Resolution order is fixed:
-
-1. **Filename prefix** — `<issue_number>-*.md`; a hit wins immediately.
-2. **Metadata lookup** — when the filename carries no number (Plan created first, Issue linked later), read the single `- **Issue**: #N` field. Multi-Issue metadata is invalid and is not a compatibility lookup path.
-3. **Active first** — when a number matches several Plans, archived Plans under `done/` are ignored; only active Plans are considered.
-
-If two active Plans still match the same number, the command **fails loudly and lists the candidates** rather than guessing. Re-run with the Plan name; do not rename the Plan and do not create another one:
-
-```bash
-flow.sh plan status <plan-name>
-```
-
-> The Plan name derives the feature branch — renaming it later orphans the worktree and branch, and a duplicate Plan leaves one Issue with two progress records.
-
-### Slug rules
-
-- slug = **1-2 core nouns**, kebab-case, **≤ 20 chars**
-- Drop verb phrases and articles; keep the noun core
-- Truncate or rewrite when too long; never copy the issue title
-
-| Verbose (forbidden) | Lean (target) |
-|--------------|--------------|
-| `implement-multi-space-chat-projector-sync` | `chat-projector-sync` |
-| `add-skills-remove-command` | `skills-remove` |
-| `support-handling-expired-tokens` | `token-expiry` |
-
-### Names must be understandable
-
-A legal name is not enough — the reader must grasp the work from the name alone. Lean and understandable are two separate checks:
-
-- The name states **what the work does to its target**, not an abstract slogan. Prefer concrete nouns over vague ones: `platform-sdk-release`, not `platform-delivery`; `host-env-fix`, not `foundation-work`.
-- Avoid words that carry no information (`misc`, `foundation`, `delivery`, `support`). If the name would still fit a completely different Plan, it is too vague.
-- Rewrite a hard-to-understand name **before first submit**; after submit the branch-derived name is frozen, and the group `title` or Plan description carries the explanation instead.
-
-### What is enforced
-
-The name is not a convention you are trusted to follow — it derives the feature branch, so the CLI checks it:
-
-| Where | Checks | Applies to |
-|---|---|---|
-| `plan new` | full contract: ASCII kebab-case, type from the standard set, slug ≤ 20 | every new name |
-| `plan check` | the same, minus the slug cap | any Plan it is pointed at |
-| `submit` / `approve` | via `plan check` | every Plan passing a lifecycle gate |
-
-The slug is always given explicitly with `--slug` — never derived from a title, which is free-form and often long, and often not English at all. That is why `--type` and `--slug` are both required in every mode.
-
-`fix-dsh-pr-102` is a legal name — `dsh-pr-102` is simply the slug. There is no scope slot, so nothing is "extra" in it.
-
-### Existing Plans: no retroactive renaming
-
-Plans created before this contract carry a scope-like segment and slugs over 20 chars. They are **not renamed, and not rejected**:
-
-- `plan check` and the lifecycle commands enforce only the character set on them, not the slug length.
-- Their feature branch is already derived from the current name; renaming mid-flight would orphan the worktree and the branch.
-- Historical Plans in `done/` are history and are not touched at all.
-
-Only creation is strict. This keeps the contract honest — one rule for what gets created — without turning a naming migration into a blocker on work already in progress.
-
-### Plan directory rules
-
-- New Plans must be created or located via `flow.sh plan ...`; never hand-write files
-- `--project` is a required parameter
-- All projects live under `.wopal-space/plans/<project>/`
-
-## Branch naming rules
-
-Feature branches derive from the Plan name and must be bounded — no unbounded concatenation:
-
-```
-<project>-<issue>-<type>-<slug-truncated>
-```
-
-Past 55 chars total, truncate the slug and append a 4-char hash:
-
-```
-<project>-<issue>-<type>-<slug-head>-<hash4>
-```
-
-Worktree directory = branch. The branch name carries "unique and mappable back to the Plan" — it is not a full-text copy of the Plan name.
-
-## Branch ownership
-
-| Stage | Branch | Plan status | Notes |
-|------|---------|----------|------|
-| `planning` | integration branch (main or space/<name>) | `planning` | Plan baseline committed on the integration branch |
-| `approve --confirm` | integration branch → create work branch | `executing` | Freeze Delivery metadata, commit executing + Worktree metadata, then create the worktree |
-| Implementation (executing) | feature branch | `executing` | Implementation happens in the feature branch's worktree |
-| `complete` | feature branch | `verifying` | Plan-only commit of the active Plan (dirty implementation tree aborts) |
-| User validation | feature branch | `verifying` | The user validates on the feature branch |
-| `integrate --confirm` | work branch → integration branch | `verifying` | Default squash creates one formal commit using the frozen `Commit Subject`; records Verification/Integration Commit identities |
-| `verify --confirm` | integration branch | `done` | Checks the recorded Delivery commit, then makes the Plan-only done commit |
-| `archive` | integration branch | archived | Moved to done/, worktree cleaned up |
-
-**Plan-only commit principle**: lifecycle scripts commit only Plan status changes, never implementation code. The controller creates each Task's implementation commit only after controller acceptance; delegated implementers do not commit. Scripts abort on a dirty implementation tree rather than committing implementation code themselves.
+- Read-only Plan document validation entry: `python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan path> [--project <id>] [--require-review-fields]`; for a path that could be either a project ending in `done` or a parent project’s archive, pass `--project` with the actual project ID already resolved by the caller. `--require-review-fields` checks that the new Plan's `Review` and `Verification` fields are present, unique, valid, and consistent with retained details. It checks `wopal-plan/v1` format, metadata uniqueness, Project ID and Source validity, Task ID uniqueness, and Done checkbox syntax; queries and validation agree on shared fields.
+- The validator performs mechanical checks only; it does not judge Design Source quality, TDD choice, Behavior wording, Interface/Constraints, or parallel write sets. When the user arranges a pre-implementation Plan review, the reviewer uses `df-proposal-review` in Plan mode; it does not re-approve design decisions of an approved Proposal. Without user confirmation there is no review and no automatic handover.

@@ -25,9 +25,14 @@ Single-snapshot, static, deterministic checks only:
      Basis skeleton. Archived bodies are frozen and not checked.
   4. Review records: `## Review` only while the proposal is unapproved,
      `## Review and Verification` only while it is approved, and either one
-     starts with a `- **Verdict**: PASS | REVISE | BLOCK` line. The section
-     name is the stage, so a record left behind after a migration fails
-     instead of surviving on trust.
+     starts with exactly one `- **Verdict**: PASS | REVISE | BLOCK` line.
+     The section name is the stage, so a record left behind after a migration
+     fails instead of surviving on trust. New-format documents also carry the
+     two persistent header fields, with stage-consistent outcomes: a finished
+     document cannot keep `BLOCK`/`REVISE`, and a failed review verdict needs
+     its retained detail. A partial detail places one canonical
+     `- **Scope**: partial — <covered range>` line directly after Verdict and
+     leaves the whole-proposal `Verification` as `PENDING`.
   5. Authorization: `Status: approved` carries `Approved`, `Authorized scope`
      and `Delivery: direct | plan`, with a real calendar date and a named
      approver. This checks shape only; it can never prove that a human approved
@@ -146,6 +151,10 @@ FIX_HINTS = {
     "LINK_UNANCHORED_CROSS_PROJECT": "anchor the target at the space root: climb exactly as many levels as separate this file from the space root, then descend through a space-level name such as 'projects/'",
     "LINK_ABSOLUTE_PATH": "use a relative link instead of an absolute path",
     "LINK_SCOPE_MISSING": "pass an existing directory to --link-scope, or omit the flag",
+    "REVIEW_FIELD_MISSING": "add '- **Review**' and '- **Verification**' under the header fields",
+    "REVIEW_FIELD_DUPLICATE": "keep exactly one 'Review' and one 'Verification' header line",
+    "REVIEW_FIELD_INVALID": "use PENDING, PASS/REVISE/BLOCK \u2014 YYYY-MM-DD, or SKIPPED \u2014 YYYY-MM-DD with a real date",
+    "REVIEW_FIELD_MISMATCH": "align the header verdict with the retained detail section, or remove the detail once its stage is over",
 }
 
 _FENCE_RE = re.compile(r"^\s*(```|~~~)")
@@ -165,6 +174,13 @@ _ABSOLUTE_RE = re.compile(r"file:///|(?<![A-Za-z0-9_.$}~-])(?:/Users/|/Volumes/|
 _LINK_SCOPE_SKIP_DIRS = frozenset({"research", "references", "assets", "images"})
 _URL_RE = re.compile(r"\b(?:https?://|mailto:)\S+")
 _REJECT_REASON_RE = re.compile(r"^rejected\s*(?:—|-{1,2})\s*(\S.*)$")
+_REVIEW_FIELD_RE = re.compile(r"^- \*\*Review\*\*:\s*(.*?)\s*$")
+_VERIFICATION_FIELD_RE = re.compile(r"^- \*\*Verification\*\*:\s*(.*?)\s*$")
+_VERDICT_FIELD_RE = re.compile(r"^(PASS|REVISE|BLOCK)\s+\u2014\s+(\d{4}-\d{2}-\d{2})$")
+_SKIP_FIELD_RE = re.compile(r"^SKIPPED\s+\u2014\s+(\d{4}-\d{2}-\d{2})$")
+_VERDICT_LINE_RE = re.compile(r"^- \*\*Verdict\*\*:\s*(PASS|REVISE|BLOCK)\s*$")
+_SCOPE_PARTIAL_RE = re.compile(r"^- \*\*Scope\*\*:\s*partial\s+\u2014\s+(\S.*)$")
+_UNRESOLVED_VERDICTS = ("BLOCK", "REVISE")
 
 
 class Report:
@@ -490,22 +506,29 @@ def _check_link_scope(scope: Path, report: Report, seen: set[Path], candidate: P
 
 
 def _section_body(text: str, name: str) -> tuple[int | None, list[str]]:
-    """First `## <name>` section: (heading line number, body lines)."""
-    lines = text.splitlines()
-    start = None
+    """First `## <name>` section: (heading line number, body lines).
+
+    Fenced content is blanked so an example snippet is not read as a record.
+    """
+    heading: int | None = None
+    body: list[str] = []
     for number, line, in_fence in _fence_aware_lines(text):
+        if heading is None:
+            if in_fence:
+                continue
+            match = _H2_RE.match(line)
+            if match and match.group(1).strip() == name:
+                heading = number
+            continue
         if in_fence:
+            body.append("")
             continue
-        match = _H2_RE.match(line)
-        if not match:
-            continue
-        if start is not None:
-            return start, lines[start:number - 1]
-        if match.group(1).strip() == name:
-            start = number
-    if start is None:
+        if _H2_RE.match(line):
+            break
+        body.append(line)
+    if heading is None:
         return None, []
-    return start, lines[start:]
+    return heading, body
 
 
 def _check_review_records(
@@ -514,12 +537,13 @@ def _check_review_records(
     """Stage markers and the verdict line of temporary review records.
 
     The section name is the stage: `## Review` belongs to an unapproved
-    proposal, `## Review and Verification` to an approved one. Leaving either
-    behind after the stage ends is a contradiction the removal steps are meant
-    to prevent, so a stale record must fail here instead of surviving on
-    trust. Archived bodies are frozen, and a rejected record is a closed
-    decision whose review verdict no longer governs anything, so both are
-    exempt.
+    proposal, `## Review and Verification` to an approved one. After approval a
+    single `## Review` may temporarily remain for a user-arranged re-review,
+    but it must precede the verification detail. Leaving either behind after
+    its stage ends is a contradiction the removal steps are meant to prevent,
+    so a stale or duplicated record fails here instead of surviving on trust.
+    Archived bodies are frozen, and a rejected record is a closed decision whose
+    review verdict no longer governs anything, so both are exempt.
     """
     if lifecycle in ("archived", "rejected"):
         return
@@ -527,11 +551,11 @@ def _check_review_records(
         return  # an unknown stage cannot host a stage-specific section
     present = _h2_sections(text)
     forbidden: list[str] = []
-    allowed: str | None = None
+    allowed: list[str] = []
     if lifecycle == "proposed" and status == "proposed":
-        forbidden, allowed = [REVIEW_SECTION_APPROVED], REVIEW_SECTION_PROPOSED
+        forbidden, allowed = [REVIEW_SECTION_APPROVED], [REVIEW_SECTION_PROPOSED]
     elif lifecycle == "proposed" and status == "approved":
-        forbidden, allowed = [REVIEW_SECTION_PROPOSED], REVIEW_SECTION_APPROVED
+        forbidden, allowed = [], [REVIEW_SECTION_PROPOSED, REVIEW_SECTION_APPROVED]
     else:
         forbidden = [REVIEW_SECTION_PROPOSED, REVIEW_SECTION_APPROVED]
     for name in forbidden:
@@ -542,31 +566,372 @@ def _check_review_records(
                 f"'## {name}' does not belong to a {lifecycle}/{status or 'unknown'} record; "
                 "the stage that owned it is over",
             )
-    if allowed is None or allowed not in present:
-        return
-    if present.count(allowed) > 1:
+    for name in allowed:
+        if present.count(name) > 1:
+            report.add(
+                "REVIEW_SECTION_WRONG_STAGE",
+                path,
+                f"'## {name}' appears {present.count(name)} times; keep one section for the current stage",
+            )
+    if (REVIEW_SECTION_PROPOSED in present and REVIEW_SECTION_APPROVED in present
+            and present.index(REVIEW_SECTION_PROPOSED) > present.index(REVIEW_SECTION_APPROVED)):
         report.add(
             "REVIEW_SECTION_WRONG_STAGE",
             path,
-            f"'## {allowed}' appears {present.count(allowed)} times; keep one section for the current stage",
+            "'## Review' must precede '## Review and Verification'; the stages are ordered",
         )
-    heading_line, body = _section_body(text, allowed)
+    allowed_present = [name for name in allowed if name in present]
+    if not allowed_present:
+        return
+    for name in allowed_present:
+        _check_review_verdict_line(path, text, name, report)
+
+
+def _check_review_verdict_line(
+    path: Path, text: str, name: str, report: Report
+) -> None:
+    heading_line, body = _section_body(text, name)
     verdict_offset = None
     for offset, line in enumerate(body):
         if line.strip():
             verdict_offset = offset
             break
-    expected = r"^- \*\*Verdict\*\*:\s*(PASS|REVISE|BLOCK)\b"
-    if verdict_offset is None or not re.match(expected, body[verdict_offset].strip()):
+    verdict_lines = [
+        (offset, line.strip())
+        for offset, line in enumerate(body)
+        if line.strip().startswith("- **Verdict**:")
+    ]
+    valid = (
+        len(verdict_lines) == 1
+        and verdict_offset is not None
+        and _VERDICT_LINE_RE.match(body[verdict_offset].strip()) is not None
+    )
+    if not valid:
         line_number = heading_line
         if heading_line is not None and verdict_offset is not None:
             line_number = heading_line + verdict_offset + 1
         report.add(
             "REVIEW_VERDICT_MISSING",
             path,
-            f"'## {allowed}' must start with '- **Verdict**: PASS | REVISE | BLOCK'",
+            f"'## {name}' must start with one '- **Verdict**: PASS | REVISE | BLOCK' line "
+            "and contain no other Verdict line",
             line_number,
         )
+
+
+def _all_sections(text: str) -> list[dict]:
+    """Every `## ` section in order, with heading line and body lines.
+
+    `body` keeps blank lines so a position check can tell a truly adjacent
+    line from one separated by a blank line or a fenced block; fenced content
+    is blanked so example snippets are never read as records.
+    """
+    sections: list[dict] = []
+    current: dict | None = None
+    for number, line, in_fence in _fence_aware_lines(text):
+        if in_fence:
+            if current is not None:
+                current["body"].append("")
+            continue
+        match = _H2_RE.match(line)
+        if match:
+            if current is not None:
+                sections.append(current)
+            current = {"name": match.group(1).strip(), "line": number, "body": []}
+            continue
+        if current is not None:
+            current["body"].append(line)
+    if current is not None:
+        sections.append(current)
+    return sections
+
+
+def _detail_verdict(section: dict) -> str | None:
+    for line in section["body"]:
+        if line.strip():
+            match = _VERDICT_LINE_RE.match(line.strip())
+            return match.group(1) if match else None
+    return None
+
+
+def _parse_review_value(value: str) -> tuple[str, str | None]:
+    if value == "PENDING":
+        return "pending", None
+    match = _VERDICT_FIELD_RE.match(value)
+    if match and _is_real_date(match.group(2)):
+        return "verdict", match.group(1)
+    match = _SKIP_FIELD_RE.match(value)
+    if match and _is_real_date(match.group(1)):
+        return "skipped", None
+    return "invalid", None
+
+
+def _check_review_fields(
+    path: Path,
+    header: str,
+    text: str,
+    lifecycle: str,
+    status: str,
+    report: Report,
+    require_fields: bool,
+) -> None:
+    """Validate the Review/Verification header fields and retained details.
+
+    Legacy documents without the fields stay compatible unless the caller
+    marks this exact file as a new-format document; fields that do appear are
+    always validated. Archived bodies are frozen and stay exempt. Closed
+    `rejected/` records stay compatible in default tree scans, but a caller
+    that explicitly asks for new-format checking (`require_fields`) gets the
+    same field checks on that file; the closed decision adds no stage rule of
+    its own.
+    """
+    if lifecycle == "archived" or (lifecycle == "rejected" and not require_fields):
+        return
+    hits = {
+        "Review": _all_lines_of(header, _REVIEW_FIELD_RE),
+        "Verification": _all_lines_of(header, _VERIFICATION_FIELD_RE),
+    }
+    parsed: dict[str, tuple[str, str | None] | None] = {}
+    for name, found in hits.items():
+        if len(found) > 1:
+            report.add(
+                "REVIEW_FIELD_DUPLICATE",
+                path,
+                f"{len(found)} '**{name}**' header lines; keep exactly one",
+                found[1][0],
+            )
+            parsed[name] = None
+            continue
+        if not found:
+            if require_fields:
+                report.add(
+                    "REVIEW_FIELD_MISSING",
+                    path,
+                    f"missing '- **{name}**: PENDING' (or a dated verdict / SKIPPED)",
+                )
+            parsed[name] = None
+            continue
+        line_number, raw = found[0]
+        kind, verdict = _parse_review_value(raw)
+        if kind == "invalid":
+            report.add(
+                "REVIEW_FIELD_INVALID",
+                path,
+                f"'**{name}**' must be PENDING, PASS/REVISE/BLOCK \u2014 YYYY-MM-DD, "
+                f"or SKIPPED \u2014 YYYY-MM-DD with a real date; found '{raw}'",
+                line_number,
+            )
+            parsed[name] = None
+        else:
+            parsed[name] = (kind, verdict)
+
+    sections = _all_sections(text)
+    review = [s for s in sections if s["name"] == REVIEW_SECTION_PROPOSED]
+    verification = [s for s in sections if s["name"] == REVIEW_SECTION_APPROVED]
+    review_line = hits["Review"][0][0] if len(hits["Review"]) == 1 else None
+    verification_line = (
+        hits["Verification"][0][0] if len(hits["Verification"]) == 1 else None
+    )
+
+    def mismatch(message: str, line: int | None = None) -> None:
+        report.add("REVIEW_FIELD_MISMATCH", path, message, line)
+
+    review_field = parsed.get("Review")
+    verification_field = parsed.get("Verification")
+    review_section = review[0] if len(review) == 1 else None
+    verification_section = verification[0] if len(verification) == 1 else None
+
+    # Review field against stage and retained detail.
+    if review_field is not None:
+        kind, verdict = review_field
+        if kind == "pending":
+            if review_section is not None:
+                mismatch(
+                    "Review is PENDING but a '## Review' detail is present",
+                    review_line,
+                )
+            if lifecycle == "proposed" and status == "approved":
+                mismatch(
+                    "Review cannot stay PENDING after approval; record the verdict or SKIPPED",
+                    review_line,
+                )
+        elif kind == "skipped":
+            if review_section is not None:
+                mismatch(
+                    "Review is SKIPPED but a '## Review' detail is present",
+                    review_line,
+                )
+        elif kind == "verdict":
+            if review_section is not None:
+                actual = _detail_verdict(review_section)
+                if actual != verdict:
+                    mismatch(
+                        f"Review header '{verdict}' does not match the '## Review' "
+                        f"verdict '{actual}'",
+                        review_line,
+                    )
+            elif lifecycle == "proposed" and status == "proposed":
+                mismatch(
+                    "Review verdict requires a matching '## Review' detail",
+                    review_line,
+                )
+            elif verdict in _UNRESOLVED_VERDICTS and lifecycle == "proposed":
+                mismatch(
+                    f"Review '{verdict}' requires a retained '## Review' detail; "
+                    "a failed pre-implementation review cannot stand without its basis",
+                    review_line,
+                )
+
+    # Verification field against stage and retained detail.
+    if verification_field is not None:
+        kind, verdict = verification_field
+        if lifecycle == "proposed" and status == "proposed":
+            if kind != "pending":
+                mismatch(
+                    "Verification must be PENDING until the proposal is approved",
+                    verification_line,
+                )
+        elif lifecycle == "proposed" and status == "approved":
+            if kind == "verdict":
+                if verification_section is None:
+                    mismatch(
+                        "Verification verdict requires a matching "
+                        "'## Review and Verification' detail",
+                        verification_line,
+                    )
+                else:
+                    actual = _detail_verdict(verification_section)
+                    if actual != verdict:
+                        mismatch(
+                            f"Verification header '{verdict}' does not match the "
+                            f"'## Review and Verification' verdict '{actual}'",
+                            verification_line,
+                        )
+                    else:
+                        scope_issue = _partial_scope_issue(verification_section)
+                        if scope_issue is not None:
+                            mismatch(scope_issue, verification_line)
+                        elif _has_partial_scope(verification_section):
+                            mismatch(
+                                "a partial-scope detail cannot back a whole-proposal "
+                                "Verification verdict",
+                                verification_line,
+                            )
+            elif kind == "skipped":
+                if verification_section is not None:
+                    mismatch(
+                        "Verification is SKIPPED but a '## Review and Verification' "
+                        "detail is present",
+                        verification_line,
+                    )
+            elif kind == "pending":
+                if verification_section is not None:
+                    scope_issue = _partial_scope_issue(verification_section)
+                    if scope_issue is not None:
+                        mismatch(scope_issue, verification_line)
+                    elif not _has_partial_scope(verification_section):
+                        mismatch(
+                            "a retained '## Review and Verification' detail with "
+                            "Verification PENDING must declare "
+                            "'- **Scope**: partial \u2014 <what this round covers>'",
+                            verification_line,
+                        )
+        elif lifecycle == "implemented":
+            if kind == "pending":
+                mismatch(
+                    "Verification cannot stay PENDING on an implemented proposal",
+                    verification_line,
+                )
+        elif lifecycle == "proposed":
+            # Unknown status handled elsewhere; keep any present detail consistent.
+            if verification_section is not None and kind == "verdict":
+                if _detail_verdict(verification_section) != verdict:
+                    mismatch(
+                        f"Verification header '{verdict}' does not match the "
+                        "'## Review and Verification' verdict "
+                        f"'{_detail_verdict(verification_section)}'",
+                        verification_line,
+                    )
+
+    if lifecycle == "implemented":
+        if review_field is not None:
+            kind, verdict = review_field
+            if kind == "pending":
+                mismatch(
+                    "Review cannot stay PENDING on an implemented proposal",
+                    review_line,
+                )
+            elif kind == "verdict" and verdict in _UNRESOLVED_VERDICTS:
+                mismatch(
+                    f"Review cannot be '{verdict}' on an implemented proposal; "
+                    "record the passing review or an authorized SKIPPED",
+                    review_line,
+                )
+        if verification_field is not None:
+            kind, verdict = verification_field
+            if kind == "verdict" and verdict in _UNRESOLVED_VERDICTS:
+                mismatch(
+                    f"Verification cannot be '{verdict}' on an implemented proposal; "
+                    "record the passing verification or an authorized SKIPPED",
+                    verification_line,
+                )
+    elif lifecycle == "proposed" and status == "proposed":
+        if verification_section is not None:
+            # The stage check reports the section; a present Verification
+            # PENDING header still contradicts a retained detail.
+            if verification_field is not None and verification_field[0] == "pending":
+                mismatch(
+                    "Verification is PENDING but a '## Review and Verification' "
+                    "detail is present",
+                    verification_line,
+                )
+
+
+_SCOPE_FIELD_RE = re.compile(r"^- \*\*Scope\*\*:")
+
+
+def _partial_scope_issue(section: dict) -> str | None:
+    """Why a partial-scope declaration is malformed or misplaced, or None.
+
+    Only a real top-level `- **Scope**:` field line is a declaration; prose in
+    findings that merely quotes the format is not. The canonical partial
+    record is one `- **Scope**: partial — <covered range>` line directly after
+    the Verdict line in the raw section body (no blank line or fenced block in
+    between). A Scope field elsewhere, a second one, or a non-canonical dash is
+    a format defect, never a pass.
+    """
+    body = section["body"]
+    scope_indexes = [
+        index
+        for index, line in enumerate(body)
+        if _SCOPE_FIELD_RE.match(line)
+    ]
+    if not scope_indexes:
+        return None
+    if len(scope_indexes) > 1:
+        return "a review detail may declare only one '- **Scope**: partial — <covered range>' line"
+    index = scope_indexes[0]
+    if not _SCOPE_PARTIAL_RE.match(body[index]):
+        return (
+            "a partial-scope line must read '- **Scope**: partial — <covered range>' "
+            "with an em dash and a non-empty range"
+        )
+    expected = None
+    for position, line in enumerate(body):
+        if line.strip():
+            expected = position
+            break
+    if expected is None or index != expected + 1:
+        return (
+            "the partial-scope line must sit directly after '- **Verdict**:' "
+            "and before the findings"
+        )
+    return None
+
+
+def _has_partial_scope(section: dict) -> bool:
+    return any(_SCOPE_FIELD_RE.match(line) for line in section["body"])
+
 
 
 def _check_skeleton(path: Path, text: str, lifecycle: str, report: Report) -> None:
@@ -641,7 +1006,8 @@ def _archived_date_is_adjacent(text: str, status_line: int | None) -> bool:
     return bool(match) and _is_real_date(match.group(1))
 
 
-def inspect_file(path: Path, lifecycle: str, class_dir: str, report: Report, candidate: Path | None) -> None:
+def inspect_file(path: Path, lifecycle: str, class_dir: str, report: Report,
+                 candidate: Path | None, require_fields_for: set[Path] | None = None) -> None:
     report.scanned.add(path.resolve())
     text = path.read_text(encoding="utf-8")
     header = text[: _header_boundary(text)]
@@ -733,10 +1099,16 @@ def inspect_file(path: Path, lifecycle: str, class_dir: str, report: Report, can
     _check_skeleton(path, text, lifecycle, report)
     _check_authorization(path, header, normalized, report)
     _check_review_records(path, text, lifecycle, normalized, report)
+    _check_review_fields(
+        path, header, text, lifecycle, normalized, report,
+        bool(require_fields_for and path.resolve() in require_fields_for),
+    )
     _check_links(path, text, report, candidate)
 
 
-def inspect_lifecycle_dir(root: Path, lifecycle: str, report: Report, candidate: Path | None) -> None:
+def inspect_lifecycle_dir(root: Path, lifecycle: str, report: Report,
+                          candidate: Path | None,
+                          require_fields_for: set[Path] | None = None) -> None:
     base = root / lifecycle
     for path in sorted(base.rglob("*.md")):
         parts = path.relative_to(base).parts
@@ -781,10 +1153,11 @@ def inspect_lifecycle_dir(root: Path, lifecycle: str, report: Report, candidate:
                 f"filename date '{filename_match.group(1)}' is not a real calendar date",
             )
 
-        inspect_file(path, lifecycle, class_dir, report, candidate)
+        inspect_file(path, lifecycle, class_dir, report, candidate, require_fields_for)
 
 
-def inspect_tree(root: Path, report: Report, candidate: Path | None) -> None:
+def inspect_tree(root: Path, report: Report, candidate: Path | None,
+                 require_fields_for: set[Path] | None = None) -> None:
     for entry in sorted(root.iterdir()):
         if entry.name == "INDEX.md":
             report.add(
@@ -817,7 +1190,7 @@ def inspect_tree(root: Path, report: Report, candidate: Path | None) -> None:
                 )
             continue
 
-        inspect_lifecycle_dir(root, entry.name, report, candidate)
+        inspect_lifecycle_dir(root, entry.name, report, candidate, require_fields_for)
 
 
 def _resolve_root(raw: str) -> tuple[Path | None, Path | None]:
@@ -871,6 +1244,13 @@ def main(argv: list[str]) -> int:
         metavar="DIR",
         help="extra directory whose Markdown may cite proposal paths (repeatable)",
     )
+    parser.add_argument(
+        "--require-review-fields",
+        metavar="PATH",
+        default=None,
+        help="check this one non-archived proposal as a new-format document "
+             "that must carry Review and Verification header fields (resolved from cwd)",
+    )
     args = parser.parse_args(argv)
 
     root, singular_sibling = _resolve_root(args.root)
@@ -893,8 +1273,39 @@ def main(argv: list[str]) -> int:
                 f"singular 'proposal/' sits next to 'proposals/': "
                 f"{path.relative_to(singular_sibling.parent)}",
             )
+    require_fields_for: set[Path] | None = None
+    if args.require_review_fields is not None:
+        target = Path(args.require_review_fields).expanduser()
+        if not target.is_absolute():
+            target = (Path.cwd() / target)
+        try:
+            resolved = target.resolve(strict=True)
+        except (OSError, RuntimeError):
+            resolved = None
+        if resolved is None or not resolved.is_file():
+            print(
+                f"ERROR: --require-review-fields target is not an existing proposal file: "
+                f"{args.require_review_fields}",
+                file=sys.stderr,
+            )
+            return 2
+        try:
+            rel = resolved.relative_to(root.resolve())
+        except ValueError:
+            rel = None
+        parts = rel.parts if rel is not None else ()
+        if rel is None or len(parts) != 3 or parts[0] not in ("proposed", "implemented", "rejected") \
+                or parts[1] not in CLASSES or not parts[2].endswith(".md"):
+            print(
+                "ERROR: --require-review-fields must name one non-archived proposal inside "
+                f"the checked tree: {args.require_review_fields}",
+                file=sys.stderr,
+            )
+            return 2
+        require_fields_for = {resolved}
+
     candidate = _repository_root(str(root))
-    inspect_tree(root, report, candidate)
+    inspect_tree(root, report, candidate, require_fields_for)
 
     for raw_scope in args.link_scope:
         scope = Path(raw_scope).expanduser().resolve()

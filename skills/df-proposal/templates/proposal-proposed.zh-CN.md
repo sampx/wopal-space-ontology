@@ -4,11 +4,13 @@ Status: proposed
 
 - **Class**: <feature | bug-fix | simplification | architecture | process | testing>
 - **Created**: <YYYY-MM-DD>
+- **Review**: PENDING
+- **Verification**: PENDING
 
 <!-- 先完成重要设计讨论，再按 specification.md 整理正式规格。使用用户偏好语言和明确的目标态；执行进度归 Plan 与 Issue。 -->
 
 <!-- 项目级提案只授权一个项目（包括本体）；跨项目目标由产品级提案协调，各项目各自写子提案。依赖不等于改动权限。实施进度归 Flow Graph 或 Plan。本体目标按需说明能力归属与 Assembly Intent。 -->
-<!-- 当前目标先通过独立评审，再批准。评审完成时在头部记录 `- **Review**: PASS — YYYY-MM-DD`，与 `## Review` 对应。 -->
+<!-- Review 与 Verification 从创建到收尾保留：真实裁决由评审者写 PASS / REVISE / BLOCK — YYYY-MM-DD 并写入阶段详情，用户明确授权跳过时由主控写 SKIPPED — YYYY-MM-DD 并留下可查依据，没有当前阶段结论时保持 PENDING。批准时删 ## Review 详情，最终收尾时删 ## Review and Verification 详情；部分交付在详情中把 - **Scope**: partial — <覆盖范围> 写在 Verdict 行紧接的下一行，整份提案交付前头部 Verification 保持 PENDING。 -->
 
 ## Problem
 
@@ -27,6 +29,8 @@ Status: proposed
 <!-- 可选：仅保留重要最终选择及理由，必要时附记真实被放弃方案和已接受的剩余代价。无则删除本节。 -->
 
 ## Acceptance criteria
+
+<!-- 每项重要变更写清验什么、怎么验、谁验、怎样算通过。可自动做的由 Agent 完成，另列需要用户亲自体验的少量项目。评审者将开工前裁决写入头部 Review 和 ## Review；实施评审裁决写入 Verification 和 ## Review and Verification。用户明确授权跳过时由主控写 SKIPPED — YYYY-MM-DD 并留下依据；没有当前阶段结论时保持 PENDING。 -->
 
 <!-- 覆盖重要设计契约及受影响的既有不变量，第三方可判断达成或未达成。 -->
 

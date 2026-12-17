@@ -52,7 +52,7 @@ Skills are the Agent's workflow modules. They load automatically; you don't need
 |-------|----------------|---------------|
 | `space-master` | Workflow routing, space maintenance, ontology collaboration | Agent isn't sure what to do |
 | `agents-collab` | Sub-agent delegation protocol | Before any fae/rook delegation |
-| `dev-flow` | Issue/Plan driven development | Creating issues, progressing plans |
+| `dev-flow` | Unified development entry — Direct, Proposal, Issue, and Plan routing, Issue/Plan authoring, and the delivery SOP | Any development work: starting, organizing, or recording a delivery |
 
 ---
 

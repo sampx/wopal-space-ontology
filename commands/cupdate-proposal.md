@@ -20,7 +20,7 @@ Create or maintain one business/product Proposal through its lifecycle, or triag
 
 ## Step 1: Load the contract
 
-Load the `df-proposal` skill and follow its workflow. Do not restate the layout, state machine, or skeleton rules here.
+Load the `df-proposal` skill and follow its workflow. Do not restate the layout, lifecycle, or skeleton rules here.
 
 **Output**: The loaded contract for this task.
 

@@ -38,7 +38,7 @@ bash .wopal/skills/git-worktrees/scripts/worktree.sh prune <project>
 - By default, remove only the worktree, retaining the local branch and its commits. Never delete a branch when no matching managed worktree exists.
 - Use `--delete-branch` only when the owning workflow has verified completed integration or the user explicitly authorizes discarding that branch's contents, and deletion of that branch is authorized. The detected project default branch is protected. Delete the branch only after successful worktree removal; report preservation if the branch changes or Git refuses deletion. Squash integration does not make original commits ancestors of the delivery commit, so this option is not an unconditional cleanup flag.
 - Normal Git removal may discard ignored files such as caches and build outputs. First ensure that they contain no user files that need preservation. If an initialized submodule causes Git to refuse removal, preserve it; save or publish submodule work according to the project instructions before addressing cleanup. Do not bypass refusal with `--force`.
-- Confirm that no other agent is using the target worktree or branch. Follow `dev-flow` and the Git engineering rules for integration and deletion authorization.
+- Confirm that no other agent is using the target worktree or branch. Follow the `dev-flow` public delivery SOP and the Git engineering rules for integration and deletion authorization.
 
 ### Prune registrations
 

@@ -1,60 +1,24 @@
 ---
 trigger: model_decision
-description: 在 WopalSpace 仓库执行 Git、分支、合并、提交或 Issue 操作时遵守此规则。
+description: 在 WopalSpace 仓库执行 Git、分支、合并或提交操作时遵守此规则。
 keywords:
   - 'git'
   - 'commit'
   - 'branch'
   - 'merge'
-  - 'issue'
   - 'pull request'
   - 'pr'
 ---
 
-# Git 与 Issue 工程规范
+# Git 工程规范
 
-本文档定义 WopalSpace 仓库中 Git 与 Issue 操作的共享执行底线。只有任务实际涉及 Git、分支、合并、提交或 Issue 操作时才按需加载。
+本文档定义 WopalSpace 仓库中 Git 操作的共享执行底线。只有任务实际涉及 Git、分支、合并或提交操作时才按需加载。
 
-具体 owning workflow 的规则优先于本共享规则。当 `dev-flow`、`ontology-evolution` 或其他能力已经定义分支命名、提交归属、集成、发布或 Issue 路由时，应遵守对应 workflow，不在这里另造或强加第二套 Git 流程。
-
----
-
-## 1. Issue 规范
-
-### 标题格式
-
-`<type>(<scope>): <description>`
-
-- **type** 必选，使用下方 Label 映射。
-- **scope** 可选，括号包裹、小写简洁。
-- **description** 使用英文祈使短语，首字母小写、结尾无句号；type 前缀之后最多 70 字符，首行总长最多 100 字符。
-
-**Label 映射**：
-- `feat` / `enhance` → `type/feature`
-- `fix` → `type/bug`
-- `refactor` → `type/refactor`
-- `docs` → `type/docs`
-- `test` → `type/test`
-- `chore` → `type/chore`
-- `perf` → 不加 type label
-
-### 项目归属与流程路由
-
-`--project` 填实际改动对象，决定 `project/<name>` 标签与 owning workflow：
-
-| 改动对象 | `--project` | Owning workflow |
-|---|---|---|
-| `.wopal/` 下可复用能力资产（`skills`、`rules`、`agents`、`commands`、`plugins`、`assembly`） | `wopal-space-ontology` | `ontology-evolution` |
-| `projects/` 下代码仓库 | 该仓库名 | `dev-flow` |
-
-- 本体工作固定使用规范项目名 `wopal-space-ontology`，不得写 `ontology`、`space` 等别名。
-- 本体修复和进化走经评审批准的本体 Proposal，不开 Issue。纯维护按 `ontology-evolution` 的既有授权执行。
-- 不把本体能力工作路由到 `dev-flow` Plan；也不把项目代码工作路由到 ontology proposal，除非 owning workflow 明确规定例外。
-- `--project` 只决定归属与路由，不授权移动记录、跨仓库写入或绕过 owning workflow。
+具体 owning workflow 的规则优先于本共享规则。当 `dev-flow`、`ontology-evolution` 或其他能力已经定义分支命名、提交归属、集成或发布时，应遵守对应 workflow，不在这里另造或强加第二套 Git 流程。
 
 ---
 
-## 2. Git 工作流
+## Git 工作流
 
 ### 基本规则
 
@@ -92,14 +56,14 @@ keywords:
 ### 分支归属
 
 - 不对 workflow 管理的分支强加统一的 `feature/*`、`bugfix/*`、`hotfix/*` 或 `refactor/*` 规范。
-- `dev-flow` 自己定义 Work Branch 与 Integration Branch；`ontology-evolution` 自己定义 ontology isolation 与 `contribute/<slug>` 贡献分支。
+- `dev-flow` 自己定义交付工作树/分支与 Flow Node 工作身份；`ontology-evolution` 自己定义 ontology isolation 与 `contribute/<slug>` 贡献分支。
 - 确实不属于任何 owning workflow 的手工仓库工作，才使用简短、有意义的分支名，并遵守该仓库自身规则。
 
 ### 分支合入主干用压缩合并
 
-特性分支或 worktree 分支（包括委派给子 Agent 的分支）合入主分支或集成分支时，使用 `git merge --squash`（或所属 workflow 的等价入口，例如 `dev-flow integrate`），让主干只增加一条干净的交付提交。开发历史留在主干上是噪音：它会让反复修补、评审返工和被放弃的尝试永久留在主干，并且在把主干合并回分支时把图方向搞反。
+特性分支或 worktree 分支（包括委派给子 Agent 的分支）合入主分支或集成分支时，使用 `git merge --squash`（或所属 workflow 的等价入口），让主干只增加一条干净的交付提交。开发历史留在主干上是噪音：它会让反复修补、评审返工和被放弃的尝试永久留在主干，并且在把主干合并回分支时把图方向搞反。
 
-保留分支自身提交是例外，且必须在合并前由用户明确选择，因为只有第三方可能依赖那些中间提交（打了 tag、作为 bisect 定位点或被引用的提交）。理由写进提交信息。`dev-flow` 已默认 squash，并把该例外映射为 `Integration Strategy: preserve-history`。
+保留分支自身提交是例外，且必须在合并前由用户明确选择，因为只有第三方可能依赖那些中间提交（打了 tag、作为 bisect 定位点或被引用的提交）。理由写进提交信息。dev-flow 交付 SOP 已默认 squash，保留历史必须由用户明确选择。
 
 ### 结构变更的手工合并验证
 
@@ -113,6 +77,6 @@ keywords:
 
 ---
 
-## 3. 提交禁令
+## 提交禁令
 
 禁止提交凭证或临时/生成型工作区产物，例如 `.env`、私钥、`__pycache__/`、`node_modules/`、`.ruff_cache/`、IDE 本地配置；只有仓库明确声明的安全跟踪例外可以保留。

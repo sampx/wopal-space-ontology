@@ -3,12 +3,12 @@ name: space-master
 description: >
   WopalSpace 空间治理与规范底座技能。负责空间初始化与结构配置、创建或维护项目/目录级 AGENTS.md 与项目 README.md，以及外部技能的安装、扫描与移除。
   使用场景：管理空间结构或配置、执行 /cupdate-agent-rules 或 /cupdate-readme、审计项目/目录 AGENTS.md 质量门禁、安装或移除技能，或空间层技能路由不清时。
-  不适用：编写 PRD 或项目现状 DESIGN（用 dev-doc-master）、编码或实施后评审（用 df-implement / df-implement-review）、Plan 编排（用 dev-flow），或本体仓维护与能力进化（直接加载 ontology-evolution）。
+  不适用：编写 PRD 或项目现状 DESIGN（用 dev-doc-master）、开发工作（用 dev-flow），或本体仓维护与能力进化（直接加载 ontology-evolution）。
 ---
 
 # space-master
 
-负责 Wopal 的流程选择、场景路由、Ontology 本体维护、AGENTS.md 维护和技能生命周期管理。
+负责空间结构、工程守则、项目 README 和外部技能管理。
 
 ---
 
@@ -18,9 +18,9 @@ description: >
 
 | 场景 | 加载 | 要点 |
 |------|------|------|
-| 开发/修复/重构（Issue/Plan 驱动） | `dev-flow` | 默认开发流程；任务走其状态机（planning → reviewing → executing → verifying → done）。本体 Issue 是例外——见下方「Issue 归哪个项目、走哪个流程」 |
+| 组织开发工作 | `dev-flow` | 开发流程见该技能。 |
 | 本体维护（实例更新、空间对齐、能力装配、贡献） | `ontology-evolution` | 本体仓库操作一律直接加载该技能；本技能只做路由 |
-| 本体能力进化（`.wopal/` 下的 skills、rules、agents、commands、plugins、assembly） | `ontology-evolution` | 对象判据：本体能力资产走本技能；`projects/` 下的代码仓库走 `dev-flow` |
+| 本体能力进化（`.wopal/` 下的 skills、rules、agents、commands、plugins、assembly） | `ontology-evolution` | 对象判据：本体能力资产走 `ontology-evolution`；`projects/` 下的代码仓库走 `dev-flow` |
 | 委派任何子 Agent（fae/rook/wsf-* 等所有类型） | `agents-collab` | 委派前必须加载；覆盖委派工具 API、任务生命周期、双向通信、进度监控与恢复 |
 | 创建/修改/评估技能 | `skill-creator` | 新建、编辑或评估技能必须加载；含描述优化与评估流程 |
 
@@ -32,27 +32,9 @@ description: >
 
 ---
 
-## Issues: which project, which workflow
-
-每个 Issue 通过 `--project` / `project/<name>` 标签声明它要改哪个空间组件。这个标签同时决定工作落在哪、以及归哪个流程管，所以必须按**改动对象**选，不能按话题选。
-
-标签怎么填，与 `STRUCTURE.md` 里组件的命名保持一致：
-
-| Issue 要改的东西 | `--project` | 流程 |
-|---|---|---|
-| `projects/` 下的某个仓库 | 该仓库在 `STRUCTURE.md` 里的名字 | `dev-flow` |
-
-名字要从 `STRUCTURE.md` 读，不要凭印象猜：本体项目名和仓库清单每个空间都不一样，写一个不匹配的组件名，会让 Plan 或提案落进没有任何地方指向的目录。
-
-本体 bug fix 与进化不使用 Issue；由 `ontology-evolution` 路由至本体 Proposal，获批后走 `dev-flow` 的本体 Direct。
-
-标签看不准时就按改动路径判断：落在本体 worktree 里就是本体工作，落在 `projects/` 下的仓库就是仓库工作。
-
----
-
 ## Ontology Maintenance
 
-本体维护与能力进化由 **`ontology-evolution` 技能**执行——任何本体仓库操作（实例更新、空间对齐、能力装配、上游贡献）一律直接加载该技能，并按其维护协议（Maintenance Protocols）章节执行。无需同时加载本技能。
+本体维护与能力进化由 **`ontology-evolution` 技能**执行——任何本体仓库操作（实例更新、空间对齐、能力装配、上游贡献）一律直接加载该技能，并按其维护参考文档执行。无需同时加载本技能。
 
 该技能是唯一规范单点——命令面、状态解读、双通道与上行闸、执行口径、贡献范围与原生贡献流程。创建、修复或收尾上游 PR 时，读取该技能的 `references/contribution.zh-CN.md`；其中统一短分支命名、固定 worktree、评审期间保留现场及授权清理，不在本技能重复维护。
 

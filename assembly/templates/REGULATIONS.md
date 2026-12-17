@@ -55,7 +55,7 @@ The following tasks must load the corresponding skill before any operation. Miss
 
 | Task | Required Skill |
 |------|----------------|
-| Issue/Plan creation and state transitions (submit/approve/complete/verify/archive) | `dev-flow` |
+| Issue management, Plan organization, and Flow Graph delivery records | `dev-flow` |
 | Delegating any subagent (fae/rook and all types) | `agents-collab` |
 | Implementing coding work (Plan Task, evolution landing, any delegated code change) | `df-implement` |
 | Creating/modifying a skill | `skill-creator` |
@@ -99,7 +99,7 @@ Never execute follow-up tasks before compaction completes.
 
 - `standard`: independent git repos under `projects/<name>/`, main branch `main`
 - `ontology-worktree` (`.wopal/`): never modify the `~/.wopal/ontologies/` main repo directly or push to `main`; all changes must be committed through the `.wopal/` worktree on `space/<name>`
-- All Issues/Plans are created and stored in the space repo, located automatically by the dev-flow script; `--project` only partitions Plan directories; never question ownership
+- Issues belong to the target ordinary project's GitHub repository; resolve the registered project and its actual Git remote, never falling back to the space-root repository. Plan documents are edited directly in the space Plan directory; Flow Graph runtime data lives in `.wopal-space/flow-graph.json` and is never committed.
 
 ### Project Spec Updates (AGENTS.md)
 
@@ -120,9 +120,9 @@ Layer-by-layer commits, project first then space; the changed path determines wh
 
 Before committing, every code file touched by this change must pass the project lint (no new warning) and formatting checks; the repo's pre-existing debt is neither an exemption nor required to be cleared for files unrelated to this change.
 
-#### Issue Titles
+#### Issue Handling
 
-`<type>(<scope>): <description>`: type required, scope required (project or module name), description an English imperative ≤55 chars, total ≤72 chars. Label mapping: feat/enhance → `type/feature`, fix → `type/bug`, refactor → `type/refactor`, docs → `type/docs`, test → `type/test`, chore → `type/chore`, perf has no label.
+Issue titles, bodies, labels, and lifecycle follow the `dev-flow` Issue guide; use `wopal space issue list/view` for queries and native `gh` with an explicit repository for writes. Ontology work never uses Issues.
 
 ### Git Workflow
 

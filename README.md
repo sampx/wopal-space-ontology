@@ -1,5 +1,3 @@
-
-
 # WopalSpace Ontology
 
 WopalSpace 灵魂、规约与能力基因工具包 — Agent 开发规范、规则体系、技能与工作流。
@@ -8,28 +6,45 @@ WopalSpace 灵魂、规约与能力基因工具包 — Agent 开发规范、规�
 
 WopalSpace Ontology 是一个面向 AI Agent 软件开发的工作空间框架，提供了：
 
-- **Agent 体系**: 多种专业化 Agent（wopal 主控、rook 审查、fae 执行、translator 翻译）
-- **技能体系**: 开发、审查、自动化等各类技能
-- **命令体系**: Issue/Plan 驱动的开发工作流
-- **规则体系**: 代码规范、记忆管理、业务规则
+- **Agent 体系**: 核心角色 Agent（wopal 主控、fae 执行、rook 审查、maka 观察与提案）
+- **技能体系**: 开发流程、提案、实施、评审、文档与空间治理等技能
+- **命令体系**: 空间维护、文档、进化与上下文管理的斜杠命令
+- **规则体系**: 开发路由、编码规范、记忆管理与业务规则
 - **插件体系**: wopal-plugin 核心插件（记忆、任务、通知）
-- **模板体系**: 标准化的文档模板
+- **模板与装配**: 类型装配单、空间骨架与文档模板
 
 ## 核心工作流
 
-### Issue / Plan 驱动开发
+### 统一开发流程（`dev-flow`）
+
+`dev-flow` 是主 Agent 唯一的统一开发入口，按授权来源分流：
 
 ```
-planning → executing → verifying → done
+Proposal（df-proposal，确认评审安排 + 用户批准）
+    └─ Delivery: direct ──▶ 直接实施（无 Plan/Task）
+    └─ Delivery: plan   ──▶ Plan（Task 与 Done 勾选归 Plan 文档）
+
+Issue（目标项目自身 GitHub 仓库，既定设计内）
+    └─ 用户明确授权 ──────▶ 直接实施，或显式选择 Plan
 ```
 
-主要命令：
-- `issue create` - 创建 Issue
-- `plan` - 创建 Plan
-- `approve` - 审批 Plan 进入执行
-- `complete` - 标记任务完成
-- `verify` - 用户验证
-- `archive` - 归档
+交付节点由 Flow Graph 记录（`.wopal-space/flow-graph.json`，空间本地运行态）：
+
+```
+pending → implementing → validating → done
+```
+
+- 实施前完成授权核对并登记节点与工作区；有交付变更时提交并记录 `reviewCommit`
+- 完成用户确认的实施评审、验收与正式合入并验证后，记录正式交付并移除节点
+- 不默认 push，不自动 stash/reset 或覆盖脏区；默认先验收后合并、squash
+
+主要命令（CLI 只读查询与 Flow Graph 记录，Plan/Proposal 由 Agent 直接编辑文档）：
+
+- `wopal space df status|create|update|remove` - Flow Graph 交付节点记录
+- `wopal space plan list|view` - 查询 Plan 文档
+- `wopal space proposal list|view` - 查询 Proposal
+- `wopal space issue list|view` - 查询项目 Issue（写入按 Issue 指南调用原生 `gh`）
+- `python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan path>` - Plan 机械校验
 
 ### 子 Agent 协作
 
@@ -44,20 +59,25 @@ planning → executing → verifying → done
 
 ```
 ├── agents/              # Agent 灵魂定义
-├── commands/           # 命令规范
-├── rules/              # 开发规则
-├── skills/             # 技能定义
-│   ├── agents-collab/  # Agent 协作
-│   ├── dev-flow/       # 开发流程
+├── commands/            # 命令规范
+├── rules/               # 规则定义
+├── skills/              # 技能定义
+│   ├── agents-collab/   # Agent 协作
+│   ├── dev-flow/        # 统一开发流程入口
+│   ├── ontology-evolution/  # 本体维护与能力进化
+│   ├── space-master/    # 空间治理、AGENTS.md / README 维护
+│   ├── df-proposal/     # Proposal 与生命周期
 │   ├── df-proposal-review/
 │   ├── df-implement/
 │   ├── df-implement-review/
+│   ├── dev-doc-master/
+│   ├── git-worktrees/
 │   └── ...
-├── plugins/            # 插件
-│   └── wopal-plugin/  # 核心插件
-├── docs/               # 文档
-├── scripts/           # 脚本工具
-└── templates/          # 模板
+├── assembly/            # 类型装配单、空间骨架与模板
+├── config/              # 空间级 ellamaka 配置
+├── plugins/             # 插件（wopal-plugin 等）
+├── dsh/                 # DSH 预设与插件
+└── docs/                # 设计文档、提案与语言版本
 ```
 
 ## 快速开始
@@ -68,29 +88,16 @@ planning → executing → verifying → done
 /init
 ```
 
-### 创建 Issue
+### 查看交付节点
 
 ```bash
-issue create --title "feat(scope): description"
+wopal space df status --json
 ```
 
-### 创建 Plan
+### 校验 Plan 文档
 
 ```bash
-plan <issue_number> --type feature
-```
-
-### 审批执行
-
-```bash
-approve <issue_number> --confirm
-```
-
-### 完成验证
-
-```bash
-verify <issue_number> --confirm
-complete <issue_number> --pr
+python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan path>
 ```
 
 ## 核心能力
@@ -120,7 +127,7 @@ complete <issue_number> --pr
 
 ## 相关文档
 
-- [SKILL.md](./skills/dev-flow/SKILL.md) - 开发流程技能
+- [SKILL.md](./skills/dev-flow/SKILL.md) - 统一开发流程入口
 - [agents/wopal.md](./agents/wopal.md) - 主控 Agent 定义
 - [plugins/wopal-plugin/AGENTS.md](./plugins/wopal-plugin/AGENTS.md) - 插件开发规范
 

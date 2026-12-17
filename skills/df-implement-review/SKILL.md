@@ -29,7 +29,7 @@ Choose the mode according to the user's task. Both modes use the three review di
 
 Review against the user's implementation requirements or the relevant Proposal, Plan or Issue, together with applicable design specifications and engineering rules. Include adjustments explicitly approved by the user during implementation. The scope may be uncommitted changes, specified commits, a PR or a full delivery.
 
-Use the supplied `delivery_base` or recorded branch starting point to inspect the full `git diff <delivery-base>...HEAD` and any explicitly included uncommitted changes. For a single commit or working-tree change, inspect the specified diff. Never review only the last commit of a multi-commit delivery.
+Use the supplied `delivery_base` (isolation branch start or Flow Node `worktree.baseCommit`) or recorded branch starting point to inspect the full `git diff <delivery-base>...HEAD` and any explicitly included uncommitted changes. For a single commit or working-tree change, inspect the specified diff. Never review only the last commit of a multi-commit delivery.
 
 Read the full diff within scope. Identify authorized behavior, changed contracts, engineering rule requirements and suspicious areas, then trace actual entry points, callers and verification evidence. Check direct impacts outside the diff. Report only issues introduced or worsened by the change, or issues that impede this authorized delivery; do not count unrelated historical debt as a delivery defect. When replacing an implementation, check whether the replaced code, dependencies and associated orphan tests still serve production use.
 
@@ -77,9 +77,11 @@ Check consistency and validity across code, tests, Proposal, design specificatio
 
 Implementation review must verify required documentation-sync gates and the validity of pure internal refactor exemptions against the full delivery baseline. Inspect both changed files and design specifications or engineering rules invalidated by the change but left untouched. Verify authorized write sets and refer shared-document conflicts to the controller. Repository audit checks the current documentation and rules within scope; it does not require reconstructing historical synchronization records.
 
-For ontology capability deliveries, also check frontmatter, trigger scope, workflow clarity, references, language versions and capability-specific requirements against the applicable asset standards. Refer to authoritative SOPs rather than redefining standards.
+For ontology capability deliveries, also check frontmatter, trigger scope, workflow clarity, references, language versions and capability-specific requirements against the applicable asset standards. Refer to authoritative SOPs rather than redefining standards. For `wopal-plan/v1` Plan organization, check that approval, review verdicts, task definitions, and `- [ ] Done` / `- [x] Done` progress live in the Plan document. Delivery-node status, workspace, user acceptance, and delivery facts belong to Flow Graph; the checker `verify-plan.py` owns document format only.
 
 ## Verification requirements
+
+Check the verification agreed in the proposal or Plan item by item; do not invent new requirements at closeout. Run the checks assigned to the reviewer and rerun missing, stale, or questionable checks. Say which results you ran yourself and which you verified and reused. Leave the few agreed hands-on acceptance checks to the user; do not do or sign them off for the user.
 
 Prefer observable behavior from real entry points, then use code analysis to locate causes. Select the lowest-cost sufficient verification under applicable design specifications, acceptance requirements and `rules/testing.md`. Check existing evidence and run appropriate targeted tests, replays, CLI/API or UI checks for key behaviors and suspicious or missing evidence. Internal mocks alone do not prove end-to-end delivery. Sufficient static evidence can establish a specific defect; do not require an extra test for every finding.
 
@@ -135,7 +137,7 @@ Verdict: PASS | REVISE | BLOCK ({N} Blocker / {N} Warning)
 
 Omit empty sections. Limit Info, positive observations and technical suggestions together to one or two sentences. State each fact once. Do not add separate finding summaries, architecture evaluations, debt summaries, repeated conclusions, reasoning logs or withdrawn findings. Do not omit valid findings to shorten the report. No findings does not mean the review passed; do not imply full coverage or successful verification when significant scope remains unchecked.
 
-PASS: no Blockers or Warnings in the reviewed scope. REVISE: no Blockers, but Warnings worth correcting; the controller may record acceptance and conditionally pass under the owning workflow. BLOCK: at least one Blocker. Unverified items, technical suggestions and accepted limitations are not defects in themselves; disclose remaining acceptance limitations.
+PASS: no Blockers or Warnings in the reviewed scope. REVISE: no Blockers, but Warnings worth correcting; send the result to the coordinator without turning REVISE into PASS. BLOCK: at least one Blocker. Unverified items, technical suggestions and accepted limitations are not defects in themselves; disclose remaining acceptance limitations.
 
 ### Repository audit report
 
@@ -145,7 +147,9 @@ Organize findings into serious defects, general defects and optional simplificat
 
 ## After review
 
-Reviewers do not revise deliverables or approve delivery. After implementation of a Proposal-driven delivery is complete, the user arranges its independent review and verification; no agent name is required. Work from the designated Proposal path and the actual delivery candidate. Run the verification needed for the assigned scope and distinguish checks you ran, evidence you inspected, and items you could not verify. The reviewer writes or replaces `## Review and Verification` in that Proposal under `df-proposal/references/lifecycle.md`. Edit only that section; do not change the target design or acceptance criteria or substitute for user acceptance. Every formal Proposal delivery review (including re-reviews and non-passing verdicts) writes and validates the record before reporting completion. This is part of the review assignment and needs no separate authorization. Interim checks, implementation reviews without a business Proposal, and repository audits only return reports.
+Reviewers do not revise deliverables or approve delivery. The reviewer writes the header `Verification` and latest `## Review and Verification` in the designated proposal or Plan. State the reviewed version, scope, checks that actually ran, and verdict. Review a shared delivery once and record the same verdict in the linked Plans. For a staged proposal delivery, add `- **Scope**: partial — <covered range>` on the line directly after `- **Verdict**:` in this round's detail, and keep the whole proposal's header `Verification` as `PENDING` early. When the user explicitly authorizes skipping this independent implementation review, the coordinator writes header `Verification: SKIPPED — YYYY-MM-DD` and records the authorizing party, scope, and basis, without review details; the reviewer neither skips it on its own nor fills that in. Interim checks, Direct work with no proposal or Plan, and repository audits return a report only. Only the user can confirm acceptance and closeout.
+
+After the coordinator reports the candidate version and evidence, the user confirms whether to review and who reviews before handover; the user also confirms any re-review or change of reviewer, and neither the coordinator nor the reviewer starts review, swaps reviewers, or defaults to Rook or another agent.
 
 Complete all applicable checks in the first round and report worthwhile findings together to the controller or implementer. In the second round, verify only reported issues and direct impacts of their fixes against the agreed acceptance conditions; do not restart the full review. Aim to converge in two rounds. If not resolved, distinguish unfixed issues, new regressions and first-round omissions, and consolidate remaining material issues. Follow the owning workflow's review-round and acceptance requirements.
 

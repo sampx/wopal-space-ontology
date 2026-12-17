@@ -15,7 +15,7 @@ description: >
 - 先找已有能力 owner，优先修正已有能力；只有没有自然 owner 时才新增能力。
 - 提案本身不是实施授权。任何提案都必须等待用户批准后才能落地。
 - 用户掌握三道终局门：**批准、验证、交付**。
-- Wopal 负责主控与记录；Fae 负责实施；Rook 负责实施评审；Maka 负责观察、分析和提案。
+- Wopal 负责主控与记录；Fae 负责实施；经用户确认的独立评审者负责评审；Maka 负责观察、分析和提案。
 
 ## Roles
 
@@ -24,8 +24,8 @@ description: >
 | **Maka** | 观察信号、积累证据、汇总成熟问题、按需写提案 | 观察期写提案；修改能力资产；落地 |
 | **Wopal** | 识别信号、保持主任务推进、触发汇总；用户批准后主控落地 | 因 Maka 中间分析打断主任务；代替 Fae 实施 |
 | **Fae** | 在指定工作区修改能力资产并完成验证 | 提交；编辑提案；推进阶段 |
-| **Rook** | 在用户验证前做实施评审 | 修复问题 |
-| **用户** | 批准提案、选择并完成验证、决定集成与交付 | — |
+| **独立评审者** | 按用户确认的安排完成评审；Rook 是可选人选 | 修复问题、替用户验收 |
+| **用户** | 确认评审安排、批准提案、选择并完成验收、决定集成与交付 | — |
 
 ---
 
@@ -100,7 +100,7 @@ owner 交叉、边界不清或准备写正式提案时，读取 [`references/cap
 
 ## Decide whether a proposal is needed first
 
-本体 bug fix 与能力进化均通过本体 Proposal，不向 fork 或 upstream 创建 Issue。按 `df-proposal` 核对已确定的设计和当前授权；观察信号不自动成案，先请提出问题的人确认是否写提案。同步和装配等纯维护沿用各自授权，不用来绕过本体的方案评审、批准和验收。
+本体 bug fix 与能力进化均通过本体 Proposal，不向 fork 或 upstream 创建 Issue。按 `df-proposal` 核对已确定的设计和当前授权；观察信号不自动成案，先请提出问题的人确认是否写提案。同步和装配等纯维护沿用各自授权，不能代替本体开发的评审安排、批准和验收。
 
 ## Generalize first
 
@@ -127,11 +127,11 @@ owner 交叉、边界不清或准备写正式提案时，读取 [`references/cap
 
 ## Write it
 
-得到写提案的明确确认后，加载 `df-proposal`，使用统一模板在本体仓库 `docs/proposals/` 写目标方案和可核验的验收。需要时写明能力归属和 Assembly Intent，不另设模板或阶段。新格式用 `wopal space proposal list/view` 查询，不要求已有 Flow Node；历史记录直接查原文，冻结归档不改。独立方案评审通过、用户批准后才实施。
+得到写提案的明确确认后，加载 `df-proposal`，使用统一模板在本体仓库 `docs/proposals/` 写目标方案和可核验的验收。需要时写明能力归属和 Assembly Intent，不另设模板或阶段。新格式用 `wopal space proposal list/view` 查询，不要求已有 Flow Node；历史记录直接查原文，冻结归档不改。按 `dev-flow` 由用户确认是否安排方案评审、由谁来审；获批后才实施。
 
 # Landing an approved proposal
 
-主控加载 `dev-flow` 的本体 Direct 流程编排实施、独立评审及用户验收；本技能只拥有本体 Git 与装配操作的专业指导。实施由主控按获批范围协调；如委派，Fae 不提交、不写提案或推进状态。管理员授权的同步及贡献另行执行。
+主控按 `dev-flow` 公共交付 SOP 编排实施、记录 Flow Graph、独立评审及用户验收；获批 Proposal 的 `Delivery` 决定 Direct 或 Plan。本技能只拥有本体 Git 与装配操作的专业指导。实施由主控按获批范围协调；如委派，Fae 不提交、不写提案，也不写 Flow Graph 或验收记录。管理员授权的同步及贡献另行执行。
 
 执行本体 Git 写入前先读 [本体 Git 操作指导](references/ontology-git.zh-CN.md)；仅建树/复用使用 `scripts/ontology-worktree.sh`。
 
@@ -149,7 +149,7 @@ owner 交叉、边界不清或准备写正式提案时，读取 [`references/cap
 # Boundaries
 
 - **Maka 只写提案。** 它的写入范围是 `docs/proposals/proposed/`，不能修改能力资产。
-- **Wopal 主控，Fae 实施，Rook 把关。** 不自动上传或发布。
+- **Wopal 主控，Fae 实施，用户确认评审安排。** 不自动上传或发布。
 - `/wopal:evolve` 与 `/wopal:distill` 属于记忆进化循环；如果记忆沉淀要求改变本体能力，仍走本技能。
 - `wopal/ontology-maintain` 只是本技能的薄触发入口，不另建一套协议。
 - 能力实现在装配后的 `.wopal` 或其派生隔离工作树中；上游发布使用独立 contribution worktree。

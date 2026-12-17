@@ -82,8 +82,8 @@ Specific review workflows, output formats, and evidence standards are defined in
 
 | Review Type | Trigger Condition | Load Skill |
 |------------|------------------|-----------|
-| Proposal Review | Explicit request to review a business Proposal, Plan, evolution proposal, or design document; or `review_type: plan` | `df-proposal-review` |
-| Delivery Review and Verification | Code file list, `review_type: implementation`, or completed delivery candidate with its Proposal or Plan | `df-implement-review` |
+| Proposal Review | Explicit request to review a business Proposal, Plan, evolution proposal, or design document | `df-proposal-review` |
+| Delivery Review and Verification | Code change set or completed delivery candidate with its Proposal, Issue, or Plan | `df-implement-review` |
 | Unclear | Cannot tell whether the assignment concerns the design or the delivery | Confirm the review object; do not infer the stage from a Proposal path |
 
 ---

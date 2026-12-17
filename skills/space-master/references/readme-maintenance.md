@@ -14,7 +14,7 @@ This skill is assembled into every space; the documentation ecosystem around it 
 
 - Read the space metadata at `.wopal-space/space-meta.json`.
 - Use `type` to know the space kind and `capabilities.skills` for the installed skill set. When the metadata file is missing, probe the filesystem instead: does `docs/` exist next to the project? Are there `DESIGN.md` / `AGENTS.md` files?
-- **Document-set alignment is conditional.** When the space assembles documentation-set skills (e.g. `dev-doc-master` or `dev-flow`, or a `docs/products/` tree exists), the README must stay consistent with the design documents they own. When the space does not assemble those skills, skip document-set alignment entirely — a README in a skill-less space only needs to be self-consistent and match the actual project code.
+- **Document-set alignment is conditional.** When the space assembles documentation-set skills (e.g. `dev-doc-master`, or a `docs/products/` tree exists), the README must stay consistent with the design documents they own. When the space does not assemble those skills, skip document-set alignment entirely — a README in a skill-less space only needs to be self-consistent and match the actual project code.
 - A missing skill is a legitimate state, not an error. If a related skill is absent, ignore the rules it would have contributed and proceed with the self-contained rules below.
 
 ## 3. Language Version and Naming Rules

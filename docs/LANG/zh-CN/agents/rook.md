@@ -80,8 +80,8 @@ permission:
 
 | 审查类型 | 触发条件 | 加载 Skill |
 |---------|---------|-----------|
-| 提案审查 | 明确要求审业务 Proposal、Plan、进化提案或设计文档，或 `review_type: plan` | `df-proposal-review` |
-| 交付评审和验证 | 代码文件列表、`review_type: implementation`、已完成的交付候选及对应提案或 Plan | `df-implement-review` |
+| 提案审查 | 明确要求审业务 Proposal、Plan、进化提案或设计文档 | `df-proposal-review` |
+| 交付评审和验证 | 代码变更集或已完成的交付候选及对应提案、Issue 或 Plan | `df-implement-review` |
 | 不明确 | 无法判断是审方案还是核查交付成果 | 确认要评审的对象，不从提案路径猜阶段 |
 
 ---

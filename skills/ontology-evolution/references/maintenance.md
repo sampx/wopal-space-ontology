@@ -40,7 +40,7 @@ Read this file for status inspection, space / ontology synchronization, capabili
 
 Capability content and assembly scope are separate facts. A formal new capability that is kept enters Ontology Git; whether it becomes a type default or only mounts in the current Space is an independent assembly decision. `include` / `exclude` only express the current Space's delta and do not decide whether shared content may upload.
 
-Proposal implementation, independent review, acceptance, document closeout, and local integration follow the `dev-flow` ontology Direct delivery procedure. Local integration does not trigger synchronization, assembly selection changes, or contribution.
+Proposal implementation, user-confirmed review arrangements, acceptance, document closeout, and local integration follow the `dev-flow` public delivery SOP under the approved Proposal's `Delivery` (Direct or Plan), with the delivery node recorded in the Flow Graph. Local integration does not trigger synchronization, assembly selection changes, or contribution.
 
 Use `wopal space capability add/remove` at the appropriate scope only when an assembly selection actually needs to change and is authorized. Check the effective sparse range, files on disk, and discovery via `wopal space capability list --json`. If the required asset is not in the capability pool, check its branch and assembly source; obtain separate authorization if synchronization is needed.
 

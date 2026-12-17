@@ -456,7 +456,7 @@ Markdown table 维护规则：
 | --------------- | -------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `space-master`  | 空间技能根与流程路由总入口 | 任务意图不清、空间运维、技能体系、流程选择、多 Space 管理；本体维护与进化路由至 `ontology-evolution` |
 | `agents-collab` | 子代理协作协议             | 任何 fae、rook 或 general 子代理委派前                                                               |
-| `dev-flow`      | Issue/Plan 驱动开发状态机  | Issue、Plan、审批、执行、验证、归档                                                                  |
+| `dev-flow`      | 统一开发入口与公共交付 SOP | Direct、Issue 与 Plan 分流，Plan 组织，Flow Graph 交付事实记录；本体固定经由获批本体 Proposal         |
 
 ## Business Rules and Failure Boundaries
 

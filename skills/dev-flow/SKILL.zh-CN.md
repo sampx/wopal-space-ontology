@@ -1,314 +1,59 @@
 ---
 name: dev-flow
 description: >
-  管理 Issue（创建、查询、编辑、合并、关闭等），以及两类实施 Plan 的创建、修订和生命周期推进：既定设计内、无需新提案且明确采用 Plan 交付的 Issue；已批准且 Delivery: plan 的 Proposal。Issue 管理不等于启动 Plan。仅讨论或编写提案或独立评审时不加载本技能。
-  也用于已批准本体 Direct 交付。
+  主控组织开发工作时使用：接到功能需求、Bug、重构或项目 Issue，讨论和推进提案，编写或实施 Plan，或安排实施评审、用户验收、合入和收尾。单独受命做方案、评审或实施的角色，使用对应的专业技能。
 ---
 
-# dev-flow — Issue 管理与实施 Plan 生命周期
+# dev-flow — 开发工作流总纲
 
-## 本体 Direct 公共交付
+主控用这个技能安排从接到开发工作到合入代码、完成收尾的全过程。**提案决定做什么，Plan 安排怎么做，交付记录说明实际做到哪一步。** 各记各的，不把同一件事记三遍，也不把用户的决定交给脚本代做。
 
-已批准本体 Proposal 的 Direct 实施读取 `references/delivery.zh-CN.md`，使用公共 SOP 和 `wopal space df` 记录；不用下文旧 Python 流程或 Active Plan Graph。切换窗口暂缓未接入的普通项目正式实施与旧 Plan 写入，不把两套入口并用。本体 Plan 尚未启用。
+## 先判断这是什么工作
 
-## Controller responsibilities
+先看设计和守则，再查实际行为。只有确认目标完全落在既有设计里，才按既定设计安排；代码碰巧是这么做的，不等于已经决定就该这么做。
 
-本技能负责 Issue 管理与 Plan 生命周期。仅管理 Issue 时，按 `references/issue-guide.md` 使用 Issue 命令，不进入 Plan 生命周期。主控者负责推进 Plan 生命周期、组织实施与评审、执行流程门禁，并处理需要用户确认的决策。
-
-主控者可以自行实施或委派。评审按下文的交接规则安排：
-
-- 实施工作遵循 `df-implement`。
-- 实施评审遵循 `df-implement-review`。
-- 是否委派不改变 dev-flow 的门禁和主控责任。
-
-## Running the CLI
-
-所有命令从本技能根目录执行：
-
-- workdir: `.wopal/skills/dev-flow/`
-- 格式: `bash scripts/flow.sh <command> [args]`
-
-不要 `source` 脚本，不要绕过 `flow.sh` 直接操作它负责的生命周期状态。完整命令参数和 Git mutation 细节见 `references/commands.md`。
-
-受限环境中，如果命令需要写 Git metadata，使用当前 Harness 自带的授权机制取得能力；不要修改权限配置绕过限制。命令失败时保留原始错误并停止，不手工伪造成功状态。
-
-## Choosing Issue and Plan shape
-
-先按下面顺序判断，再进入生命周期；不要用复杂 Plan 结构代替这个判断：
-
-1. **Issue 记录问题或目标**。`project/*` 标签表示影响范围，可以没有、一个或多个；Issue 本身不决定某一份实施一定落在哪个项目。
-2. **一个 Plan 就是一份实施**。最多关联一个 Issue，并且必须只属于一个 Target Project。`Issue: N/A` 的 Plan 自成一体：没有 Issue 需要同步、关闭或改标签，Plan 文件本身就是这项工作的记录。
-3. **多个 Issue，实际只有一份实施** → 先用 `issue merge --into` 合成一个保留 Issue，再创建一个 Plan；不要写多 Issue Plan。
-4. **一个已确认的总体目标需要多份独立实施**（同项目或跨项目）→ 分别创建 Plan，并在 Active Plan Graph 的 `groups` 中组织；只有同项目、同 Phase 或时间相近，不构成建组理由。实施先后只用 Graph `edges` 表达。
-5. **Graph group 只是单层组织结构，不是 Plan**。一个 Plan 最多属于一个 group，group 只能直接包含已 submit 且未 archive 的 Plan 节点、不能嵌套；它没有 Issue、状态机、Acceptance Criteria、worktree 或 Delivery，也不参与任何 Plan 生命周期命令。
-
-具体 Issue 标签、归并命令见 `references/issue-guide.md`；Plan 与 Graph group 写法见 `references/plan-guide.zh-CN.md` / `references/active-plan-graph.zh-CN.md`；完整命令行为见 `references/commands.md`。
-
-## Plan 的授权来源与职责
-
-Plan 是可选的实施组织机制。仅以下两类入口创建 Plan，后续生命周期沿用同一入口的授权：
-
-- 获批 Proposal 的 `Delivery: plan` → 按提案目标、契约、验收及未变更的既有设计约束组织实施；`Delivery: direct` → 交 `df-implement`，不创建 Plan。
-- 既定设计内的 Issue → 仅在范围已明确、无需新提案且明确采用 Plan 交付时创建 Plan。其他有界工作直接实施；复杂程度、任务数或并行需求本身不构成 Plan 授权。
-PRD、产品 DESIGN 与 Phase 提供产品意图、架构约束与追溯背景。若需求包含未确定的重要设计决定，先交 `df-proposal` 讨论并获批；不从这些背景文档直接推导实施 Plan。
-
-Plan 组织已确定方案的实施，现状 DESIGN 与受影响术语表在实施验证后同步，不提前写入。
-
-提交前读取 `references/plan-guide.md`，按授权选择设计依据、推导 Task 和验收覆盖。重要设计决定在上游解决，不把设计审批写成实施 Task。主控负责 Plan 与授权一致。
-
-批准后正常维护状态、checkbox、AC 命令、Done 证据等流程记录。实质目标、范围、接口或验收变化需要停止受影响工作并交用户决定。用户明确授权的提案调整按 `df-proposal` 维护当前 Proposal、协调 Task/AC，并按 `df-implement` 同步交付成果。不重复审批、不新增状态。
-
-## Lifecycle
-
-标准链路：
-
-`plan new → submit → approve --confirm → implementation/review → complete → user validation → integrate（有开发分支时）→ verify --confirm → archive`
-
-状态机：
-
-`planning → reviewing → executing → verifying → done → archived`
-
-### Active Plan Graph
-
-每个 Space 维护一张 `.wopal-space/plans/active-graph.json`，作为 **submit 到 archive 生命周期窗口内 Plan 实施关系的唯一真相源**。Plan 自己只拥有内容与 workflow 状态；Phase 不复制实时 Plan 状态或 Plan 级执行 DAG。
-
-当前实践阶段没有 Graph CLI。Graph 由主控者在生命周期节点中手工维护，被委派的实施者不编辑它。完整规则见 `references/active-plan-graph.zh-CN.md`。
-
-主控者必须遵守以下门禁：
-
-- `plan new` 不改变 Graph；未 submit 的 planning 草稿不进入 Graph。
-- 第一次 `submit` 成功后，Plan 加入 `nodes`。如果其所属总体目标/分组已获用户确认，同时加入对应 group；首个成员 submit 后即可建组，其余成员各自 submit 后再加入，不为草稿建立假 node。
-- 建组、改变总体目标或实质调整成员范围需要已有用户确认；不得凭相似性擅自归组。已确认的组织方案在后续 submit 时机械同步，无需反复请示；分组不表示依赖，不自动生成 edges。
-- 普通 Plan 执行 `approve --confirm` 前必须已经在 Graph 中；所有 incoming edge 的 producer 都必须已达到 `done`，否则不得开始实施。
-- `complete` / `verify --confirm` 不改变成员关系；`done` Plan 仍留在 Graph，边也保留到 archive，用于展示完整实施顺序。
-- `archive` 成功后才移除 node、其所有 incident edges 和 group membership；某个 group 失去最后一个 member 后删除该 group。
-- `reset` 本身不改变 membership：已 submit 且尚未 archive 的 Plan 即使回到 planning 也继续留在 Graph。
-
-Graph 手工更新与 lifecycle 命令目前是两个连续动作。命令已经成功而 Graph 更新失败时，不伪造回滚；先恢复 Graph 一致性，再批准或启动其他 Plan。
-
-| 阶段 | 主控动作 | 用户门 |
-|---|---|---|
-| planning | 写 Plan、对齐已授权目标、运行 `submit` | 无 |
-| reviewing | 根据评审意见修 Plan | 用户批准 Plan |
-| executing | 组织实施、实施评审、Agent Verification | 无新的范围/设计授权 |
-| verifying | 组织用户验证、必要返工 | 用户确认验证结果；必要时确认 Plan/设计变更 |
-| done | 执行收尾 | 按命令要求确认 |
-| archived | Plan 已归档 | — |
-
-非法状态不要强行推进；回到正确步骤处理。
-
-## Planning and Reviewing
-
-创建或定位 Plan 必须使用 `flow.sh plan ...`，不要手写新 Plan 文件，也不要用 grep/glob 在空间里盲找已有 Plan。已知名称用 `plan status`，需要浏览时用 `plan list`。
-
-Plan 的实际内容使用用户偏好语言；模板规定的结构性 heading/字段名保持不变。正文优先用人能直接看懂的大白话，只有 Interface、Constraints、命令、类型/协议等确需精确时使用技术词。拆分 Task 前，先对照已授权目标与实际代码，找出需要交付的契约，确保每一项都有 Task 和行为 AC。Plan 细化实施行为与验收，继承已确定的契约与边界；内部实现细节留给实施阶段。Task 格式、TDD 判定、AC、Metadata、命名规范等见 `references/plan-guide.zh-CN.md`。
-
-`Delegation Strategy` 必须根据当前可用 Agent 的能力和 Task 关系分配任务；Agent 列只写具体 Agent 名称。
-
-只有带 Issue 的 Plan 需要镜像到 GitHub。Plan 元数据为 `Issue: #N` 时，实质内容改变后运行 `flow.sh sync-issue <plan> --body-only`，同步 Issue 中的 Goal / Scope / Acceptance Criteria 与 Plan 链接。元数据为 `Issue: N/A` 的 Plan 没有 Issue 可更新，Plan 文件本身就是记录，跳过这一步。
-
-写完 Plan 后，主控者必须先运行 `flow.sh submit <plan>` 进入 `reviewing`，按 `df-proposal-review` 的 Plan 模式进行独立评审、解决重要发现，再请用户批准实施安排。`submit` 自动运行 `plan check`，无需先手动 check；不重复审批已获批 Proposal 的设计决定。
-
-在 `reviewing` 阶段，Plan 尚未批准。主控者可以根据用户意见直接修订；带 Issue 的 Plan 再用 `sync-issue` 重新同步，不需要 reset，也不需要再次 submit。用户批准的是当前版本的 Plan。
-
-用户明确批准后执行：
-
-```bash
-flow.sh approve <plan> --confirm [mode-flags]
-```
-
-### Implementation modes
-
-| 模式 | 适用情况 | 命令 |
-|---|---|---|
-| 标准隔离（默认） | 正常开发。脚本创建开发分支和额外 worktree；开发中的逐条提交留在开发分支，正式集成默认压成一条提交 | `approve --confirm` |
-| 主干直实施 | 用户明确要求不建 worktree。直接在正式分支实施，不创建开发分支，不走 `integrate`，也不做 squash | `approve --confirm --no-worktree` |
-| 既有分支继续演进 | 用户要求复用已有 worktree/feature 分支；多个 Plan 可以明确归入同一个 Delivery，共用一次正式集成 | `approve --confirm --existing-worktree <path>` |
-
-`--no-worktree` 与 `--existing-worktree` 语义不同，不能互相替代。`--keep-worktree` 只用于归档后仍需保留开发目录的场景；共享 Delivery 的中间成员需要保留，负责人最后归档时按正常流程清理。详细行为见 `references/commands.md`。
-
-### Formal delivery and commit records
-
-有开发分支的模式把“开发过程”和“正式交付”分开记录：开发分支可以保留多条工作、评审修复和验证修复提交；正式分支默认只增加一条总结这次交付结果的提交。正常归档后，开发分支和额外 worktree 会被删除，所以这些逐条开发记录只保证保留到归档前。
-
-Plan 用以下固定字段描述这次交付：
-
-| 字段 | 含义 |
+| 遇到的情况 | 怎么处理 |
 |---|---|
-| `Delivery` | 一次正式交付的编号。单 Plan 由自己负责；多个 Plan 共用交付时，都填写负责人 Plan 名称。 |
-| `Commit Subject` | 正式分支上交付提交的标题。共享 Delivery 的所有 Plan 必须完全一致。 |
-| `Integration Strategy` | 正式集成方式。默认 `squash`，即把开发分支上的多条提交压成正式分支的一条；只有用户在集成前明确选择时才用 `preserve-history` 保留多条提交。默认 `squash` 同时也是 `rules/git.md` 对一切分支合入主干的通用要求，选择保留历史时必须写明理由。 |
-| `Integration Branch` | 接收最终改动的正式分支，例如 `main`。 |
-| `Work Branch` | 保存开发过程中各条提交的开发分支。新建分支最长 55 个字符；超长时只截短 Plan 名称部分，并追加由完整名称算出的稳定四位校验码。 |
-| `Delivery Base Commit` | 本次交付开始前，正式分支上的共同起点。共享 Delivery 的所有 Plan 必须一致。 |
-| `Verification Commit` | 用户实际检查过的提交。有开发分支时指开发分支提交；`--no-worktree` 时指正式分支上用户检查到的提交。 |
-| `Integration Commit` | 有开发分支时，正式分支最终生成的交付提交。共享 Delivery 只由负责人 Plan 记录一次，成员 Plan 读取同一记录；`--no-worktree` 不使用此字段。 |
+| 普通项目在既定设计内修 Bug、做内部调整 | 有明确实施授权就可以直接做。已有 Issue 就用真实 Issue；没有就不补造。查、建或维护 Issue，不等于开工。 |
+| 要增加、改变或推翻设计决定 | 用 `df-proposal` 讨论并写提案。Issue 可以记录原问题，不能授权改设计。 |
+| 本体缺陷或能力改进 | 从本体提案开始，不开 Issue。用 `ontology-evolution` 核对本体专有约束；纯同步和装配维护按各自的授权办理。 |
+| 目标、归属或设计依据还不清楚 | 先调查。需要用户决定时说清问题，在决定前不开工。 |
 
-`Commit Subject` 的权责链固定为四步：
+## 开工前：先定目标，再定怎么做
 
-1. **起草**：写 Plan 的人必须在开发开始前填好，按 `type(scope): result` 说明最终做成了什么；Issue 标题只能作为参考，不能代替 Plan 字段。
-2. **冻结**：用户执行 `approve --confirm` 批准 Plan 时，标题随 Plan 一起确认并冻结。
-3. **变更**：冻结后只有用户要求修改已批准 Plan 时才能改标题；改完必须重新取得用户确认。
-4. **使用**：`integrate` 只读取 Plan 里的 `Commit Subject` 原样使用，不生成、不拼接、不改写，也不追加自动文字。走 PR 时，正式合并标题也必须与该字段逐字相同。
+1. **确定提案。** 用 `df-proposal` 写清目标、范围、设计决定和验证办法。每项重要变化要写明验什么、怎么验、谁来验、怎样算通过。主控先请用户确认要不要评审、由谁评审；安排时由 `df-proposal-review` 独立评审方案和验证办法。评审通过或用户明确跳过后，仍须用户批准，并选择 `direct`（直接做）或 `plan`（用 Plan 组织）。没有回复就等待，不自动送审，也不视为同意跳过。已有设计内的工作不必造提案，但也要先说清本次怎么验。
+2. **有 Plan 就评审实施安排。** 已获批且选择 `plan` 的提案，或用户明确要求用 Plan 实施的既定设计内普通项目 Issue，可以写 Plan。写清任务、顺序、并行时各自能改什么、怎么验证。先按适用格式运行只读 Python 校验，主控再请用户确认要不要评审、由谁评审；安排时由 `df-proposal-review` 审查安排。评审通过或用户明确跳过后，再由用户批准 Plan。批准 Plan 不是再批准一次设计。Direct 不造 Plan 和任务。
+3. **列入实施安排时登记。** 已批准且选择 `direct` 的提案，或已批准并列入实施的 Plan，在 Flow Graph（本地交付记录）登记为 `pending`。不等到实际开工才登记，也不把草稿和未批准的工作登记进去。用户的批准已经包含实施安排时，不再多问一次。
 
-多个 `--existing-worktree` Plan 可以共用一次 Delivery。第一个获批的 Plan 是负责人，记录共同的正式分支、开发分支、共同起点、集成方式和提交标题；后续成员必须填写同一个 `Delivery`，并复用这些记录。任何一项不一致，`approve` 都应拒绝。正式集成只做一次；从任一成员启动 `integrate` 时，都必须查齐同一 Delivery 中尚未归档的成员，并把共同起点之后的全部改动一起处理。
-
-## Executing: implementation, acceptance, review, Agent Verification
-
-进入 `executing` 后，主控者决定每个 Task 是自己实施还是委派。实施工作遵循 `df-implement`，但 **Task 的验收、提交和 Plan 进度始终由主控者负责**。
-
-委派实施时：
-
-1. 实施者按 Task 的 `Design Source`、Behavior、Pre-read、Interface、Constraints 和 Verify 完成工作，不扩大范围。
-2. 实施者运行 Verify，并把完成内容、实际触碰文件、验证命令与结果、AC 对应的真实命令作为报告交回主控者；**不提交代码，不编辑 Plan，不勾选任何进度 checkbox**。
-3. 主控者检查实际 diff，并独立运行 Task Verify。检查失败时，不提交、不更新 Plan，直接把问题和证据退回实施者修复。
-4. 只有检查通过后，主控者才回填 AC 命令、Done 证据与实际触碰文件，勾选 Task Done，并为该 Task 创建一次实施提交。
-
-主控者自行实施时也遵循同一顺序：先实现，再以主控身份检查；检查通过后才记录进度并提交。一次失败的实施尝试不形成提交，也不形成 Plan 完成记录。
-
-Plan 进度、AC 命令和 Done 证据是主控者的验收记录，不是实施者的写入面。
-
-### Implementation review
-
-所有 Task 实施完成后，按 `df-implement-review` 执行独立评审。提案驱动的交付把对应提案路径、交付候选和证据交给用户安排的评审者；实际评审者写回结果，主控不代填。Issue 驱动的 Plan 沿用现有评审安排。**评审技能而不是 Agent 名字定义评审规则**。
-
-评审者不提交。若提案记录写在交付工作树，主控在要求工作树干净的 `complete` 或集成前，沿用已授权的交付提交路径保存评审者原文。先确认只有记录段变化；未取得提交授权就暂停，不绕过门禁。
-
-#### Review iteration governance
-
-主控者把控评审循环，严格设定**最多 3 轮**硬上限，兼顾质量并防止无限循环：
-
-1. **第 1 轮（初审）**：全量扫描 4 个维度，一次性穷尽报告已知缺陷。
-2. **第 2 轮（复审）**：针对性核验修复项及其直接影响面。若 Blocker 全部解决仅剩 Warning，主控者可授予**有条件通过（Pass with Debt）**，将剩余 Warning 记为后续技术债。
-3. **第 3 轮（Blocker 歼灭战）**：专门针对顽固 Blocker 的最后修复验证。
-4. **升级熔断机制**：若第 3 轮结束后仍有 Blocker，禁止继续自动循环。立即停机向用户升级汇报，给出 3 轮总结和两个明确选择：
-   - **重构方案/计划**：在用户指导下回滚或调整方案。
-   - **人工接管**：按用户明确的修复指令推进或由用户确认放行。
-
-评审 PASS（或有条件 PASS）后，再执行最终 Agent Verification，避免沿用修复前的旧验证证据。
-
-### Agent Verification
-
-主控者逐项运行 Agent Verification 中的真实命令、检查输出，确认通过后再勾选。任何评审修复都会使受影响的旧验证结果失效，必须重新运行。
-
-完成 `complete` 前必须同时满足：
-
-- 所有 Task Done 已完成；
-- 实施代码已提交；
-- 实施评审 PASS；
-- Agent Verification 全部真实通过并已勾选。
-
-随后立即执行：
-
-```bash
-flow.sh complete <plan>
-```
-
-`complete` 把 Plan 从 `executing` 推进到 `verifying`。**未到 `verifying` 之前，不要邀请用户做最终验证。**
-
-## Conflicts and rework
-
-实施或验证中出现授权目标、Plan、既有设计与代码现实不一致时，主控者先分类：
-
-- **实现问题**：已授权目标、未改变的约束与获批 Plan 已经给出答案 → 在原边界内修代码并重新验证。
-- **Plan 问题**：实施安排需要实质调整，但不改变授权目标 → 说明原因与影响，用户确认后修订 Plan，按需同步关联 Issue。
-- **设计问题**：需要改变目标方案或既有设计决定 → 停止受影响实施。提案驱动交付按 `df-proposal` 维护用户明确授权的当前提案调整；其他工作若需要新设计决定，先形成并批准 Proposal，再协调后续实施。现状 DESIGN 按 `df-implement` 在实施验证后同步。
-
-不要用 `reset` 代替这个判断。`reset` 是破坏性操作，只在用户明确要求时使用。
-
-## Three verification layers
-
-| 层 | 谁负责 | 规则 |
-|---|---|---|
-| Task Done | 主控者 | 检查实施 diff、独立运行 Task Verify；通过后才回填证据、勾选并提交 |
-| Agent Verification | 主控者 | 真实运行命令并确认结果；不能凭记忆勾选 |
-| User Validation | 用户 | 只验证必须由用户手动观察的内容；Agent 不代勾 |
-
-可自动化的测试、lint、typecheck、静态检查或脚本断言不要推给用户，放在 Agent Verification。User Validation 的具体写法见 `references/plan-guide.zh-CN.md`。
-
-## Verifying and user validation
-
-`complete` 后，把脚本输出的验证位置与可选方式完整告诉用户，由用户选择。主控者不能自行跳过用户验证或代替用户确认。
-
-常见验证方式：
-
-| 场景 | 流程 |
+| 在哪查 | 能查到什么 |
 |---|---|
-| 标准隔离，worktree 可直接运行 | 用户在开发 worktree 验证 → `integrate <issue-or-plan> --confirm` → `verify --confirm` |
-| 标准隔离，必须在规范路径运行 | `verify-switch` → 用户在开发分支验证 → 回到正式分支 → `integrate <issue-or-plan> --confirm` → `verify --confirm` |
-| 用户明确选择先集成再验证 | `integrate <issue-or-plan> --confirm` → 用户在正式分支验证 → `verify --confirm` |
-| `--no-worktree` | 用户直接在正式分支验证 → `verify --confirm`；不运行 `integrate` |
-| 共享 Delivery | 用户完成整组 Plan 的验证 → 只运行一次 `integrate <任一成员> --confirm` → 每个成员分别 `verify --confirm` |
+| 提案 | 目标、设计决定、验证办法和提案状态。 |
+| Plan | 任务和勾选；`Status` 记 `proposed / approved / done`。实施中还是验证中，看关联的交付记录。 |
+| 提案或 Plan 的头部 | `Review` 是开工前评审，`Verification` 是实施后的评审和验证；新建时两项均为 `PENDING`。真实裁决或用户明确授权跳过后，由评审者或主控写入对应值，文末每阶段只留最新一轮详情。批准和最终收尾保留头部结果。它们不是用户的批准或验收。 |
+| Flow Graph | 一条记录对应一次独立交付：`pending` 待开工、`implementing` 实施中、`validating` 验证和交付中、`done` 已收尾。提案和 Plan 是来源或关联文档，不是节点本身。 |
 
-默认先验证再集成；“先集成再验证”必须由用户明确选择。`integrate --confirm` 表示用户明确同意把已验证的开发分支内容写入正式分支。命令执行时记录开发分支当前提交为各成员的 `Verification Commit`；默认 `squash` 后，把正式分支生成的交付提交记为负责人 Plan 的 `Integration Commit`。后续每个成员执行 `verify --confirm` 时，都检查这同一条正式交付提交，不能把正式分支后来出现的其他提交当成本次交付。
+同项目、同来源、同工作区，且共用一次实施评审、验收和交付的多个已批准 Plan，可以挂在同一节点。不同来源分开；节点之间只登记真实的前置交付，不用分组或任务勾选冒充依赖已经满足。
 
-`preserve-history` 只是明确例外：只有 `Integration Strategy` 已写明 `preserve-history`，并且用户在集成前明确选择保留开发历史时，正式分支才保留多条开发提交。默认流程不能退回普通 `git merge`，因为那会把中间开发提交或额外 merge commit 带进正式分支。
+## 实施：不让任务勾选替代证据
 
-验证期间返工遵守本节冲突规则。提案驱动的交付按当前用户授权的 Proposal 实施；需要调整目标时先取得用户明确决定，优先维护提案，再协调 Plan 和实施成果。既定设计内的工作按上述授权和冲突处理规则执行。
+- 前置交付满足后，主控核对目标分支和基线，准备工作区并登记 `implementing`。默认隔离实施；普通项目用 `git-worktrees`，本体用 `ontology-evolution` 的 Git 指导。直接在注册目录实施须有明确授权。
+- `df-implement` 实施并运行约定的自动检查，同步受影响的现状设计和守则。委派时，实施者交改动和证据，主控核对实际结果后才勾选任务、安排提交。还有任务没完成或必要验证没跑，不把改动当作已做完送审。
+- 需要改设计、范围或验收办法时，请用户决定。先更新提案，再同步实现、测试、受影响的 Plan 和现状设计。已批准的提案或 Plan 可以按决定修改；是否再审、是否退回由用户决定，不自动撤销批准。返工只重验受影响的部分，不沿用已失效的结论。
 
-用户明确确认验证通过并授权相应收尾后，按所选模式完成正式集成，并执行：
+## 验证、合入和收尾
 
-```bash
-flow.sh verify <plan> --confirm [--keep-worktree]
-flow.sh archive <plan> [--keep-worktree]
-```
+1. **交接实施评审。** 实施和约定检查完成后，记下实际候选提交，进入 `validating`。独立实施评审默认必做：主控向用户报告实际候选版本和验证证据，请用户确认评审者，再按确认的安排交接。`df-implement-review` 核对整次改动和约定验证。Agent 执行能自动做的检查；可信且对应同一改动的结果可以复用，缺项和疑点要补查。必需项没验证，不能算通过。只有用户明确要求对本次交付例外，才记为跳过；工具不支持如实登记时，保留 `validating` 和跳过依据，不填假通过、不绕过工具、不放行依赖。
+2. **用户验收、授权合入。** 默认先由用户验收，再经授权合入。只请用户做事先说好的、需要人判断的小范围体验。用户明确要求在主干验收时，也可以先通过实施评审，再合入、跑主干验证，最后由用户验收。
+3. **在实际合入的提交上验证。** 负责合入的 Agent 运行项目规定的完整本地验证。普通项目合入目标主干，本体合入注册空间分支。未合入的 PR 不算交付；失败就保留现场，说明现在到了哪一步，不记完成，也不重复合并。
+4. **经用户确认才收尾。** 有实际验证结果，并且用户明确说验证通过、可以收尾，才能记 `done`、将 Plan 移到 `done/`、收尾已完整交付的提案、清理本次交付的工作区和临时物。部分交付不迁移整份提案。清理可能丢失他人的改动或唯一副本时，保留并说明。
 
-共享 Delivery 的成员必须等同组全部 Plan 都完成正式集成和 `verify --confirm` 后再归档。先归档非负责人 Plan，并使用 `--keep-worktree` 保留共用开发分支和 worktree；最后归档负责人 Plan，不加 `--keep-worktree`，由正常归档流程统一删除共用开发分支和 worktree。
+这条流程到代码合入、验证和收尾为止。发版、上线和部署按各项目的设计与守则另行安排。上线后发现问题，从开发入口重新判断：按既定设计修复，还是提出新的设计变更。
 
-## Branch and worktree boundaries
+## 需要操作细节时再读
 
-分支和 worktree 的创建/删除由 dev-flow 脚本管理：
-
-- `approve` 创建或绑定；
-- `verify-switch` 只负责让用户在规范路径查看开发分支，不负责正式合入；
-- 有开发分支时，`integrate` 负责把已验证内容写入正式分支；执行者不要手动运行普通 `git merge`；
-- `archive` 负责正常清理开发分支和 worktree；共享 Delivery 只在负责人最后归档时清理一次；
-- 主控者不要手动创建、删除 feature 分支或 worktree；
-- `--no-worktree` 从一开始就在正式分支实施，没有开发分支，也没有 `integrate` 或归档清理开发分支这一步。
-
-清理对缓存和构建产物是自动的。Git 已忽略的缓存、虚拟环境、依赖和构建目录不会阻塞普通 worktree 删除。只有确认没有已跟踪修改、没有未忽略的未跟踪文件、也没有子仓库本地独有工作后，脚本才会用 `git worktree remove --force` 完成含 submodule 的干净工作树清理；任何可能是唯一副本的内容都会保留工作树和分支。
-
-项目有 submodule 时，Agent 按项目说明在工作树创建后、以及集成或切换分支后完成初始化和同步。清理停止时，保存或发布报告指出的本地工作后重新执行清理。
-
-不要加载其他 worktree 管理技能去接管 dev-flow 已经管理的 worktree。
-
-## User authorization gates
-
-| 动作 | 需要的用户信号 |
+| 要做的事 | 参考 |
 |---|---|
-| `approve --confirm` | 明确批准当前 Plan |
-| 修改已批准 Plan 实质内容 | 明确确认具体 Plan 修订 |
-| 改变设计决定或目标方案 | 用户明确授权，按 `df-proposal` 维护提案；现状 DESIGN 按验证后的成果同步 |
-| 用户验证结果 | 用户明确确认验证通过或指出失败 |
-| `integrate --confirm` | 有开发分支时，用户明确同意把本次 Delivery 写入正式分支 |
-| `verify --confirm` | 用户明确确认对应 Plan 的验证结果并授权状态推进 |
-| `reset` | 用户明确要求重置 |
-
-不要把“提交吧”之类单一指令扩展解释成整个收尾流程的授权。
-
-## Boundaries that must hold
-
-- Plan 编排服从用户选择的交付方式；获批提案的 `direct` 路线和既定设计内的直接实施不进入 Plan 生命周期。
-- 本体 Issue 不是 dev-flow 的工作。Issue 的项目是本体组件——即改动落在本体 worktree 的技能、规则、agent、命令、插件、装配里，而不是 `projects/` 下的仓库——就交给 `ontology-evolution`，不要在这里出 Plan。Issue 仍是需求记录，提案才是实施授权。`--project` 怎么决定这一点见 `references/issue-guide.md`。
-- Plan 未进入 `reviewing` 前，不要请用户审批；Plan 未批准前，不要开始其实施。
-- 已批准 Plan 或目标方案需要实质改变时，按授权与冲突处理规则执行。
-- 实施评审未 PASS、Agent Verification 未完成时，不要 `complete`。
-- 未执行 `complete` 进入 `verifying` 前，不要邀请用户最终验证。
-- 不代替用户勾选 User Validation。
-- 不让 checkbox 与代码状态脱节；代码回退后，相应完成证据也必须重新成立。
-- Issue 的创建、查询、编辑、关闭使用 `flow.sh issue ...`，不要直接调用 `gh issue ...` 绕过空间仓库定位。
-- Plan 定位使用 `flow.sh plan status/list`，不要用 grep/glob 猜文件。
-- 不手动创建/删除 dev-flow 管理的 branch/worktree。
-- `reset` 只响应用户明确要求，不用于绕过返工或重新审批。
-
-## References
-
-按需要加载，不把细节重复塞进主流程：
-
-| 文件 | 何时读 |
-|---|---|
-| `references/plan-guide.zh-CN.md` | 写/修 Plan、Task、AC、User Validation、命名与交接时 |
-| `references/active-plan-graph.zh-CN.md` | 维护活跃 Plan 成员、Plan 间实施约束或 Graph 分组时 |
-| `references/commands.md` | 查命令参数、实施模式、Git mutation 与 verify/archive 行为时 |
-| `references/issue-guide.md` | 创建或同步 Issue 时 |
-| `references/troubleshooting.md` | 命令失败、状态异常或边缘场景时 |
+| 写 Plan、组织并行、送审、批准或归档 | [Plan 指南](references/plan-guide.zh-CN.md) |
+| 准备工作区，验证、合入或处理未完成的收尾 | [代码交付指南](references/delivery.zh-CN.md) |
+| 确认 Issue 归属，查询或更新 Issue | [Issue 指南](references/issue-guide.zh-CN.md) |
+| 查命令或排查报错 | [命令参考](references/commands.zh-CN.md)、[故障处理](references/troubleshooting.zh-CN.md) |

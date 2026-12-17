@@ -15,7 +15,6 @@
         "*/scripts/*": "allow",
         "* /tmp/*": "allow",
         "* /private/tmp/*": "allow",
-        "*flow.sh *": "allow",
         "wopal *": "allow",
         "bash -n *": "allow"
       }

@@ -55,7 +55,7 @@
 
 | 任务 | 必加载技能 |
 |------|-----------|
-| Issue/Plan 创建与状态推进（submit/approve/complete/verify/archive） | `dev-flow` |
+| Issue 管理、Plan 组织与 Flow Graph 交付记录 | `dev-flow` |
 | 委派任何 subagent（fae/rook 等所有类型） | `agents-collab` |
 | 实施编码工作（Plan 任务、进化落地、任何委派出去的代码变更） | `df-implement` |
 | 新建/修改技能 | `skill-creator` |
@@ -99,7 +99,7 @@
 
 - `standard`：独立 Git 仓库，位于 `projects/<name>/`，主分支 `main`
 - `ontology-worktree`（`.wopal/`）：禁止直接修改 `~/.wopal/ontologies/` 主仓库或直接 push 到 main；所有变更必须通过 `.wopal/` worktree 提交到 `space/<name>` 分支
-- 所有 Issue/Plan 一律创建并存储于空间仓库，由 dev-flow 脚本自动定位；`--project` 仅决定 Plan 目录划分，禁止质疑归属
+- Issue 归属目标普通项目自己的 GitHub 仓库；先解析注册项目与实际 Git remote，绝不回退空间根仓库。Plan 文档直接在空间 Plan 目录内编辑；Flow Graph 运行态数据位于 `.wopal-space/flow-graph.json`，不纳入 Git 提交。
 
 ### 项目规范更新（AGENTS.md）
 
@@ -120,9 +120,9 @@ coding 空间的通用测试与验证原则（含 TDD 判定）统一由装配�
 
 提交前，本次变更触及的每个代码文件都必须通过项目 lint（不得新增 warning）与格式检查；仓库既有技术债既不是豁免理由，也不要求为无关文件清理。
 
-#### Issue 标题
+#### Issue 处理
 
-`<type>(<scope>): <description>`：type 必选、scope 必选（对应项目或模块名）、description 英文祈使句 ≤55 chars、整体 ≤72 chars。Label 映射：feat/enhance → `type/feature`、fix → `type/bug`、refactor → `type/refactor`、docs → `type/docs`、test → `type/test`、chore → `type/chore`、perf 无 label。
+Issue 标题、正文、标签与生命周期遵循 `dev-flow` 的 Issue 指南；查询使用 `wopal space issue list/view`，写入使用原生 `gh` 并显式指定仓库。本体工作不使用 Issue。
 
 ### Git 工作流
 

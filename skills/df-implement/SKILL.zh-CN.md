@@ -1,7 +1,7 @@
 ---
 name: df-implement
 description: >
-  编写或修改代码与测试，把已批准的 Proposal（direct 交付）、明确 Issue 或已批准 Plan 任务落地为真实交付，
+  编写或修改代码与测试，把已批准的 Proposal（direct 交付）、明确 Issue、既定设计内的明确用户请求或已授权的 Plan 任务落地为真实交付，
   并在同一交付内同步业务 Proposal、现状 DESIGN、各层级规约与机械门禁证据。动手写代码、修 bug、补测试、
   在隔离工作树实施，或作为被委派的实施 Agent 时加载本技能。实施前设计方案评审不归本技能管。
 ---
@@ -12,24 +12,25 @@ description: >
 
 ## Authorized input sources
 
-本技能接受以下三种授权来源之一，不绑定任何 Plan 状态机：
+本技能接受以下四种授权来源之一，不绑定任何 Plan 状态机：
 
 | 来源 | 你拿到的输入 | 范围授权 |
 |---|---|---|
 | 已批准 Proposal（`Delivery: direct`） | 提案路径、`Status: approved` 及其记录的 `Authorized scope` | 提案中批准的授权范围 |
-| 明确 Issue | 既定设计内缺陷/任务的 Issue 描述 | Issue 描述本身 |
-| Plan Task（可选） | 已授权的任务、来源及 AC 与约束 | 来源授权范围内的任务定义 |
+| 明确 Issue | 既定设计内缺陷/任务的 Issue 描述（仅普通项目） | Issue 描述本身；Issue 不能授权设计变更 |
+| 既定设计内的明确用户请求 | 用户明确指令、其所处的既定设计及主控已准备的工作区（仅普通项目） | 既定设计内、未改变设计的请求改动；不设 Issue、Proposal 或 Plan 门槛 |
+| Plan Task（可选） | 已授权的 Plan 任务、来源及验证要求与约束 | 来源授权范围内的任务定义 |
 
-提案驱动交付以当前已批准 Proposal 为授权变更的唯一目标依据，未明确变更的既有设计约束仍有效，Plan 只组织实施；Issue 在既定设计内授权任务。按实际来源路由，不按文件名猜测。如果说不清这次改动由哪个授权覆盖，先停下来问主控者，再动手写代码。
+提案驱动交付以当前已批准 Proposal 为授权变更的唯一目标依据，未明确变更的既有设计约束仍有效，Plan 只组织实施；Issue 在既定设计内授权任务，不能授权设计变更；明确用户请求只授权落在既定设计内的改动，需要改设计时返回 `df-proposal`。本体始终只从已批准本体 Proposal 出发，不接受 Issue 或单纯用户请求；本体 Plan Task 同样只来自已批准本体 Proposal。按实际来源路由，不按文件名猜测。如果说不清这次改动由哪个授权覆盖，先停下来问主控者，再动手写代码。
 
 **进行中的旧 Plan** 保持原有合同：DESIGN 定目标，已批准的 Plan 定本次范围，编码负责把事做成。不得按新的现状文档规范追溯改写旧 Plan 或其任务；保留旧目标合同，但本次受影响成果仍须符合适用的现状文档与规约质量要求。
 
 ## direct mode starts in an isolated worktree
 
 
-本体 Direct 由 `dev-flow` 主控按 `ontology-evolution` 的稀疏 Git 指导准备隔离工作树，或使用用户明确授权的注册 `.wopal`；本体不加载普通项目的 `git-worktrees`，不新建 Issue/Plan。下文的通用隔离创建要求仅针对普通项目。
+本体由 `dev-flow` 主控按 `ontology-evolution` 的稀疏 Git 指导准备隔离工作树，或使用用户明确授权的注册 `.wopal`；本体不加载普通项目的 `git-worktrees`，不使用 Issue，本体 Plan 只来自 `Delivery: plan` 的已批准本体 Proposal。下文的通用隔离创建要求仅针对普通项目。
 
-以已批准 Proposal（`Delivery: direct`）或独立 Issue 实施时，**先加载 `git-worktrees` 技能创建独立工作树和功能分支，再开始写代码**。严禁默认直接在主（集成）分支上实施——隔离能把半成品挡在主分支之外，也让并行 Agent 互不干扰。
+以已批准 Proposal（`Delivery: direct`）、独立 Issue 或既定设计内的明确用户请求实施时，**先加载 `git-worktrees` 技能创建独立工作树和功能分支，再开始写代码**。严禁默认直接在主（集成）分支上实施——隔离能把半成品挡在主分支之外，也让并行 Agent 互不干扰。对于既定设计内的明确用户请求，主控已在 Flow Graph 节点准备并记录工作区；直接复用该指派的工作区，不为此编造 Issue 或 Plan。
 
 已批准 Proposal 必须先确认批准后的版本已提交到将作为工作树基线的集成分支。Proposal 若只在工作区里存在，先提交它，再从该提交创建工作树。
 
@@ -39,6 +40,10 @@ description: >
 2. 主控者（如 `dev-flow`）已经创建并指派了隔离工作树——直接复用，不要重复套娃再建一层。
 
 隔离分支起点就是整次交付的基线；在报告中记为 `<delivery-base>`，交给交付门禁和实施评审使用。该分支合入主干时使用压缩合并；只有用户明确选择保留历史时才保留分支自身的提交。
+
+## 从批准的验证办法开始
+
+逐项执行当前提案或实施安排约定的自动验证。记录受检提交、命令、实际结果和未完成的检查。任务没做完、必要验证没跑，明确交还主控，不报为完成。负责合入的 Agent 在实际合入提交上执行项目规定的完整本地验证，不能用工作分支的结果代替。
 
 ## 同步交付成果
 
@@ -62,7 +67,7 @@ python3 <skill-dir>/dev-doc-master/scripts/verify-docset.py <docs-dir> --main DE
 
 `<skill-dir>` 是技能实际安装的技能目录（随空间装配解析），`<docs-dir>` 是项目文档目录相对项目根的路径——两者都必须能解析，不要照抄示例路径。
 
-- 整次交付跨多个提交或落在独立工作分支上时，**必须传 `--base` 指向覆盖整次交付的 Git 基线**（`git-worktrees` 隔离分支起点或 `Delivery Base Commit`）。省略 `--base` 时脚本只检查最近一次提交，会放过早期提交的漏同步——这正是多提交交付最常见的翻车点。仅单次未提交的工作树改动可以省略 `--base`。
+- 整次交付跨多个提交或落在独立工作分支上时，**必须传 `--base` 指向覆盖整次交付的 Git 基线**（`git-worktrees` 隔离分支起点、Flow Node `worktree.baseCommit` 或记录的交付基线）。省略 `--base` 时脚本只检查最近一次提交，会放过早期提交的漏同步——这正是多提交交付最常见的翻车点。仅单次未提交的工作树改动可以省略 `--base`。
 - `--check-sync` 是文档门禁的开关，任何受治理的交付（含纯内部重构）都必须带上它：`--pure-refactor` 只在 `--check-sync` 开启时才被校验器识别，单独传它等于没跑门禁。纯内部重构不改文档时，运行 `--check-sync --base <delivery-base> --pure-refactor "<reason>"`——门禁照常执行，`--pure-refactor` 只为代码变更免除 DESIGN 同步要求并留下理由供评审审计。拿它搪塞实际改了对外行为的交付会被评审按违约处理。
 - 不修改 `verify-docset.py` 本身，也不另造替代工具；校验失败就回去补文档，不是改脚本来让检查变绿。
 
@@ -117,7 +122,7 @@ python3 <skill-dir>/df-proposal/scripts/verify-proposals.py <proposals-root> [--
 不能自行改变：
 
 - 已批准 Proposal 的目标、设计决定（含模块职责及依赖、接口、行为、状态、失败及风险控制契约）、授权范围和验收要求；未变更的上层约束（含 Proposal 派生 Plan 任务）；旧 Plan 或 Issue 路线的既定设计约束；
-- 已批准 Plan 的功能行为、范围、边界、接口和验收标准；
+- 已授权 Plan 的功能行为、范围、边界、接口和验收标准；
 - 用户明确要求的内容。
 
 可以自行决定：
@@ -145,9 +150,9 @@ python3 <skill-dir>/df-proposal/scripts/verify-proposals.py <proposals-root> [--
 
 实施涉及公开命令或用户操作流程时，先读取项目验证设计（如有）及 `AGENTS.md` 中适用的验收规范，遵循提案的验证边界及适用测试规约，把本次新增或变更的用户行为对应到可观察结果、关键失败路径和状态安全约束，再核实已有测试是否真正证明这些行为，并在同一交付中同步回归测试与必要的选跑/场景映射。内部单测或 Mock 协作测试只能证明其负责的边界；若无法证明用户通过实际入口完成完整任务，应补齐端到端验证。测试根据任务需要使用隔离资源、受控替身或按要求配置的独占外部测试服务，不以是否联网划分测试层级。将测试层级、实际执行命令（含确认预期用例确实运行的证据）、结果、`Not Verified` 清单与 CI 归属交回主控者；不因测试文件名、零用例通过或全绿就宣称验收完成。
 
-按项目验证设计（缺失时按 `rules/testing.md`）判断 TDD 并选择风险匹配的验证层。Plan 的 TDD 字段必须服从 `rules/testing.md`；不制造假 RED，删除仅保护已移除行为的测试，保留有效回归保护。
+按项目验证设计（缺失时按 `rules/testing.md`）判断 TDD 并选择风险匹配的验证层。Plan 的 TDD 字段必须服从 `rules/testing.md`；不制造假 RED，删除仅保护已移除行为的测试，保留有效回归保护。`wopal-plan/v1` Plan 的 Task 定义与 `- [ ] Done` / `- [x] Done` 进度归 Plan 文档自身；实施者报告验证命令和证据，不编辑 Plan。
 
-在 dev-flow Plan 中，实施/验证时敲定相关 AC 的真实可执行命令，放在完成报告里交回主控者；实施者不直接改 Plan 文件。direct/Issue 路线的验证命令与结果一并写进报告的 `DESIGN Sync` 块（见后文），主控者按此复核。
+在 dev-flow Plan 中，实施时确定相关 Task 的真实可执行命令，放在完成报告里交回主控者；实施者不编辑 Plan 文档、不勾选 Task Done，也不记录验收。Direct/Issue 路线的验证命令与结果一并写进报告的 `DESIGN Sync` 块（见后文），主控者按此复核。
 
 ## Bugs: fix the root cause
 
@@ -189,7 +194,7 @@ Done: <完成了什么>
 Touched: <实际修改的文件>
 Verified: <真实执行的命令> → <真实输出结果>
 DESIGN Sync: <必填，见下方规则>
-AC Commands: <相关 AC 对应的真实命令>       # 仅 dev-flow Plan Task 填写
+Task Verification Commands: <相关 Plan Task 对应的真实命令>       # 仅 dev-flow Plan Task 填写
 Skipped: <明确跳过没做的内容及原因>        # 仅有时填写
 Notes/deviations: <边界情况或偏离说明>      # 仅有时填写
 ```
@@ -201,13 +206,13 @@ Notes/deviations: <边界情况或偏离说明>      # 仅有时填写
 ```text
 DESIGN Sync:
   Worktree: <所用工作树与分支；direct 默认隔离树，Plan 委派写主控指派的树>
-  Delivery base: <覆盖整次交付的基线（隔离分支起点或 Delivery Base Commit）；单次未提交改动写 working tree>
+  Delivery base: <覆盖整次交付的基线（隔离分支起点、Flow Node `worktree.baseCommit` 或记录的交付基线）；单次未提交改动写 working tree>
   Gates: <verify-docset.py --check-sync --base <base> 的实跑结论（纯重构加 --pure-refactor 理由）；涉 Proposal 加 verify-proposals.py 实跑结论>
   Docs synced: <同步的 Proposal、现状 DESIGN、术语表、各层级规约及对应事实；无变更则说明原因>
   Drift report: <写集外发现的文档漂移，只上报不改；无则写 none>
 ```
 
-三种典型填法：`direct` 隔离交付填工作树、分支起点基线与两个门禁实跑输出；Plan Task 填主控指派的工作树与 Task 范围（AC Commands 仍按 Plan 要求单列）；STOP 冲突时块内只写冲突证据与等待的决策，不填门禁结论。旧 Plan 任务的记录落点仍归 Plan 本身，本块不改写 Plan Done 的所有权。
+三种典型填法：Direct 隔离交付填工作树、分支起点基线与两个门禁实跑输出；Plan Task 填主控指派的工作树与 Task 范围（Task 验证命令仍按 Plan 要求单列）；STOP 冲突时块内只写冲突证据与等待的决策，不填门禁结论。旧 Plan 任务的记录落点仍归 Plan 本身，本块不改写 Plan Done 的所有权；新 `wopal-plan/v1` Plan 的 Task 定义与 `- [ ] Done` / `- [x] Done` 进度归 Plan 文档自身。
 
 ## Decisions outside implementation
 

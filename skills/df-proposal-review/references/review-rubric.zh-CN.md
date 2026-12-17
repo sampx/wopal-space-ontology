@@ -2,7 +2,7 @@
 
 各问题背后的完整流程。当某个问题需要完整方法、命令手册或范例时加载本文件。
 
-**目的提醒**：本评审回答的是"照字面执行或采纳，能不能成立"。形式不归它管——dev-flow Plan 的形式归 `flow.sh plan check`，业务 Proposal 归 `df-proposal/scripts/verify-proposals.py`，doc-master 文档集归 `scripts/verify-docset.py`。
+**目的提醒**：本评审回答的是"照字面执行或采纳，能不能成立"。形式不归它管——dev-flow Plan 的形式归 `python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan 路径> [--project <id>]`，业务 Proposal 归 `df-proposal/scripts/verify-proposals.py`，doc-master 文档集归 `scripts/verify-docset.py`。
 
 目录：
 1. [通读文档](#1-通读文档)
@@ -17,6 +17,8 @@
 
 ---
 
+
+开工前审提案或 Plan 时，先核对每项重要变化是否写明验证对象、方法、执行者和通过标准。用例应能揭露真实失败，成本和资源要与风险相称；Agent 能自动执行的检查不能交给用户。Plan 的评审重点是任务安排是否能落实已批准的目标和验证，不再审批该设计。
 ## 1. 通读文档
 
 跑任何命令之前，带行号通读整份文档一遍。读的过程中建好三张清单：
@@ -35,7 +37,7 @@
 
 ### 2.1 预期文件范围（不做对账）
 
-`## Affected Files` 表是预期足迹，不是合同；实现者在 Done 时回填实际值。**不要拿任务级文件清单对账表格。** 只剩两样可查：
+Plan 的范围与写集描述是预期足迹，不是合同；实现者在 Done 时回填实际值。**不要拿任务级文件清单对粗略足迹对账。** 只剩两样可查：
 
 1. **过期操作前提**：某行声明"创建"一个已存在的文件，或"删除"一个不存在的文件——实现者会在假前提上走错路（WARNING）。
 2. **并行重叠**：声明并行执行时，波次间文件重叠是冲突（BLOCKER）。声明顺序分层时，重叠是 Plan 自己的设计——不是 finding。
@@ -56,14 +58,14 @@
 | 生产者排在消费者后面的波次 | BLOCKER |
 | 生产者存在但导出/注册位置未写明且影响接线 | WARNING |
 
-### 2.3 每个 AC 有归属，且归对了桶
+### 2.3 每个验收有归属，且归对了人
 
-1. 列出 `### Agent Verification` 里的每条 AC。
-2. 从每个 Task 的 `**Verification Intent**` 收集被引用的集合。
-3. 做差集。没人引用的 AC 没有归属。跨任务 AC 必须显式标注。
-4. 查归桶：测试、lint、typecheck、可脚本化的断言归 Agent Verification；只有人类观察归 User Validation。
+1. 列出 `## Verification` 里的整次交付门禁和提案 `## Acceptance criteria` 里的验收项。
+2. 从每个 Task 的 `**Verify**` 收集被引用的集合。
+3. 做差集。没人承担的整体验收没有归属；跨 Task 验收必须显式标注。
+4. 查归责：测试、lint、typecheck、可脚本化的断言由 Agent 执行；只有需要人判断的少量体验留给用户验收。
 
-**尚未写命令的文字判定条件**：在动手写代码前，AC 可以先用文字写清通过/失败的判定条件（具体测试命令会在编码写测试的 RED 阶段填入）。不要因为现在还是文字条件就报错；只抓那些哪怕代码写坏了也检查不出来的无效条件。
+**尚未写命令的文字判定条件**：在动手写代码前，验收可以先用文字写清通过/失败的判定条件（具体测试命令会在实施阶段填入）。不要因为现在还是文字条件就报错；只抓那些哪怕代码写坏了也检查不出来的无效条件。
 
 ### 2.4 顺序贴着依赖
 
@@ -91,7 +93,7 @@
 
 **内容快照纪律**：注明每条核查对着的内容快照——当前工作树（可包含未提交修改）、Base Commit、worktree HEAD 或集成分支 HEAD。评审对象位于当前工作树时，默认核对当前内容；文档声明了既有 worktree 且评审目标就是该 worktree 的已提交状态时，再核对对应 HEAD。
 
-内容快照纪律是为了说明“你到底评了哪份内容”，不是 Git hygiene 门禁。工作树里的设计/Plan/提案尚未提交、未 push、未 merge、甚至 untracked，只要它就是当前评审对象，**这些 Git 状态一律不是 finding**。不要因为旧 HEAD、Base Commit 或 Integration Branch 尚未包含当前修改，就推演未来 worktree 缺内容并报 Blocker/Warning；那属于后续 dev-flow 执行门禁，不属于 proposal review。
+内容快照纪律是为了说明“你到底评了哪份内容”，不是 Git hygiene 门禁。工作树里的设计/Plan/提案尚未提交、未 push、未 merge、甚至 untracked，只要它就是当前评审对象，**这些 Git 状态一律不是 finding**。不要因为旧 HEAD、Flow Node `baseCommit` 或目标分支尚未包含当前修改，就推演未来 worktree 缺内容并报 Blocker/Warning；那属于后续交付门禁，不属于 proposal review。
 
 ### 3.2 锚点漂移裁决
 
@@ -108,7 +110,7 @@
 3. 每条决策，在权威里找到管辖原文，比对。
 4. 分歧分类：**已承认**（写明并说明理由 → 不是 finding）、**已推迟**（显式排除出范围并给理由 → 不是 finding）、**无声**（→ finding）。
 
-提案驱动 Plan 以当前授权 Proposal 为目标依据，现状 DESIGN 描述尚未改变的系统；获准的新目标与旧现状不同不是冲突。旧 Plan 和 Issue 仍按原合同。真实安全/工程规约不得由 Plan 擅自覆盖，必要的规则维护按实施技能在代码和 DESIGN 之后完成。
+提案驱动 Plan 以当前授权 Proposal 为目标依据，现状 DESIGN 描述尚未改变的系统；获准的新目标与旧现状不同不是冲突。Issue 派生 Plan 引用获授权的 Issue 范围。旧 Plan 沿用原合同，新 Plan 遵循 `wopal-plan/v1`（解析契约：`Format`、`Project ID`、`Source`、`Design Source` 元数据，`### Task <id>: <title>`，`- [ ] Done` / `- [x] Done`，以及常驻的 `Review`、`Verification` 字段）。真实安全/工程规约不得由 Plan 擅自覆盖，必要的规则维护按实施技能在代码和 DESIGN 之后完成。
 
 ---
 
@@ -127,11 +129,11 @@
 3. 扫任务文本里的缩水词：`v1`、`简化版`、`先用静态的`、`硬编码`、`占位`、`基础版`、`最小`、`stub`、`没接到`、`先这样`。
 4. 按顺序两问裁决：缩水和 Goal 或 `D-xx` 矛盾吗？`D-xx` 或范围声明**授权**它了吗？授权的缩水是分阶段交付——不是 finding。
 
-**为什么无声缩水是 BLOCKER**：缩水的交付物到达 `verify` 时，执行预算已经花掉了。文档*说了*这是阶段就是分阶段交付，无声缩水不是。
+**为什么无声缩水是 BLOCKER**：缩水的交付物到达交付评审时，执行预算已经花掉了。文档*说了*这是阶段就是分阶段交付，无声缩水不是。
 
 ### 4.3 AC 能失败
 
-每条 AC：功能坏了，这条检查抓得住吗？明明要验功能行为，却只检查文件存不存在，这证明不了任何事；只把任务标题抄一遍更证明不了。关键验收抓不住错定为 BLOCKER，非关键验证缺口为 WARNING——`plan check` 脚本管格式上有没有填内容；你管填进去的条件到底能不能验出真假。
+每条 AC：功能坏了，这条检查抓得住吗？明明要验功能行为，却只检查文件存不存在，这证明不了任何事；只把任务标题抄一遍更证明不了。关键验收抓不住错定为 BLOCKER，非关键验证缺口为 WARNING——`verify-plan.py` 管文档格式、Done 勾选、评审字段和详情一致性；你管填进去的条件到底能不能验出真假。
 
 ### 4.4 交接得出去
 
@@ -360,8 +362,8 @@ Blocker / Warning 必须有具体证据及影响；文档或规约的强制质�
 | 任务引用不存在且没有可行来源的函数 | BLOCKER（Q1） |
 | 任务注册 5 个错误码，后面的任务用了第 6 个 | BLOCKER（Q1） |
 | 锚点 `file.ts:964` 落在 967 行的描述函数上 | 不是 finding |
-| reviewing 中的 DESIGN / Plan 尚未 commit、push 或 merge，但当前工作树内容可核对 | 不是 finding；直接评当前内容 |
-| 当前 DESIGN 修改未进 HEAD，未来 approve 创建的 worktree 现在当然还看不到它 | 不是 finding；这是后续生命周期执行门禁，不是方案缺陷 |
+| 评审中的 DESIGN / Plan 变更尚未 commit、push 或 merge，但当前工作树内容可核对 | 不是 finding；直接评当前内容 |
+| 当前 DESIGN 修改未进 HEAD，未来交付工作树现在当然还看不到它 | 不是 finding；这是后续交付门禁，不是方案缺陷 |
 | AC 要求最终在真实 Linux host 验证，并明确没有真实证据就不得勾选；当前开发机没有 Linux host | 不是 finding（Execution dependency） |
 | Plan 与当前批准 Proposal 的关键行为或授权冲突 | BLOCKER（实施前范围/目标错误） |
 | 已授权的新 Proposal 目标与现状 DESIGN 不同 | 不是 finding；实施后同步成果 |

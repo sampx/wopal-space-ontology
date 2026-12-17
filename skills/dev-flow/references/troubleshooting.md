@@ -1,47 +1,51 @@
-# 故障与高级流程
+# Troubleshooting and Recovering
 
-## 错误处理
+Use this guide when a query, Flow Graph write, Plan validation, Git step, or Issue update fails or looks inconsistent. First preserve real evidence and stop affected work; never fabricate success, replay a landed merge, or hand-edit Graph state.
 
-| 错误 | 处理 |
-|------|------|
-| `Invalid transition` | 回到正确状态顺序执行 |
-| `Plan not found` | 用 `flow.sh plan status <name>` 定位或 `plan new` 创建 |
-| `plan check` / `check-doc` failed | 修正报错的生命周期 Metadata（Status、Product/Phase、Project Path）后重试 |
-| `Done completion failed` | 勾选所有 Task Done checkbox |
-| `Agent Verification failed` | 补齐 Agent Verification checkbox |
-| `dirty workspace` | 提交、暂存或移走冲突内容，或用 worktree 隔离 |
-| `working trees containing submodules cannot be moved or removed` | 停止当前步骤，不自动 force、不删分支、不继续 checkout；按下方“被阻止的 worktree 清理”检查并保存现场 |
-| `Integration repository has staged changes that would ride the formal commit` | 取消暂存（`git restore --staged <path>`）或提交这些条目；未暂存的修改和未跟踪文件不阻止合入 |
-| `PR not merged yet` | 用户验证后运行 `flow.sh integrate <plan> --confirm`，由 integrate 完成正式 PR 合入 |
-| `User Validation gate failed` | 让用户完成验证并勾选最终 checkbox |
-| `Integration Commit is missing` | 本次 Delivery 尚未正式集成；完成用户验证后运行 `flow.sh integrate <plan> --confirm` |
-| `Recorded Integration Commit ... is not on ...` | Plan 记录与正式分支不一致；先检查负责人 Plan 的 `Integration Commit` / `Integration Branch`，不要用当前 HEAD 代替本次交付提交 |
+## Flow Graph operations
 
-## 被阻止的 worktree 清理
+| Failure | Handling |
+|---|---|
+| `DF_CONFIRM_REQUIRED` | Add the explicit `--confirm` write request to the CLI call; say clearly which write is intended. `--confirm` is not user approval. |
+| `DF_REVISION_CONFLICT` | Reread `wopal space df status --json`, reconcile actual Git/document state, then retry only the not-yet-applied change with the latest `revision`. Never blind-resend. |
+| `DF_TRANSITION_INVALID` | Check the four-state contract (`pending → implementing → validating → done`, `validating` may return to `implementing` with old `reviewResult`/`userAcceptance` cleared together) and required fields (for example `targetBranch`, complete `worktree`, `planIds` in Plan mode, `delivery` before `done`). |
+| `DF_DEPENDENCY_UNSATISFIED` | All incoming-edge prerequisite nodes must be `done` before `implementing`; removing an unfinished node with outgoing edges is refused. Decide edges or downstream disposition with the user first — never delete a node to auto-release dependents. |
+| `DF_REFERENCE_INVALID` | Fix the `projectId`, canonical `source.locator`, or workspace path to the real registered identity; never rewrite `source` to splice authorities. |
+| `DF_WORKTREE_CONFLICT` | Two unfinished nodes point to the same real directory or nested paths, or claim the same branch in one project. Resolve real workspace ownership before continuing. |
+| `DF_NODE_CONFLICT` | A node with the same ID exists with a different immutable identity (`projectId`, `workflowMode`, `source`); use the original node or a new non-reused ID. |
+| `DF_LOCK_BUSY` | Graph file lock is held; wait and retry after rereading. Do not seize or hand-edit locks or failure residue. |
+| `DF_GRAPH_INVALID` / `DF_WRITE_FAILED` | The Graph file is corrupted/unsupported or writing failed. Preserve the file bytes and failure residue, inspect actual Git/documents first, and report rather than rebuilding blindly. |
+| `DF_NODE_NOT_FOUND` | A repeated remove found nothing; do not infer past completion. Reread `status` and reconcile real delivery evidence. |
+| Write succeeded but response lost | Reread `status` and reconcile facts; remember `create` with an identical immutable identity returns the existing node (`alreadyExists: true`) without overwriting. |
 
-缓存、`.venv/`、`node_modules/`、`dist/` 等已忽略产物不会阻塞清理。普通删除被 Git 拒绝时，脚本会检查是否有已跟踪修改、未忽略的未跟踪文件或子仓库本地独有工作；只有这些内容不存在时才会自动强制删除干净的 submodule 工作树。
+When Git succeeded but a Graph write failed, reconcile actual commits, documents, and evidence first, then repair the record. Do not replay the merge. When the Graph is missing, `revision: null` only means there is no snapshot; an update with a known old `revision` cannot treat it as fresh initialization.
 
-检查发现本地待保留内容时，worktree 和分支都会保留。保存或发布这些内容后重新执行原先失败的 `verify-switch` / `archive` 即可。脚本不初始化 submodule，也不替项目决定如何保存依赖和构建产物。
+## Plan validation and query
 
-## 边缘场景
+| Failure | Handling |
+|---|---|
+| `PLAN_FORMAT_INVALID` | Fix the `wopal-plan/v1` header/task syntax: single `Format`/`Project ID`/`Source`/`Design Source`, `Project ID` matching directory-derived project (`.wopal` for ontology), legal `Source` (Issue forbidden for ontology), unique Task IDs, one `- [ ] Done`/`- [x] Done` per Task. |
+| `PLAN_LEGACY_FORMAT_UNSUPPORTED` | The Plan lacks `- **Format**: wopal-plan/v1`; it is old format and skipped by lists. Preserve history; do not migrate in bulk. New Plans must use the v1 format. |
+| `PLAN_FORMAT_UNSUPPORTED` | Unknown `Format` value; replace with `wopal-plan/v1` after confirming the document is meant to be a current Plan. |
+| `PLAN_SCOPE_INVALID` / `PLAN_NOT_FOUND` / `PLAN_AMBIGUOUS` | Confirm the Plan lives under `.wopal-space/plans/<project>/` (or its `done/`) with a legal planName; use `wopal space plan list` to locate and `wopal space plan view <planName> --project <id>` to inspect. Duplicate identities are reported as ambiguity, not silently chosen. |
+| `PLAN_DOCUMENT_INVALID` (validator) | Remove author-only template residue: HTML comments and template placeholders left in the finished Plan; or fix the reported `Status` (`proposed / approved / done`), missing/duplicate/invalid `Review` / `Verification` values or dates, an ambiguous or repeated `- **Verdict**:` line, a `BLOCK` / `REVISE` conclusion left on a `done` Plan, and header-detail consistency. `--require-review-fields` requires all three on new documents; legacy documents are not bulk-backfilled, while fields that exist are still validated. |
+| `REVIEW_FIELD_*` (proposal validator) | Fix the proposal header `Review` / `Verification`: `REVIEW_FIELD_MISSING` under `--require-review-fields <proposal path>` (including a rejected file named explicitly), `_DUPLICATE` for repeats, `_INVALID` for bad values or dates, `_MISMATCH` when header and detail disagree, when an `implemented/` proposal still carries `BLOCK` / `REVISE`, or when a failed review verdict on an approved or implemented proposal lacks its detail. For a staged delivery, put `- **Scope**: partial — <covered range>` on the line directly after Verdict in the partial detail and keep the whole-proposal `Verification` as `PENDING`. |
+| Query returns `graphStatus: "corrupted"` or `failures[]` | Documents/Issues remain readable; association failed separately. Report `graphError`/failures, inspect real Graph state, and fix the cause before relying on `activeDeliveries`. |
 
-1. 已有 Plan 再次 `plan` — 不重复创建，继续推进
-2. `complete` 时 Done 未勾选 — 先勾选再 complete
-3. `complete` 时 Agent Verification 未完成 — 先补齐
-4. 实施评审未 PASS 时执行 complete — 停止，修复后按 `df-implement-review` 复审
-5. 评审预算耗尽仍未 PASS — 保留未解决 finding，交给用户决定下一步
-6. PR 尚未正式合入时 `verify --confirm` — 先运行 `integrate --confirm`
-7. 集成分支暂存区非空、或交付工作树有未提交改动 — 取消暂存/提交，或用 worktree 隔离；项目工作区里未暂存的修改和未跟踪文件不阻止 `integrate`
-8. 参数选择：Issue 驱动传 issue number，无 Issue 传 plan-name
-9. **squash 后 verify 仍精确** — `integrate` 记录用户实际验证过的 work-branch SHA 为 `Verification Commit`，并把正式分支生成的提交记录为负责人 Plan 的 `Integration Commit`；verify 校验这条固定提交，不依赖当前 main HEAD。
-10. **实施基线可追溯** — `Delivery Base Commit` 是交付开始前的正式分支提交；`Verification Commit` 是用户实际检查的开发提交；`Integration Commit` 是正式交付提交。三者职责不要混用。
-11. **main 在开发期间前进** — 默认 squash 仍只增加一条本次 Delivery 提交；verify 读取负责人 Plan 的固定 `Integration Commit`，正式分支后来出现的其他提交不会被误认成本次交付。
-12. **历史 Plan** — 缺少新 Delivery 字段的存量 Plan 仍保留旧 merge 检测兼容路径；新 Plan 只使用新的 Verification/Integration Commit 语义。
+## Git, worktrees, and recovery
 
-## PR 工作流（可选）
+| Situation | Handling |
+|---|---|
+| Merge conflict | Stop and report both sides and the retention choice; the user decides. Never pick `--ours`/`--theirs` automatically. |
+| Unexpected commits or branch movement | Inspect actual refs/status and report; do not reset or overwrite others' work. |
+| Need to discard unmerged commits, delete a branch/worktree, touch shared repository, or push | Stop and obtain explicit user authorization first. |
+| Dirty workspace with unrelated changes | Do not stash/reset/clean. Work inside the authorized write set and stop if overlapping files belong to someone else. |
+| Worktree cleanup blocked | Cleanup stops when tracked changes, non-ignored untracked files, or local-only submodule work may be the only copy. Save or publish the reported local work, then retry. Ignored caches/build output do not block cleanup. |
+| Squash delivery verification | Verify landed content, authorized delta, and evidence; squash does not rely on commit ancestry. A successful merge does not authorize deleting the source branch. |
+| Merge-before-accept | The merge is an ordinary Git commit. Ordinary sync authorization does not automatically cover unaccepted content — ask the user explicitly. |
 
-默认不走 PR。仅当仓库要求 PR 合并或需要 CI/branch protection 时使用：
+## Issue maintenance failures
 
-```text
-complete --pr → PR opened → user validation → integrate --confirm → verify --confirm → archive
-```
+- Permission, network, rate-limit, ambiguity, or non-GitHub repository errors: report the resolved repository identity, actual Git and Graph state, and the error; stop writing to that repository. Never fall back to the space-root repository.
+- Retrying an Issue operation after a successful Git integration and Graph update must not repeat integration or rewrite recorded delivery facts.
+- Partial delivery, failure, or remaining scope: do not close the Issue; update truthfully when authorized.

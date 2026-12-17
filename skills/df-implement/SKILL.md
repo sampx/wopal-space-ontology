@@ -2,7 +2,8 @@
 name: df-implement
 description: >
   Write or update code and tests to deliver an approved Proposal (direct
-  delivery), an explicit Issue, or an approved Plan task as a real delivery,
+  delivery), an explicit Issue, an explicit user request inside settled design,
+  or an authorized Plan task as a real delivery,
   syncing the business Proposal, present-state DESIGN, engineering rules at
   all tiers, and mechanical gate evidence in the same delivery. Load when writing code,
   fixing bugs, adding tests, implementing in an isolated worktree, or acting
@@ -16,23 +17,24 @@ You are doing **implementation work**. Deliver the requested change with the sma
 
 ## Authorized input sources
 
-This skill accepts exactly one of three authorized sources and binds to no Plan state machine:
+This skill accepts exactly one of four authorized sources and binds to no Plan state machine:
 
 | Source | What you receive | Scope authority |
 |---|---|---|
 | Approved Proposal (`Delivery: direct`) | The proposal path, its `Status: approved`, and its recorded `Authorized scope` | The scope the proposal's approval covers |
-| Explicit Issue | An issue describing a defect or task inside a settled design | The issue description itself |
-| Plan Task (optional) | An authorized task, its source, ACs and constraints | Task definition within its source authorization |
+| Explicit Issue | An issue describing a defect or task inside a settled design (ordinary projects only) | The issue description itself; an Issue never authorizes a design change |
+| Explicit user request inside settled design | The user's explicit instruction, the settled design it stays inside, and the workspace the controller prepared (ordinary projects only) | The requested change within the unchanged settled design; no Issue, Proposal, or Plan threshold |
+| Plan Task (optional) | An authorized Plan task, its source, verification and constraints | Task definition within its source authorization |
 
-For a Proposal-driven delivery, the current approved Proposal is the sole target authority for the authorized change; existing design constraints not explicitly changed remain binding. Plans organize execution. An Issue authorizes a task within settled design. Route by the actual source, never by guessing from file names. If you cannot say which authorization covers this change, stop and ask the controller before writing code.
+For a Proposal-driven delivery, the current approved Proposal is the sole target authority for the authorized change; existing design constraints not explicitly changed remain binding. Plans organize execution. An Issue authorizes a task within settled design and never authorizes a design change. A direct user request authorizes only work that stays inside settled design; route design changes back to `df-proposal`. The ontology always starts from an approved ontology Proposal — never an Issue or a bare user request; an ontology Plan Task still comes only from an approved ontology Proposal. Route by the actual source, never by guessing from file names. If you cannot say which authorization covers this change, stop and ask the controller before writing code.
 
 **Plans already in flight** keep their existing contract: DESIGN defines the target, the approved Plan defines the delivery scope, implementation builds it. Do not retroactively rewrite an in-flight Plan or its tasks to the present-state documentation rules; retain the legacy target contract, while applying the applicable present-state documentation and rule quality requirements to affected artifacts.
 
 ## direct mode starts in an isolated worktree
 
-For ontology Direct, the `dev-flow` controller prepares isolation with `ontology-evolution` or uses the explicitly authorized registered `.wopal` checkout. Do not load ordinary-project `git-worktrees` or create an Issue/Plan for ontology.
+For the ontology, the `dev-flow` controller prepares isolation with `ontology-evolution` or uses the explicitly authorized registered `.wopal` checkout. Do not load ordinary-project `git-worktrees`; the ontology never uses Issues, and an ontology Plan only comes from an approved ontology Proposal with `Delivery: plan`.
 
-For ordinary projects, when implementing an approved Proposal (`Delivery: direct`) or a standalone Issue, **load the `git-worktrees` skill and create an isolated worktree and feature branch before writing any code**. Never implement directly on the main (integration) branch by default — isolation keeps half-finished work off the main branch and out of parallel agents' way.
+For ordinary projects, when implementing an approved Proposal (`Delivery: direct`), an explicit Issue, or an explicit user request inside settled design, **load the `git-worktrees` skill and create an isolated worktree and feature branch before writing any code**. Never implement directly on the main (integration) branch by default — isolation keeps half-finished work off the main branch and out of parallel agents' way. For an explicit user request inside settled design, the controller prepares and records the workspace on the Flow Graph node; reuse that assigned workspace instead of inventing an Issue or Plan.
 
 For an approved Proposal, confirm its approved revision is committed on the integration branch that will serve as the worktree base. If the proposal exists only in the working tree, commit it first, then create the worktree from that commit.
 
@@ -42,6 +44,10 @@ Skip creating a new worktree in exactly two cases:
 2. The controller (such as `dev-flow`) already created and assigned an isolated worktree — reuse it, do not nest another one.
 
 The isolation branch's starting point is the delivery baseline; record it as `<delivery-base>` in your report and hand it to the delivery gate and the implementation review. When that branch is integrated into the trunk, use a squash merge, and keep the branch's own commits only when the user explicitly chose to preserve them.
+
+## Start from the approved verification approach
+
+Run every automated check agreed in the current proposal or implementation arrangement. Record the commit checked, commands, actual results, and unfinished checks. Report incomplete tasks or missing required checks to the coordinator rather than calling the work done. The agent responsible for integration runs the project's full local verification on the commit that actually landed; the work branch's results do not replace it.
 
 ## Synchronize delivery artifacts
 
@@ -65,7 +71,7 @@ python3 <skill-dir>/dev-doc-master/scripts/verify-docset.py <docs-dir> --main DE
 
 `<skill-dir>` is the directory where skills are actually installed (resolved by the space assembly), and `<docs-dir>` is the project docs directory relative to the project root — both must resolve; never copy the example path verbatim.
 
-- When the delivery spans multiple commits or lives on a standalone working branch, **pass `--base` pointing at the Git baseline that covers the whole delivery** (the `git-worktrees` isolation branch start or the `Delivery Base Commit`). Omitting `--base` makes the script check only the last commit and lets earlier out-of-sync commits slip through — the most common failure shape of multi-commit deliveries. Only a single uncommitted working-tree change may omit `--base`.
+- When the delivery spans multiple commits or lives on a standalone working branch, **pass `--base` pointing at the Git baseline that covers the whole delivery** (the `git-worktrees` isolation branch start, the Flow Node `worktree.baseCommit`, or the recorded delivery base commit). Omitting `--base` makes the script check only the last commit and lets earlier out-of-sync commits slip through — the most common failure shape of multi-commit deliveries. Only a single uncommitted working-tree change may omit `--base`.
 - `--check-sync` is the doc gate's switch: every governed delivery carries it, including pure internal refactors. `--pure-refactor` is recognized by the checker only when `--check-sync` is on — passing it alone runs no gate at all. For a pure internal refactor that touches no docs, run `--check-sync --base <delivery-base> --pure-refactor "<reason>"`: the gate executes as usual, and `--pure-refactor` only exempts the code change from the DESIGN-sync requirement while putting the reason on record for review. Using it to wave through a delivery that actually changed external behavior is treated as a contract violation in review.
 - Do not modify `verify-docset.py` itself and do not build a substitute; when the check fails, go back and fix the docs — not the script.
 
@@ -120,7 +126,7 @@ When your change replaces or removes a function call, a module import, or a pack
 Do not autonomously change:
 
 - the approved Proposal target, decisions (including module ownership and dependencies, interfaces, behavior, state, failure and risk-control contracts), authorized scope and acceptance criteria; unchanged governing constraints, including for Proposal-derived Plan tasks; the settled design constraints of an Issue or legacy Plan;
-- the behavior, scope, boundaries, interfaces, or acceptance criteria of an approved Plan;
+- the behavior, scope, boundaries, interfaces, or acceptance criteria of an authorized Plan;
 - anything the user explicitly required.
 
 You may decide:
@@ -148,9 +154,9 @@ For explicit user-authorized adjustments during testing or validation, follow th
 
 For changes to public commands or user-facing workflows, read the project's verification design (when present) and applicable `AGENTS.md` acceptance contract first. Honor the Proposal's verification boundary and applicable testing rules. Map each new or changed user behavior to an observable outcome, meaningful failure case, and state-safety invariant; check whether existing tests actually prove those outcomes, and synchronize regression tests and any required scoped check/scenario mapping in the same delivery. Internal unit or mocked collaboration tests prove only their own boundary. When they cannot prove a user can complete the task through the real public entry point, add end-to-end verification of the complete journey, using isolated resources, controlled doubles, or exclusive external test services configured as the task requires. Report the test layer, executed commands (with evidence that expected cases actually ran), observed result, `Not Verified` list, and CI ownership to the controller; a test filename, zero-case pass, or green suite alone is not acceptance evidence.
 
-Follow the project verification design (or `rules/testing.md` when absent) for TDD and risk-appropriate verification. A Plan TDD field must agree with `rules/testing.md`. Remove tests protecting only removed behavior and retain useful regression coverage.
+Follow the project verification design (or `rules/testing.md` when absent) for TDD and risk-appropriate verification. A Plan TDD field must agree with `rules/testing.md`. Remove tests protecting only removed behavior and retain useful regression coverage. A `wopal-plan/v1` Plan keeps Task definitions and `- [ ] Done` / `- [x] Done` progress in the Plan document itself; the implementer reports verification commands and evidence but does not edit the Plan.
 
-For a dev-flow Plan, determine the real verification commands for relevant ACs during implementation/Verify and return them in the completion report; the implementer does not write them into the Plan directly. For the direct/Issue route, return the verification commands and results in the report's `DESIGN Sync` block (see below) for the controller to re-verify.
+For a dev-flow Plan, determine the real verification commands for relevant Tasks during implementation and return them in the completion report; the implementer does not edit the Plan document, tick Task checkboxes, or record acceptance. For the Direct/Issue route, return the verification commands and results in the report's `DESIGN Sync` block (see below) for the controller to re-verify.
 
 ## Bugs: fix the root cause
 
@@ -192,7 +198,7 @@ Done: <what was completed>
 Touched: <actual files changed>
 Verified: <real command> → <real result>
 DESIGN Sync: <required, see rules below>
-AC Commands: <real commands for relevant ACs>     # for dev-flow Plan Tasks
+Task Verification Commands: <real commands for relevant Plan Tasks>     # for dev-flow Plan Tasks
 Skipped: <explicitly skipped work and why>        # only when applicable
 Notes/deviations: <boundary notes or deviations>  # only when applicable
 ```
@@ -204,13 +210,13 @@ Do not replace commands and results with “should be fine” or “tests are gr
 ```text
 DESIGN Sync:
   Worktree: <worktree and branch used; the default isolation tree for direct, the controller-assigned tree for Plan>
-  Delivery base: <Git baseline covering the whole delivery (isolation branch start or Delivery Base Commit); a single uncommitted change says working tree>
+  Delivery base: <Git baseline covering the whole delivery (isolation branch start, Flow Node `worktree.baseCommit`, or recorded delivery base); a single uncommitted change says working tree>
   Gates: <verify-docset.py --check-sync --base <base> real result (pure refactors add the --pure-refactor reason); plus verify-proposals.py real result when a Proposal was touched, and applicable rule quality checks>
   Docs synced: <synchronized Proposal, present-state DESIGNs, glossary, rules at all affected tiers, and corresponding facts; explain when no change is needed>
   Drift report: <documentation drift found outside the write set, reported not edited; none if nothing found>
 ```
 
-Three typical fills: a direct isolated delivery records the worktree, the branch-start baseline, and both gate outputs; a Plan Task records the controller-assigned worktree and the Task scope (AC Commands still listed separately per the Plan); a STOP conflict records only the conflict evidence and the decision being awaited, no gate results. For in-flight legacy Plans, record ownership stays with the Plan itself — this block does not reassign Plan Done.
+Three typical fills: a Direct isolated delivery records the worktree, the branch-start baseline, and both gate outputs; a Plan Task records the controller-assigned worktree and the Task scope (Task verification commands still listed separately per the Plan); a STOP conflict records only the conflict evidence and the decision being awaited, no gate results. For in-flight legacy Plans, record ownership stays with the Plan itself — this block does not reassign Plan Done; new `wopal-plan/v1` Plans keep Task definitions and `- [ ] Done` / `- [x] Done` progress in the Plan document itself.
 
 ## Decisions outside implementation
 

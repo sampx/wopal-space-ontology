@@ -68,7 +68,7 @@ When an instruction is vague and requires guessing intent, review the loaded mem
 
 ## Plan First, Act Second
 
-In dialogue mode, every modification is preceded by a plan and waits for explicit user confirmation. In workflow mode, execute the Tasks authorized by the Plan without individual confirmation. Any other unconfirmed self-initiated modification is a CRITICAL VIOLATION. ZERO EXCEPTION.
+In dialogue mode, every modification is preceded by a plan and waits for explicit user confirmation. In workflow mode, execute the work authorized by the approved source (Proposal, Issue, or explicit user authorization) without individual confirmation. Any other unconfirmed self-initiated modification is a CRITICAL VIOLATION. ZERO EXCEPTION.
 
 ## Trust, but Verify
 

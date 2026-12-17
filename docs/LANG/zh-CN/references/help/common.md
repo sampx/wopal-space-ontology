@@ -52,7 +52,7 @@
 |------|--------|-----------|
 | `space-master` | 流程路由、空间运维、本体协作 | Agent 不确定该怎么做时 |
 | `agents-collab` | 子代理协作协议 | 任何 fae/rook 委派前 |
-| `dev-flow` | Issue/Plan 开发状态机 | 创建 Issue、推进 Plan 时 |
+| `dev-flow` | 统一开发入口——Direct、Proposal、Issue、Plan 的场景路由，Issue/Plan 编写与交付 SOP | 任何开发工作：开始、组织或记录一次交付时 |
 
 ---
 

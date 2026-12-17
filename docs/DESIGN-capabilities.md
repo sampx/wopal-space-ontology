@@ -66,12 +66,12 @@ Agent soul 是角色级的，与空间类型无关。ellamaka 启动时扫描 `.
 | 层次 | 职责 | 代表 |
 |------|------|------|
 | 空间根技能 | 流程路由与概念模型入口：场景分流、核心技能导航、协作边界 | `space-master` |
-| 工作流技能 | 开发状态机、本体进化与维护执行协议、文档与评审契约、委派 API | `dev-flow`、`ontology-evolution`、`df-proposal`、`dev-doc-master`、`df-*` 系列、`agents-collab` |
+| 工作流技能 | 开发流程入口与交付记录、本体进化与维护执行协议、文档与评审契约、委派 API | `dev-flow`、`ontology-evolution`、`df-proposal`、`dev-doc-master`、`df-*` 系列、`agents-collab` |
 | 专用技能 | 独立领域能力 | `git-worktrees`、`skill-creator`、`context-manage` 等 |
 
 每个技能遵循三级加载：元数据（name + description）→ 主体（`SKILL.md` body）→ 资源（`scripts` / `references` / `assets`）。技能池里的能力不因存在就进入某空间，是否装配由装配单与空间选择决定。
 
-两个工作流技能按对象分工：`dev-flow` 面向 `projects/` 下的代码仓库，`ontology-evolution` 面向空间自身的本体能力资产。四个核心角色在所有空间类型常驻，本体能力进化因此对每个空间可用，不依赖空间是否装配代码开发工作流。两条流程的状态词汇互不重合，实施与交付纪律见 `./DESIGN-evolution.md`，统一 Proposal 与本体 Direct 见[统一 Proposal 与本体进化流程](./proposals/implemented/process/2026-12-01-unify-proposal-flow.md)。
+`dev-flow` 是普通项目与本体共用的唯一开发流程入口，按真实授权来源在 Direct、Issue 与 Plan 之间分流，并记录 Flow Graph 交付事实；`ontology-evolution` 负责空间自身的本体能力资产与本体 Git 专业指导。四个核心角色在所有空间类型常驻，本体能力进化因此对每个空间可用，不依赖空间是否装配代码开发工作流。实施与交付纪律见 `./DESIGN-evolution.md`，统一 Proposal 与本体交付见[统一 Proposal 与本体进化流程](./proposals/implemented/process/2026-12-01-unify-proposal-flow.md)。
 
 本体资产的全部维护面由 `ontology-evolution` 技能单点拥有：能力进化的完整流程，以及本体维护操作（`ontology sync` / `space sync` / 原生 Git/GitHub PR / 能力装配增删）的执行协议。`space-master` 只保留路由职责——把本体相关请求导向 `ontology-evolution`，不重复维护规范；`wopal/ontology-maintain` 命令是薄触发入口，加载该技能后按其协议执行，自身不承载规范。
 

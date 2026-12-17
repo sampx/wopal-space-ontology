@@ -20,7 +20,7 @@ description: 创建、批准、迁移或归档 Proposal
 
 ## Step 1: Load the contract
 
-加载 `df-proposal` 技能并按其工作流执行。目录布局、状态机与骨架规则不在本命令重复。
+加载 `df-proposal` 技能并按其工作流执行。目录布局、生命周期与骨架规则不在本命令重复。
 
 **Output**: 本次任务所需的契约。
 

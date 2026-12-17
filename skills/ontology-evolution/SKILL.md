@@ -15,7 +15,7 @@ The main flow is **observe → diagnose → route → synthesize → propose →
 - Find the existing capability owner first and prefer repairing it; create a new capability only when no existing owner fits naturally.
 - A proposal is not implementation authorization. Every proposal waits for explicit user approval before landing.
 - The user owns three terminal gates: **approval, validation, and delivery**.
-- Wopal orchestrates and records; Fae implements; Rook reviews implementation; Maka observes, analyzes, and proposes.
+- Wopal orchestrates and records; Fae implements; a user-confirmed independent reviewer reviews; Maka observes, analyzes, and proposes.
 
 ## Roles
 
@@ -24,8 +24,8 @@ The main flow is **observe → diagnose → route → synthesize → propose →
 | **Maka** | Observe signals, accumulate evidence, synthesize mature issues, write proposals when requested | Write proposals during observation; edit capability assets; land changes |
 | **Wopal** | Detect signals, keep the primary task moving, trigger synthesis; orchestrate landing after approval | Interrupt the primary task for Maka's intermediate analysis; implement in place of Fae |
 | **Fae** | Modify capability assets in the assigned workspace and verify the implementation | Commit; edit proposals; advance stages |
-| **Rook** | Review implementation before user validation | Fix findings |
-| **User** | Approve proposals, choose and perform validation, decide integration and delivery | — |
+| **Independent reviewer** | Review as confirmed by the user; Rook is one possible choice | Fix findings or accept on the user’s behalf |
+| **User** | Confirm review arrangements, approve proposals, choose and perform acceptance, decide integration and delivery | — |
 
 ---
 
@@ -100,7 +100,7 @@ The point of a proposal is not to archive what happened; it is to make the same 
 
 ## Decide whether a proposal is needed first
 
-Ontology bug fixes and capability evolution require an ontology Proposal; do not open an Issue on the fork or upstream. Use `df-proposal` to check settled design and current authorization. Observation does not automatically create a Proposal: confirm with the requester before writing one. Pure synchronization and assembly retain their own authorization and do not bypass design review, approval, or acceptance for ontology changes.
+Ontology bug fixes and capability evolution require an ontology Proposal; do not open an Issue on the fork or upstream. Use `df-proposal` to check settled design and current authorization. Observation does not automatically create a Proposal: confirm with the requester before writing one. Pure synchronization and assembly retain their own authorization and do not replace the review arrangement, approval, or acceptance for ontology development.
 
 ## Generalize first
 
@@ -127,11 +127,11 @@ Entering the capability pool does not imply that a capability must enter a type 
 
 ## Write it
 
-After explicit confirmation to write a Proposal, load `df-proposal` and use its unified template in the ontology repository's `docs/proposals/`. Cover capability ownership and Assembly Intent where relevant; use no separate template or implementation stage. Query the new format through `wopal space proposal list/view` without needing a Flow Node; read legacy records in place and preserve frozen archives. Obtain independent design review and user approval before implementing.
+After explicit confirmation to write a Proposal, load `df-proposal` and use its unified template in the ontology repository's `docs/proposals/`. Cover capability ownership and Assembly Intent where relevant; use no separate template or implementation stage. Query the new format through `wopal space proposal list/view` without needing a Flow Node; read legacy records in place and preserve frozen archives. Use `dev-flow` to confirm with the user whether to review the proposal and who will review it. Implement only after user approval.
 
 # Landing an approved proposal
 
-The controller uses `dev-flow` ontology Direct for implementation orchestration, independent review, and user acceptance. This skill owns the ontology-specific Git and assembly guidance, not a separate lifecycle. The controller coordinates approved implementation; if delegated, Fae does not commit, edit Proposals, or move state. Synchronization and contribution are authorized separately.
+The controller uses the `dev-flow` public delivery SOP for implementation organization, Flow Graph recording, independent review, and user acceptance; the approved Proposal's `Delivery` selects Direct or Plan. This skill owns the ontology-specific Git and assembly guidance, not a separate lifecycle. The controller coordinates approved implementation; if delegated, Fae does not commit, edit Proposals, or write Flow Graph/acceptance records. Synchronization and contribution are authorized separately.
 
 Before ontology Git writes, read [Ontology Git Operations](references/ontology-git.md); use `scripts/ontology-worktree.sh` only for creation or reuse.
 
@@ -149,7 +149,7 @@ This skill also owns the maintenance entrypoint for ontology / space status, syn
 # Boundaries
 
 - **Maka writes proposals only.** Its write scope is `docs/proposals/proposed/`; it never edits capability assets.
-- **Wopal orchestrates, Fae implements when delegated, Rook gates.** Nothing uploads or publishes automatically.
+- **Wopal orchestrates, Fae implements when delegated, and the user confirms review arrangements.** Nothing uploads or publishes automatically.
 - `/wopal:evolve` and `/wopal:distill` belong to the memory-evolution loop; if distilled memory calls for ontology change, it still enters this workflow.
 - `wopal/ontology-maintain` is only a thin trigger for this skill; it does not define another protocol.
 - Implement capabilities in the assembled `.wopal` worktree or derived isolation; upstream publication uses a separate contribution worktree.

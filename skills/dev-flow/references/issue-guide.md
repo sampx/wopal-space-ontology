@@ -1,169 +1,103 @@
-# Issue 编写指南
+# Issue Authoring Guide
 
-Issue 创建、编写、同步的详细指导。核心规则见 SKILL.md。
+An Issue records a problem or task inside settled design. An Issue belongs to the target ordinary project's own GitHub repository, not a centralized space-root repository, and is not routed by `project/*` labels. The ontology uses no Issues: ontology bug fixes and capability evolution go through an approved ontology Proposal (`ontology-evolution`).
 
-## Issue 创建
+An Issue cannot authorize a design change. When a new, adjusted, or overturned design decision is needed, return to `df-proposal`. After explicit user authorization, work inside settled design may go Direct; a Plan is created only when the user explicitly chooses Plan. Issue management does not start a Plan.
 
-**必须使用 `flow.sh issue create`**，禁止直接调 `gh issue create`。脚本通过 `detect_space_repo` 自动检测空间仓库，无需手动指定 `--repo`。
+## Project ownership and repository identity
 
-```bash
-flow.sh issue create --title "add skills remove command" --type feat
-flow.sh issue create --title "coordinate api and web" --project api --project web --type feat
-```
+1. Resolve the registered project, actual Git remote, and full repository identity (`host/owner/repo`) first. Ordinary project identity uses the space-registered project ID (such as `projects/app`).
+2. When multiple remotes are ambiguous, the repository is not GitHub, or permission is insufficient, report the actual resolution result and failure cause and stop writing. **Never fall back to the space-root repository and never guess the repository.**
+3. Same-number Issues across projects never collide: every lookup and record uses the full `host/owner/repo` + number; only the pair is a unique identity. Plan `Source` and Flow Graph `source.locator` both write `issue:<host>/<owner>/<repo>#<number>`; links point only to the real Issue and never copy its authoritative state.
+4. Legacy Issues in the space-root repository keep their original identity and traceability links. Do not automatically transfer, renumber, delete, or close them; migration requires separate explicit authorization and must verify actual GitHub results.
 
-**创建错误的 Issue 必须彻底删除**（`flow.sh issue delete`），不能只是 close。用户不喜欢仓库里留垃圾记录。
+## Queries
 
-### `--project` 怎么填
-
-`--project` 是可选、可重复参数，只给 Issue 增加 `project/<name>` 影响范围标签。Issue 可以有 0..N 个项目标签；它们**不再决定某一份 Plan 的目录**。普通 Plan 创建时仍必须选定自己的唯一项目：Issue 恰好只有一个 `project/*` 时可以自动采用；没有或有多个时必须显式传 `plan new ... --project <name>`。
-
-项目名填的是**工作对象所在的空间组件**，不是流程名，也不是话题名：
-
-| Issue 要改的东西 | `--project` | 后续流程 |
-|---|---|---|
-| 本体组件（本体 worktree 下的 skills、rules、agents、commands、plugins、assembly） | 该组件在 `STRUCTURE.md` 里的项目名 | `ontology-evolution` |
-| `projects/` 下的某个仓库 | 该仓库在 `STRUCTURE.md` 里的名字 | 按 SKILL.md 判断 Proposal、直接实施或 Plan |
-
-名字从 `STRUCTURE.md` 读，不要凭印象猜。Issue 标签表示影响范围；普通 Plan 的 Target Project 才决定 Plan 落到 `.wopal-space/plans/<name>/`。
-
-### 增删项目标签
-
-不要再用“设置唯一项目”的思路编辑 Issue。项目标签按单个标签增删，其他 `project/*` 保持不动：
+Use read-only CLI commands (verify against the installed version's actual `--help`):
 
 ```bash
-flow.sh issue edit 42 --add-project api --add-project web
-flow.sh issue edit 42 --remove-project legacy-api
+wopal space issue list --project projects/app --state open
+wopal space issue list --repository github.com/owner/repo --state all --json
+wopal space issue view 42 --project projects/app --json
+wopal space issue view 42 --repository github.com/owner/repo
 ```
 
-### 多个 Issue 归并成一份实施
+- `--project` filters by registered project and `--repository` by full repository identity; when both are given they must agree.
+- Results distinguish repository identity from project associations; same numbers across repositories are not merged. `activeDeliveries` shows only linked delivery nodes not in `done`; when the Graph is missing or corrupted, documents/Issues remain readable and association status is reported separately.
+- When CLI coverage is insufficient, read-only native `gh` with explicit `--repo` is acceptable, but it never replaces repository identity resolution; never query the space-root repository directly.
 
-如果多个 Issue 实际描述同一份实施，先归并 Issue，再创建一个普通 Plan：
+## Create, edit, close, merge cleanup, and delete
+
+Creation, editing, closing, merge cleanup, and authorized deletion are performed by the Agent through native `gh` (explicit `--repo`) per this guide; no duplicate CLI/SDK write operations are built. See your actual `gh` version for exact syntax:
 
 ```bash
-flow.sh issue merge --into 40 41 42
+gh issue create --repo owner/repo --title "add skills remove command" --body-file - --label "type/feature"
+gh issue edit 42 --repo owner/repo --add-label "type/bug"
+gh issue comment 42 --repo owner/repo --body-file -
+gh issue close 42 --repo owner/repo --reason completed
 ```
 
-`#40` 保留为主 Issue，并记录 `Merged from`；来源 Issue 记录 `Merged into: #40`，移除活动状态标签并以 `not planned` 关闭。重复执行同一归并是幂等的；已经归并到别处的 Issue 会在写入前被拒绝。
+- Before writing, confirm `--repo` is the target repository resolved in step 1 and state which Issue identity will be changed.
+- Labels carry only that repository's own semantics; do not route or migrate by relying on `project/*` labels.
+- **Merge cleanup**: when several Issues describe the same implementation, use native `gh` to record merged sources (links/numbers) in the retained Issue, write `Merged into: #N` in each merged Issue, remove active labels, and close it as `not planned`. Repeating the cleanup is idempotent; Issues already merged elsewhere are not rewritten again.
+- **Delete**: only for Issues created by mistake. Deletion requires explicit user authorization; use `gh issue delete` or equivalent native capability and verify the actual GitHub result. Do not substitute close for deleting junk records.
+- Creation, editing, closing, merge cleanup, and deletion all follow existing title, type, content, and management conventions (below); no second format is introduced.
 
-**不要**为了保留多个 Issue 而写 `Issue: #40, #41` 之类的多 Issue Plan。普通 Plan 的 Issue 字段最多一个。
+## Title and type
 
-### 本体相关的 Issue 不走 dev-flow
-
-本体 bug fix 与进化不使用 Issue；由 `ontology-evolution` 路由至本体 Proposal，获批后走 `dev-flow` 的本体 Direct。
-
-先判断工作对象，再决定流程：
-
-- 改的是本体 worktree 下的技能、规则、agent、命令、插件、装配 → 本体提案（`ontology-evolution`）
-- 改的是 `projects/` 下的代码 → 需要新设计决定先走 `df-proposal`；既定设计内的已授权工作按 SKILL.md 选择直接实施或 Plan。
-
-拿不准时看改动路径落在哪个组件。详见 `space-master` 的场景路由表。
-
-## Issue 查询
-
-**查询未完成 Issue 必须使用 `flow.sh issue list`**，禁止手动 `gh issue list`。脚本通过 `detect_space_repo` 自动定位空间仓库并显示 repo URL，避免 Agent 因不知道仓库归属而查错仓库（如误查已禁用 issues 的 ontology 仓库）。
-
-```bash
-flow.sh issue list                          # 列出空间仓库所有未完成 Issue
-flow.sh issue list --project firecrawl      # 按 project 过滤
-flow.sh issue list --status planning        # 按 status 过滤
-flow.sh issue list --limit 100              # 指定数量
-```
-
-**查看单个 Issue 必须使用 `flow.sh issue view <编号>`**，禁止手动 `gh issue view`。已知编号时的首选方式，自动定位空间仓库，直接输出标题、标签、状态和完整 body；`--json` 输出原始 JSON。
-
-## Issue 标题格式
-
-Issue 标题是**自由文本**，不再强制 `type(scope): description` 格式。宽松 type 前缀（可选）用于 label 推断。
+An Issue title is free text, optionally carrying a loose type prefix:
 
 ```text
-<自由描述>            # 推荐
-<type>: <描述>        # 可选 type 前缀
-<type>(<scope>): <描述>  # 兼容旧格式
+<free description>
+<type>: <description>
+<type>(<scope>): <description>
 ```
 
-要求：
-- 宽松 type 前缀（若存在）必须合法（见下表）
-- `scope` 不再必填
-- `description` 使用英文祈使句
-- `description` ≤ 70 chars（量的是 type 前缀之后的文本）
-- 整体标题 ≤ 100 chars
+- If a `type` is present it must be valid; `scope` is optional; `description` is an English imperative phrase, ≤ 70 chars after the type prefix, and the full line ≤ 100 chars.
+- Titles use English; body content uses the user's preferred language.
+- Type label semantics follow the target repository's conventions:
 
-### 合法 type
+| type | Use |
+|---|---|
+| `feature` | New feature |
+| `fix` | Bug fix |
+| `perf` | Performance improvement |
+| `refactor` | Refactor |
+| `docs` | Documentation |
+| `test` | Tests |
+| `chore` | Tooling / build |
+| `enhance` | Feature enhancement |
 
-| type | 用途 |
-|------|------|
-| `feature` | 新功能 |
-| `fix` | Bug 修复 |
-| `perf` | 性能优化 |
-| `refactor` | 重构 |
-| `docs` | 文档更新 |
-| `test` | 测试相关 |
-| `chore` | 工具 / 构建 |
-| `enhance` | 功能增强 |
+Examples: `add skills remove command`, `fix: handle expired tokens`, `perf(sync): reduce issue body rewrite cost`.
 
-### 示例
+## Five-section Issue body
 
-- `add skills remove command`
-- `fix: handle expired tokens`
-- `perf(sync): reduce issue body rewrite cost`
+All Issue bodies use these five sections in order:
 
-**标题语言规则**：标题使用英文（遵循项目仓库规范）。body 内容使用用户偏好语言编写（与 Plan 文档一致）。
+| Section | Heading | Purpose |
+|---|---|---|
+| 1 | `## Goal` | One-sentence goal |
+| 2 | `## Context` | Background, research findings, decision basis, references |
+| 3 | `## Scope` | `### In` + `### Out`, explicit boundaries |
+| 4 | `## Acceptance Criteria` | Verifiable completion conditions; refined into Tasks when using a Plan |
+| 5 | `## Related Resources` | Table of related documents (Plan, Proposal, PRD, etc.) |
 
-## Issue body 五段结构
+Roadmap-generated Issues may keep `- **Product**` / `- **Phase**` metadata lines before `## Goal`; Slice Issues may keep `## Depends on` and `## Demo`. Preserve such existing content when editing or syncing; do not rewrite or normalize unrelated sections.
 
-所有 Issue body 统一使用以下五段式结构（按顺序）：
+## Relationship with Plans and Proposals
 
-| 段落 | 标题 | 用途 |
-|------|------|------|
-| 1 | `## Goal` | 一句话目标 |
-| 2 | `## Context` | 背景、研究发现、决策依据、参考资料——agent 自由写入 |
-| 3 | `## Scope` | `### In` + `### Out`，明确范围边界 |
-| 4 | `## Acceptance Criteria` | 可验证的完成条件，plan 阶段细化 |
-| 5 | `## Related Resources` | 关联文档（Plan、PRD、Roadmap 等）表格 |
+| Scenario | Flow |
+|---|---|
+| Issue inside settled design, user explicitly chooses Plan | Create a same-project Plan with `Source` `issue:<host>/<owner>/<repo>#<number>` and `planIds` linking that Plan |
+| Issue inside settled design, user explicitly authorizes Direct | Direct implementation; Flow Node `source.kind` is `"issue"` with the same locator; no Plan is created |
+| Issue requires a design change | Return to `df-proposal`; after approval follow the Proposal's `Delivery` into Direct or Plan |
+| Several Issues are actually one implementation | Merge cleanup first, then one Plan or one Direct implementation |
 
-**Roadmap 生成的 Issue** 在 `## Goal` 之前额外包含元信息行：
-```markdown
-- **Product**: {product}
-- **Phase**: {phase-id}
-```
+When one delivery node links multiple Plans, those Plans must belong to the same project, carry the same canonical `Source` (matching the node `source`), and share workspace, review, user acceptance, and formal delivery. Plans from different Issues or Proposals get separate nodes, never mixed in one node. The Plan document itself holds Task definitions and `- [ ] Done` / `- [x] Done` progress; the Issue does not copy Task progress, and a Plan does not own node status.
 
-**Roadmap Slice Issue** 额外包含 `## Depends on` 和 `## Demo` 段落。
+## Post-delivery updates and failure handling
 
-## Issue 同步规则
-
-只要 Plan 中实际映射到 issue body 的章节发生变化，**必须立即同步**，不应反问用户是否要同步。
-
-**同步内容 = 三章节 + 链接行**。映射关系（只替换章节正文，标题行不动）：
-- Plan `Goal` → Issue `## Goal`
-- Plan `In Scope` / `Out of Scope` → Issue `## Scope`（规范渲染为 `### In` + `### Out` 两个子节）
-- Plan `Acceptance Criteria` → Issue `## Acceptance Criteria`（保留 `### Agent Verification` / `### User Validation` 子节；编号式 checkbox 转为 `- [ ]` / `- [x]`）
-
-**链接行**：Issue `## Related Resources` 中的 `| Plan |` 行由同步自动更新（Plan 未批准时为 `| Plan | _待关联_ |`），不来自 Plan 章节映射；行更新仅发生在该章节内，章节缺失时沿用既有兜底追加行为。
-
-**保全承诺**：三章节与链接行之外的内容逐字保留——包括 `## Context`、`## Goal` 前的元信息行、`## Depends on` / `## Demo`、其它表格行等一切非映射内容；同步不做重写、不规范化。
-
-**缺节与 legacy 兜底**：
-- 目标章节在 Issue 中缺失 → 跳过该目标并告警（非致命），其余目标照常同步；不插入缺失章节。
-- Issue 无规范 `## Scope`、但存在 legacy 顶层 `## In Scope` / `## Out of Scope` → 就地更新这两个章节的正文，保留原标题，不做结构重写。
-
-**不需要同步的章节**：`Implementation`、`Technical Context`、`Delegation Strategy` 等仅存在于 Plan 的章节。
-
-**同步命令**（仅适用于带 Issue 的 Plan）：
-```bash
-flow.sh sync-issue <issue> --body-only
-```
-
-## Plan 是否关联 Issue
-
-先按 SKILL.md 判定授权及交付方式，再决定是否创建 Plan、是否关联 Issue。
-
-| 场景 | 流程 |
-|------|------|
-| 既定设计内的 Issue 明确采用 Plan，或获批 `Delivery: plan` 提案有关联 Issue | 使用 `flow.sh plan new <issue> ...` |
-| 获批 `Delivery: plan` 提案无关联 Issue | 使用 `flow.sh plan new --project ... --type ... --slug ...` |
-
-创建、查询、编辑、合并、关闭等 Issue 管理操作由 `dev-flow` 负责，无需创建 Plan。用户要求讨论或“出方案”时交 `df-proposal`；Issue 号或“开发”本身不授权启动 Plan 流程。
-
-一个目标需要**多份**实施时，不要合并成一个跨项目 Plan；分别创建多份 Plan，再用 Active Plan Graph `groups` 组织共同目标、用 `edges` 表达实施先后。详见 `references/plan-guide.md` / `references/plan-guide.zh-CN.md` 与 `references/active-plan-graph.md`。
-
-两种 Plan 组织方式的区别只在于是否有 Issue 载体；不改变提案授权或交付选择。
+- After actual delivery reaches the user-confirmed result, update or close the Issue with native `gh` per user authorization and existing conventions; verify the repository and Issue identity before writing.
+- For partial delivery, failure, or remaining scope, do not mistakenly close the Issue; state the delivered part and remaining scope truthfully when updating.
+- Only after the whole Proposal is fully delivered and user-accepted does `df-proposal` migrate it to `implemented/`; completing a single Plan or Task does not auto-close other sources or the whole Proposal.
+- When Issue maintenance fails (permission, network, ambiguity, rate limit, etc.), report actual Git and Flow Graph state plus the failure; retrying an Issue operation does not repeat Git integration or rewrite completion facts already recorded in the Graph.

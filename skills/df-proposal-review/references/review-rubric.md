@@ -2,7 +2,7 @@
 
 Detail behind the questions, per mode. Load this when a question needs its full method, the command cookbook, or a worked example.
 
-**Purpose reminder**: this review answers "will this work if executed or adopted as written". Form is owned elsewhere — `flow.sh plan check` for dev-flow Plans, `df-proposal/scripts/verify-proposals.py` for business Proposals, `scripts/verify-docset.py` for the doc-master document set.
+**Purpose reminder**: this review answers "will this work if executed or adopted as written". Form is owned elsewhere — `python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan path> [--project <id>]` for dev-flow Plans, `df-proposal/scripts/verify-proposals.py` for business Proposals, `scripts/verify-docset.py` for the doc-master document set.
 
 Contents:
 1. [Reading the artifact](#1-reading-the-artifact)
@@ -16,6 +16,8 @@ Contents:
 9. [Worked examples](#9-worked-examples)
 
 ---
+
+When reviewing a proposal or Plan before implementation, check that each important change specifies what to check, how, who runs it, and what counts as passing. A check must expose a real failure, and its cost and resources should match the risk. Agents run automatable checks. Review a Plan for whether the arrangement can deliver and verify the approved goal; do not approve the design again.
 
 ## 1. Reading the artifact
 
@@ -35,7 +37,7 @@ Start with the artifact, then verify producers provided by existing code, depend
 
 ### 2.1 Expected file scope (no audit)
 
-The `## Affected Files` table is the expected footprint, not a contract; the implementing agent backfills actuals at Done. **Do not diff task-level file lists against the table.** Two things remain checkable:
+The Plan's scope and write-set description is the expected footprint, not a contract; the implementing agent backfills actuals at Done. **Do not diff task-level file lists against a coarse footprint.** Two things remain checkable:
 
 1. **Stale operation premises**: a row declaring "create" for a file that exists, or "delete" for a file that is absent — the implementer hits a wrong turn on a false premise (WARNING).
 2. **Parallel overlap**: files overlapping between waves under declared parallel execution (BLOCKER). Under declared sequential layers, overlap is the Plan's design — not a finding.
@@ -56,14 +58,14 @@ The `## Affected Files` table is the expected footprint, not a contract; the imp
 | Producer sits in a later wave than its consumer | BLOCKER |
 | Producer exists but its export/registration site is unstated and matters to wiring | WARNING |
 
-### 2.3 Every AC has an owner, in the right bucket
+### 2.3 Every acceptance has an owner, assigned to the right party
 
-1. List every AC in `### Agent Verification`.
-2. Collect the referenced set from every Task's `**Verification Intent**`.
-3. Diff them. Unreferenced ACs have no owner. Cross-task ACs must be marked as such.
-4. Check the bucket: tests, lint, typecheck, scriptable assertions belong in Agent Verification; only human observation belongs in User Validation.
+1. List the overall delivery gates under `## Verification` and the acceptance criteria under the Proposal's `## Acceptance criteria`.
+2. Collect the referenced set from every Task's `**Verify**`.
+3. Diff them. Overall acceptance nobody owns has no owner. Cross-task acceptance must be marked as such.
+4. Check responsibility: tests, lint, typecheck, and scriptable assertions are run by agents; only the few small checks requiring human judgment remain for user acceptance.
 
-**Plain-text AC before coding**: before implementation starts, an AC may state the pass/fail rule in plain text when the exact test command will be filled in during the RED stage. Never flag a plain-text rule just for lacking a shell command yet; flag only rules that cannot catch a broken implementation.
+**Plain-text acceptance before coding**: before implementation starts, an acceptance criterion may state the pass/fail rule in plain text when the exact test command will be filled in during implementation. Never flag a plain-text rule just for lacking a shell command yet; flag only rules that cannot catch a broken implementation.
 
 ### 2.4 Order matches dependencies
 
@@ -91,7 +93,7 @@ The repository is evidence of current facts; current user authorization governs 
 
 **Content-snapshot discipline**: state which content snapshot every check ran against — current working tree (which may include uncommitted changes), Base Commit, worktree HEAD, or integration HEAD. When the review target lives in the current working tree, check that current content by default; use a declared worktree HEAD when the review target is specifically that committed worktree state.
 
-Content-snapshot discipline says **what was reviewed**; it is not a Git-hygiene gate. When a design / Plan / proposal is uncommitted, unpushed, unmerged, or untracked and the review target is the current working-tree content, **those Git states are never findings**. Do not infer a future worktree failure merely because an older HEAD, Base Commit, or Integration Branch does not yet contain the current change; that is a later dev-flow execution gate, not proposal quality.
+Content-snapshot discipline says **what was reviewed**; it is not a Git-hygiene gate. When a design / Plan / proposal is uncommitted, unpushed, unmerged, or untracked and the review target is the current working-tree content, **those Git states are never findings**. Do not infer a future worktree failure merely because an older HEAD, Flow Node `baseCommit`, or target branch does not yet contain the current change; that is a later delivery gate, not proposal quality.
 
 ### 3.2 Anchor-drift judgement
 
@@ -108,7 +110,7 @@ Line anchors locate code; they are not contracts. Probe the anchor and read a fe
 3. For each decision, find the governing statement in the authorities and compare.
 4. Classify divergence: **Acknowledged** (stated and justified → not a finding), **Deferred** (explicitly out of scope with a reason → not a finding), **Silent** (→ finding).
 
-For Proposal-driven Plans, the current authorized Proposal governs the target; present-state DESIGN describes the system before the change. An authorized new target differing from current DESIGN is expected. Legacy Plans and Issues retain their contract. Plans cannot autonomously override genuine safety/engineering rules; necessary rule maintenance follows implementation and DESIGN sync.
+For Proposal-driven Plans, the current authorized Proposal governs the target; present-state DESIGN describes the system before the change. An authorized new target differing from current DESIGN is expected. Issue-derived Plans cite the authorized Issue scope. Legacy Plans retain their contract; new Plans follow `wopal-plan/v1` (Parse contract: `Format`, `Project ID`, `Source`, `Design Source` metadata, `### Task <id>: <title>`, `- [ ] Done` / `- [x] Done`, plus the persistent `Review` and `Verification` fields). Plans cannot autonomously override genuine safety/engineering rules; necessary rule maintenance follows implementation and DESIGN sync.
 
 ---
 
@@ -127,11 +129,11 @@ Split `## Goal` into independently meaningful parts; find the Task(s) delivering
 3. Scan task text for shrink words: `v1`, `simplified`, `static for now`, `hardcoded`, `placeholder`, `basic version`, `minimal`, `stub`, `not wired to`, `for now`.
 4. Adjudicate, two questions in order: does the shrink contradict the Goal or a `D-xx`? Does a `D-xx` or scope statement **sanction** it? A sanctioned shrink is phased delivery — not a finding.
 
-**Why a silent shrink is BLOCKER**: a reduced deliverable that reaches `verify` has already spent the execution budget. Phased delivery is fine when the artifact *says* it is a phase.
+**Why a silent shrink is BLOCKER**: a reduced deliverable that reaches delivery review has already spent the execution budget. Phased delivery is fine when the artifact *says* it is a phase.
 
 ### 4.3 ACs that can fail
 
-For each AC: if the feature were broken, would this check catch it? An AC asserting file existence where behavior is the claim proves nothing; one that merely repeats the task title proves less. A critical AC that cannot catch a broken implementation is BLOCKER; noncritical verification gaps are WARNING — `plan check` checks whether a command is filled in; you check whether the AC actually proves anything.
+For each AC: if the feature were broken, would this check catch it? An AC asserting file existence where behavior is the claim proves nothing; one that merely repeats the task title proves less. A critical AC that cannot catch a broken implementation is BLOCKER; noncritical verification gaps are WARNING — `verify-plan.py` checks format, Done markers, review fields, and their detail consistency; you check whether the acceptance criterion actually proves anything.
 
 ### 4.4 Handoff possible
 
@@ -361,7 +363,7 @@ Deliberately absent: **size/count thresholds**. Task count, file count, wave cou
 | Task registers 5 error codes, a later task uses a 6th | BLOCKER (Q1) |
 | Anchor `file.ts:964` lands at 967 on the described function | no finding |
 | A DESIGN / Plan change is uncommitted, unpushed, or unmerged during review, while current working-tree content is available | no finding; review the current content |
-| Current DESIGN changes are not in HEAD, so a future approve-created worktree would not see them yet | no finding; later lifecycle execution gate, not a proposal defect |
+| Current DESIGN changes are not in HEAD, so a future delivery worktree would not see them yet | no finding; later delivery gate, not a proposal defect |
 | An AC requires final validation on a real Linux host and explicitly remains unchecked without that evidence; the current development machine has no Linux host | no finding (Execution dependency) |
 | Plan contradicts a key behavior or authorization of the current approved Proposal | BLOCKER (pre-implementation target/scope error) |
 | Authorized new Proposal target differs from existing present-state DESIGN | no finding; synchronize artifacts after implementation |

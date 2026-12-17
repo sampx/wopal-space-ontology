@@ -36,7 +36,7 @@ Whenever the decision, a core default, or a boundary changes, or the user must r
 
 Action:
 
-1. Create `proposed/<class>/yyyy-mm-dd-<slug>.md` and run it through independent review and user approval.
+1. Create `proposed/<class>/yyyy-mm-dd-<slug>.md`; the coordinator confirms with the user whether to review and who reviews, then after review passes or the user explicitly skips it, the user approves it.
 2. Its `## Problem` must say which earlier proposal it adjusts, with a relative link to it.
 3. **Do not modify the old `implemented/` proposal before the new scope is fully delivered.** The old proposal still represents an in-force historical decision; editing it early makes readers believe the change already shipped.
 4. When the new proposal is fully delivered and moves into `implemented/<class>/`, **cross-link both ways in the same delivery**:
@@ -76,7 +76,7 @@ If the old record is retained outside the archive, mark the superseded claims ex
 
 ### Consolidation into an active record after acceptance
 
-The default is a separate new `implemented/` record with accurate supersession and survival links. After full implementation, independent implementation review and user acceptance, the controller may propose absorbing it into an active record; the user must explicitly confirm the target and retained content. Apply the final closeout check in `lifecycle.md` to preserve decisions, rationale, residual risks and costs, version evidence, and inbound links. Deletion needs separate authorization; otherwise retain or archive without claiming superseded decisions still apply.
+The default is a separate new `implemented/` record with accurate supersession and survival links. After full implementation, independent implementation review (or the user’s explicit delivery exception recorded as a skip with the tool limitation preserved) and user acceptance, the controller may propose absorbing it into an active record; the user must explicitly confirm the target and retained content. Apply the final closeout check in `lifecycle.md` to preserve decisions, rationale, residual risks and costs, version evidence, and inbound links. Deletion needs separate authorization; otherwise retain or archive without claiming superseded decisions still apply.
 
 ## 3. After archiving
 

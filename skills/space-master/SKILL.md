@@ -6,15 +6,14 @@ description: >
   and installing/scanning/removing external skills. Use when asked to manage
   space layout or config, run /cupdate-agent-rules or /cupdate-readme, audit
   AGENTS.md quality gates, install/remove skills, or clarify unclear space
-  routing. Do not use for authoring PRDs or present-state DESIGNs (use
-  dev-doc-master), coding or post-implementation reviews (use df-implement /
-  df-implement-review), Plan orchestration (use dev-flow), or ontology repo
-  sync and evolutions (load ontology-evolution directly).
+  routing. Use dev-doc-master to author PRDs or present-state DESIGNs, dev-flow
+  to coordinate development, and ontology-evolution for ontology maintenance
+  and capability evolution.
 ---
 
 # space-master
 
-Routes Wopal's decisions for workflow selection, scene-to-skill mapping, ontology maintenance, AGENTS.md maintenance, and the skill lifecycle.
+Manages space structure, engineering rules, project README files, and external skills.
 
 ---
 
@@ -24,9 +23,9 @@ Space skills each serve their own purpose. Choose by scenario; do not stack load
 
 | Scenario | Load | Notes |
 |----------|------|-------|
-| Dev / Fix / Refactor (Issue/Plan driven) | `dev-flow` | Default development workflow; tasks run through its state machine (planning → reviewing → executing → verifying → done). Ontology Issues are the exception — see "Issues: which project, which workflow" below |
+| Coordinate development work | `dev-flow` | See that skill for the development workflow. |
 | Ontology maintenance (instance updates, space alignment, capability assembly, contribution) | `ontology-evolution` | Load it directly for any ontology repo operation; this skill only routes |
-| Ontology capability evolution (skills, rules, agents, commands, plugins, assembly under `.wopal/`) | `ontology-evolution` | Object test: ontology capability assets → this skill; code repositories under `projects/` → `dev-flow` |
+| Ontology capability evolution (skills, rules, agents, commands, plugins, assembly under `.wopal/`) | `ontology-evolution` | Object test: ontology capability assets → `ontology-evolution`; code repositories under `projects/` → `dev-flow` |
 | Delegate any sub-agent (fae, rook, wsf-*, etc.) | `agents-collab` | MUST load before delegation; covers delegation tool APIs, task lifecycle, two-way communication, progress monitoring, and recovery |
 | Create / modify / evaluate a skill | `skill-creator` | MUST load for new, edited, or evaluated skills; includes description optimization and evaluation flow |
 
@@ -38,27 +37,9 @@ This skill directly owns WopalSpace's space governance work — no routing neede
 
 ---
 
-## Issues: which project, which workflow
-
-Every Issue names the space component it will change through its `--project` / `project/<name>` label. That label decides both where the work lives and which workflow owns it, so choose it by the object being changed, never by the topic.
-
-Choose the label the same way `STRUCTURE.md` names components:
-
-| The Issue changes | `--project` | Workflow |
-|---|---|---|
-| A repository under `projects/` | That repository's name, read from `STRUCTURE.md` | `dev-flow` |
-
-Read the name from `STRUCTURE.md` rather than assuming it: the ontology project name and the repository set differ per space, and a name that does not match the component sends the Plan or proposal into a directory nothing else points at.
-
-Ontology bug fixes and capability evolution do not use Issues; `ontology-evolution` routes them to an ontology Proposal and approved delivery follows `dev-flow` ontology Direct.
-
-The component path answers the question when the label is ambiguous: if the change lands in the ontology worktree, it is ontology work; if it lands in a repository under `projects/`, it is repository work.
-
----
-
 ## Ontology Maintenance
 
-Ontology maintenance and capability evolution are executed by the **`ontology-evolution` skill** — load it directly for any ontology repo operation: instance updates, space alignment, capability assembly, and upstream contribution all follow its Maintenance Protocols. Loading this skill as well is not required.
+Ontology maintenance and capability evolution are executed by the **`ontology-evolution` skill** — load it directly for any ontology repo operation: instance updates, space alignment, capability assembly, and upstream contribution all follow its maintenance references. Loading this skill as well is not required.
 
 It is the single specification point for commands, status, channels/upload gates, execution stance, scope, and native contributions. For upstream PR creation, fixes, or closeout, read that skill's `references/contribution.md`; it owns short branch names, fixed worktree paths, retention through review, and authorized cleanup. Do not duplicate the runbook here.
 

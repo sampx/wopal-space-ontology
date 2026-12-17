@@ -23,7 +23,7 @@ Choose the mode from the actual object:
 | Plan | dev-flow Plan | Current authorized source, task dependencies and real implementation paths; assess complete goal coverage |
 | Document | PRD, product DESIGN, project/module present-state DESIGN, GLOSSARY | Document kind and its governing skill standards; assess correctness, completeness and quality of intent or current facts |
 
-For mixed objects, apply the relevant modes and merge findings sharing a cause. A business Proposal needs no Tasks; a Plan does not reopen approved design decisions. For a Proposal-driven delivery, the current approved Proposal is the sole target authority for the authorized change; unchanged governing design constraints remain binding and the Plan organizes execution. Issues and legacy in-flight Plans retain their existing contract. Present-state DESIGN is a delivery artifact and a reference for existing system facts, not an advance specification of a new target. Product PRDs and product DESIGNs retain their forward-looking role.
+For mixed objects, apply the relevant modes and merge findings sharing a cause. A business Proposal needs no Tasks; a Plan does not reopen approved design decisions. For a Proposal-driven delivery, the current approved Proposal is the sole target authority for the authorized change; unchanged governing design constraints remain binding and the Plan organizes execution. An Issue-derived Plan cites its authorized Issue scope. Legacy-format Plans retain their existing contract while new Plans follow `wopal-plan/v1`. Present-state DESIGN is a delivery artifact and a reference for existing system facts, not an advance specification of a new target. Product PRDs and product DESIGNs retain their forward-looking role.
 
 ## Verification method
 
@@ -31,7 +31,7 @@ Read the entire review object, identify its goal, decisions, behavioral boundari
 
 Review the actual working-tree content (including uncommitted changes) or specified revision; state the checked scope. Uncommitted, unpushed or unmerged content, normal draft states, pending installation/build steps and unavailable final-validation environments are not defects by themselves. Report only false premises or a missing viable path to obtain a required resource when needed.
 
-Reuse applicable mechanical gates (`flow.sh plan check`, `verify-proposals.py`, `verify-docset.py`) and actual results. Do not manually repeat proven checks or treat a future gate as a current failure. When reviewing documents or rules, load the owning skills (`dev-doc-master`, `df-proposal`, `space-master`, as applicable) and use their actual SOP and quality requirements. Disclose unverified claims rather than presenting them as defects.
+Reuse applicable mechanical gates (`python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan path> [--project <id>] [--require-review-fields]`, `verify-proposals.py <root> [--require-review-fields <proposal path>]`, `verify-docset.py`) and actual results. Do not manually repeat proven checks or treat a future gate as a current failure. When reviewing documents or rules, load the owning skills (`dev-doc-master`, `df-proposal`, `space-master`, as applicable) and use their actual SOP and quality requirements. Disclose unverified claims rather than presenting them as defects.
 
 ## Business Proposal: five checks
 
@@ -49,6 +49,8 @@ An unapproved draft may identify open decisions; a material unresolved choice pr
 
 Use the user's preferred language and clear, concise, affirmative target-state prose. Replace superseded statements, maintain coherent scope, design basis, target contracts, acceptance and material rationale/residual risks, and avoid appended process history or invented alternatives.
 
+Check the verification approach item by item: what to check, how, who runs it, and what counts as passing. When coverage is insufficient, the method is impractical, or automatable work is assigned to the user, explain what should change. Do not pass a proposal while a critical check is unresolved.
+
 ## Plan: four checks
 
 | Check | Focus |
@@ -58,9 +60,9 @@ Use the user's preferred language and clear, concise, affirmative target-state p
 | Q3 Coverage and acceptance | Every key authorized behavior has implementation coverage and observable acceptance, including real entry points, significant failures and preserved behavior |
 | Q4 Leanness | Reuse existing capabilities, standard libraries and native mechanisms; avoid needless abstractions or dependencies; remove debt created by replacements |
 
-Start with Q3 and Q1, then Q2 and Q4. Judge the Plan against current authorization, not an imagined ideal implementation. For a Proposal-derived Plan, internal approaches differing from the Proposal sketch are fine when approved design decisions, behavior, and unchanged governing constraints hold. Existing present-state DESIGN differing from an authorized new target is expected; synchronize DESIGN and rules after implementation under `df-implement`, not by writing future behavior into current docs. A Plan organizes implementation and necessary artifact sync, not a second design approval. Legacy DESIGN-driven Plans retain their original contract.
+Start with Q3 and Q1, then Q2 and Q4. Judge the Plan against current authorization, not an imagined ideal implementation. For a Proposal-derived Plan, internal approaches differing from the Proposal sketch are fine when approved design decisions, behavior, and unchanged governing constraints hold. Existing present-state DESIGN differing from an authorized new target is expected; synchronize DESIGN and rules after implementation under `df-implement`, not by writing future behavior into current docs. A Plan organizes implementation and necessary artifact sync, not a second design approval. `wopal-plan/v1` Plans carry task definitions, stable IDs, and `- [ ] Done` / `- [x] Done` progress. Approval and the two review fields are in the Plan header. Implementation status, workspace, user acceptance, and delivery are in Flow Graph. Legacy DESIGN-driven Plans retain their original contract.
 
-For public commands and user journeys, check applicable acceptance rules from the real public entry to observable outcomes, material failures and state-safety invariants. Automatable behavior belongs in Agent Verification. Exact test commands may be resolved during implementation when the pass/fail criterion is already decidable. Symbols supplied by existing code or dependencies need no new producer Task.
+For public commands and user journeys, check applicable acceptance rules from the real public entry to observable outcomes, material failures and state-safety invariants. Agents run automatable checks; user acceptance is reserved for the small agreed human checks at delivery. Exact test commands may be resolved during implementation when the pass/fail criterion is already decidable. Symbols supplied by existing code or dependencies need no new producer Task.
 
 ## Document: four checks
 
@@ -113,7 +115,7 @@ PASS: no Blocker or Warning in covered scope. REVISE: Warning(s), no Blocker. BL
 
 ## After review
 
-For the designated, not-yet-approved business Proposal, the reviewer writes or replaces `## Review` in that Proposal under `df-proposal/references/lifecycle.md`. Put the verdict first and summarize the report within that section. Edit only `## Review` and the corresponding header `Review` line. Every formal Proposal review (including re-reviews and non-passing verdicts) writes and validates the record before reporting completion. This is part of the review assignment and needs no separate authorization. For other review objects, return the report without writing it into the artifact.
+For a formal pre-implementation review of a designated proposal or Plan, the assigned reviewer updates only the header `Review` and latest `## Review`. Start the detail with one `- **Verdict**: PASS|REVISE|BLOCK` line, state its basis and any reasons it did not pass, then run the applicable validator. Whether to review, who reviews, and any re-review or change of reviewer are confirmed by the user; the coordinator may suggest candidates and prepare materials but never starts review or swaps the reviewer on its own. For an approved document, the user decides whether to review it again in place or explicitly return it to the earlier stage. Report conflicts or missing write access to the coordinator rather than having someone write on the reviewer’s behalf. Standalone design-document reviews return a report only. When the user explicitly authorizes skipping this pre-implementation review, the coordinator writes header `Review: SKIPPED — YYYY-MM-DD` and records the authorizing party, scope, and basis, without a review record; the reviewer neither skips it on its own nor fills that in for the coordinator.
 
 Review does not authorize implementation, approval or status changes. Return findings to the document owner. Re-review fixes and their direct impact; aim to converge in two rounds without hiding grounded findings or reopening accepted choices. The controlling workflow handles approval, implementation and acceptance.
 

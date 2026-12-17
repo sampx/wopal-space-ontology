@@ -1,7 +1,7 @@
 # DESIGN — Evolution Loop
 
 > **Status**: Active
-> **Updated**: 2026-12-16
+> **Updated**: 2026-12-17
 > **Parent**: `./DESIGN.md`（ontology overall design: Module Architecture section）
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
@@ -10,7 +10,7 @@
 
 ## Overview and Scope
 
-进化闭环回答本体怎么长大：一次会话里踩的坑、用户的纠偏、重复出现的摩擦，先被沉淀成观察，成熟后写成提案，经独立评审、用户批准后再实施与验收，最终汇入中央能力池。落地由 Wopal 主控、Fae 实施、Rook 审查；用户掌握批准、验证、交付三个终点。
+进化闭环回答本体怎么长大：一次会话里踩的坑、用户的纠偏、重复出现的摩擦，先被沉淀成观察，成熟后写成提案。用户确认评审安排和批准范围，实施、验收并交付后，改进才可汇入中央能力池。Wopal 负责组织落地，Fae 负责实施，独立评审者由用户确认。
 
 最重要的限制是：进化只在被测出价值时才发生，零提案是正常结果；能力内容与装配选择是两件事——内容进 Git 就算共享，某空间用不用由装配单和空间选择决定。
 
@@ -47,14 +47,14 @@ Ontology 以「中央能力池 + 空间装配 worktree」模型承载能力演�
 
 ```text
 会话观察 → Maka 诊断归类 → 主控请求归纳 → 用户决定是否写提案
-  → 独立方案评审 → 用户批准 → dev-flow 本体 Direct
-  → 实施验证与独立评审 → 用户验收 → 文档收尾与正式交付
+  → 确认方案评审安排 → 用户批准 → dev-flow 组织实施
+  → 核对实施结果 → 用户验收 → 授权合入与主干验证 → 授权收尾
 ```
 
 核心进化规则：
 
 1. **观察与提案分离**：单次批评或失败先进入 Maka 的观察池，不立即形成提案；Wopal 不等待或向用户暴露 Maka 的中间分析。只有收尾汇总后仍成立的成熟信号才进入提案阶段，零提案是正常结果。
-2. **提案与落地分离，且提案须经用户批准**：Maka 只编辑 `docs/proposals/proposed/`，Wopal 也可撰写。独立方案评审与用户审批后由 Wopal 主控实施，Rook 独立实施评审。
+2. **提案与落地分离，且提案须经用户批准**：Maka 只编辑 `docs/proposals/proposed/`，Wopal 也可撰写。Wopal 按用户确认的评审安排和获批范围组织实施；评审与批准的规则归开发工作流。
 3. **能力路由先于资产修改**：Maka 先判断问题应由哪个能力组件承载，优先修正已有 owner；只有现有组件都无法自然承载时才新增能力。产品 DESIGN 只在 owner 边界、加载机制或架构职责本身不清时按需读取。
 4. **进化先落在空间侧，再经 `space sync` 汇入**：完成评审、用户验收及正式本地交付后，另经同步授权，才把空间提交整合进 local main。
 5. **项目经验物理隔离**：属于当前项目特有的架构规范写入空间记忆或项目 `AGENTS.md`。空间选择可以只挂载当前空间所需的共享资产；尚未提交的新能力只是临时 working-tree 内容，决定保留后进入空间分支 Git。
@@ -63,21 +63,21 @@ Ontology 以「中央能力池 + 空间装配 worktree」模型承载能力演�
 
 ## Capability Evolution Workflow
 
-`ontology-evolution` 负责观察、归纳、能力归属、装配和本体 Git 安全；`df-proposal` 负责统一格式及审批记录；`dev-flow` 负责本体 Direct，主控协调实施与用户验证，Rook 独立评审。Coding 和 Content 装配同一组必要技能，缺依赖时先补装。本体 bug fix 与进化都需要经独立方案评审和用户批准的本体 Proposal，不开 Issue。纯装配与同步沿用各自授权。
+`ontology-evolution` 负责观察、归纳、能力归属、装配和本体 Git 安全；`df-proposal` 负责统一格式及审批记录；`dev-flow` 按获批 Proposal 的 `Delivery` 组织本体 Direct 或 Plan 并记录 Flow Graph 交付事实，主控协调实施、用户确认的评审和验收。Coding 和 Content 装配同一组必要技能，缺依赖时先补装。本体修复与进化都需要用户批准的本体 Proposal，不开 Issue。纯装配与同步沿用各自授权。
 
 ### Decisions and implementation state
 
-新决策存于本体仓库 `docs/proposals/{lifecycle}/{class}/`，随 Git 分发；统一 `proposed`、`approved`、`implemented`、`rejected`，归档冻结，查询只接受新格式。实施不写 Stage 或 Task。CLI 的 `space proposal list/view` 不依赖交付节点。见[统一 Proposal 与本体进化流程](./proposals/implemented/process/2026-12-01-unify-proposal-flow.md)。
+新决策存于本体仓库 `docs/proposals/{lifecycle}/{class}/`，随 Git 分发；统一 `proposed`、`approved`、`implemented`、`rejected`，归档冻结，查询只接受统一提案格式。实施不写 Stage 或 Task。CLI 的 `space proposal list/view` 不依赖交付节点。见[统一 Proposal 与本体进化流程](./proposals/implemented/process/2026-12-01-unify-proposal-flow.md)。
 
-Flow Graph 记录 `pending` → `implementing` → `validating` → `done`、真实工作身份、评审版本、评审与验收事实及落地结果；返工退到 `implementing` 时清除旧结论。主控用 `space df create/update/remove/status` 操作，本体 Git 写入由原生 Git 完成。Graph 不控制流程，不签发授权，不运行 Git。切换范围是同一 Git common dir 的全部受管写入口，新旧入口不并用；普通项目正式流程与旧 Plan 写入暂停至完成接入。
+Flow Graph 记录 `pending` → `implementing` → `validating` → `done`、真实工作身份、评审版本、评审与验收事实及落地结果；返工退到 `implementing` 时清除旧结论。主控用 `space df create/update/remove/status` 操作，本体 Git 写入由原生 Git 完成。Graph 不控制流程，不签发授权，不运行 Git。同一本体 Git common dir 上只有新流程受管写入口工作；Plan 文档为 `wopal-plan/v1`，Task 定义和 `- [ ] Done` / `- [x] Done` 勾选进度归文档自身，交付节点状态归 Flow Graph。
 
 ### Isolation and validation
 
-注册 `space/<name>` 分支上先单独提交获批提案。默认用本体脚本从 HEAD 创建 `ontology/<space>/<slug>` 与 `.worktrees/ontology-<slug>`，保留稀疏范围并验证 index 与磁盘。冲突先拒绝；复用仅接受真实已有节点基线或完整创建 reflog，不用前移的 merge-base 猜测。部分失败报告步骤并保留现场。仅用户明确授权才在注册 `.wopal` 和分支直接实施，Graph 记录真实 `.wopal` 路径和开始时的基线；评审、验收与门禁不省略（见[统一 Proposal 与本体进化流程 § Evolution delivery](./proposals/implemented/process/2026-12-01-unify-proposal-flow.md#evolution-delivery)）。
+注册 `space/<name>` 分支上先单独提交获批提案。默认用本体脚本从 HEAD 创建 `ontology/<space>/<slug>` 与 `.worktrees/ontology-<slug>`，保留稀疏范围并验证 index 与磁盘。冲突先拒绝；复用仅接受真实已有节点基线或完整创建 reflog，不用前移的 merge-base 猜测。部分失败报告步骤并保留现场。仅用户明确授权才在注册 `.wopal` 和分支直接实施，Graph 记录真实 `.wopal` 路径和开始时的基线；验收、验证与收尾仍按[开发工作流](./DESIGN-coding-workflow.md)办理。
 
 范围外路径先扩宽后按名暂存，不清空 skip-worktree 位。验证若需要 `.wopal` 视图，先核对覆盖冲突及 tracked、staged、untracked、ignored、子仓库内容；安全释放占用，合并稀疏范围并验证新能力实际加载，验收后回注册分支。切换期间不合并、同步或贡献。
 
-完成独立评审与用户验收后做纯文档收尾；隔离交付先在源分支提交收尾并复核 diff、决策追溯和文档门禁，再经授权本地合入。squash 按实际内容核对，保留历史才检查源提交祖先。正式落地并在目标视图确认装配和物化后记录 Graph `done`。非隔离记录注册分支的真实落地提交，不另行合并。Graph 写失败先核对 Git 和文档再补记录，不重复合并。
+评审、验收、合入和收尾按[开发工作流](./DESIGN-coding-workflow.md)办理。squash 交付核对实际内容；保留历史时才检查源提交是否在目标分支历史中。负责合入的 Agent 在注册分支的实际落地提交上跑完整本地验证，并核对受影响的装配和物化结果。非隔离交付记录注册分支的实际提交，不另行合并。用户同意收尾且验证通过后才记 Graph `done`；写记录失败先核对 Git 和文档，只补写，不重复合并。
 
 ### Delivery Terminal
 
@@ -141,10 +141,10 @@ WopalSpace 的设计知识按三层分工，避免细节错位和维护混乱：
 1. **提案不是实施授权**：任何提案都等用户明确批准后才落地；批准、验证、交付三个终点都归用户。
 2. **观察与提案分离**：单次失败或批评先进观察池；零提案是有效结果，不为"有产出"硬凑提案。
 3. **能力 owner 先于新资产**：优先修正已有 owner，只有现有组件都无法承载时才新增。
-4. **本体修复与进化有专有入口**：先通过本体 Proposal 独立评审与用户授权，不使用 Issue。
+4. **本体修复与进化有专有入口**：先取得本体 Proposal 的用户批准，不使用 Issue。
 5. **防污染边界**：项目/空间局部经验留在局部载体，只有通过反污染审查的通用资产才回流中央。
 6. **进度只在 Graph**：Proposal 保存决定，实施里程碑由 Flow Graph 记录。
-7. **实施评审是强制门**：Rook 评审先于邀请用户验证，不可跳过。
+7. **评审由用户安排**：主控按[开发工作流](./DESIGN-coding-workflow.md)确认评审安排和候选版本；工具不能如实登记的例外留在验证阶段，不伪造结论。
 8. **交付不由流程自动完成**：`space sync` 与上游 PR 都是用户逐次决定的独立动作。
 
 失败与恢复：
@@ -157,7 +157,7 @@ WopalSpace 的设计知识按三层分工，避免细节错位和维护混乱：
 | 同步遇到未跟踪路径碰撞 | 首个文件变更前停止并列出路径 | 保留则先纳管提交，否则移走或删除 |
 | 合并冲突 | 冲突即停，双方保持原状 | 在隔离 worktree 中由用户决定保留哪边 |
 | 隔离 worktree 丢失 | 保留源分支及真实交付证据 | 排除占用后按已核实的原始基线复用；证据缺失则停下 |
-| Graph 更新失败 | 生命周期命令成功但 Graph 未更新 | 先核对真实 Git 与文档事实，再补记录，不伪造回滚 |
+| Graph 更新失败 | Git 或交付动作成功但 Graph 未更新 | 先核对真实 Git 与文档事实，再补记录，不伪造回滚 |
 
 已知边界：
 

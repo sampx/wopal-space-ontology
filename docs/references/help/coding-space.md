@@ -12,17 +12,20 @@ This space is tuned for software development. The primary working directory is `
 
 ## Coding Workflow
 
-Day-to-day work follows an Issue/Plan-driven flow:
+Day-to-day work follows one unified `dev-flow` entry, routed by where the work is authorized:
 
-```
-create issue → write plan → approve → implement → review → verify → archive
-```
+- **Direct** — work inside settled design with your explicit authorization, or an approved Proposal whose `Delivery` is `direct`. No Plan/Task is created.
+- **Plan** — an approved Proposal whose `Delivery` is `plan`, or an ordinary-project Issue you explicitly choose to handle with a Plan. Tasks and `- [ ] Done` checkboxes live in the Plan document itself; the Plan has no separate approval or lifecycle.
+- **Proposal** — a new, adjusted, or overturned design decision. An Issue cannot authorize a design change.
+- **Issue** — records a defect or task inside settled design in the target project's own GitHub repository; the ontology uses no Issues.
 
-- **Complex tasks** automatically enter the dev-flow lifecycle (the Agent decides)
-- **Simple changes** (typo fix, config tweak, single-file edit) can be handled directly
-- **All code changes** go through review before completion
+Delivery progress is tracked in the Flow Graph: each delivery node records its target branch, workspace, implementation review result, user acceptance, and formal delivery.
 
-You don't need to learn the full pipeline. Just tell me "handle this Issue" and I'll take it from there.
+- **Independent implementation review is mandatory by default**; whether to run pre-work review, who reviews, and any exception are always confirmed with you
+- **Simple changes** inside settled design can go Direct once you explicitly authorize them
+- Complexity or parallelism alone does not create a Plan
+
+You don't need to learn the full pipeline. Just tell me what needs to be done and I'll route it.
 
 ---
 
@@ -43,17 +46,19 @@ Each project in `projects/` may have its own `AGENTS.md` file, defining project-
 
 | Command/Skill | Why It Matters Here |
 |---------------|-------------------|
-| `dev-flow` | Main workflow for Issue/Plan tasks; loads automatically |
-| `agents-collab` | Complex code tasks split into Wopal→Fae→Rook pipeline |
+| `dev-flow` | The unified entry for Direct, Proposal, Issue, and Plan work: routing, Plan/Issue authoring, and the public delivery SOP; loads automatically |
+| `df-implement` | Implementation quality for the implementer — code, tests, present-state DESIGN, and rules sync |
+| `df-implement-review` | Independent implementation review and verification of a completed delivery |
+| `agents-collab` | Sub-agent delegation protocol (Wopal→Fae→Rook) |
 | `/review` | Used more frequently — all non-trivial code goes through review |
 | `/commit` | Ensures commit messages follow the space's format |
 
 **How delegation works for coding tasks:**
 
-1. Wopal understands the requirement and creates a plan
-2. Fae implements the code and runs tests
-3. Rook reviews the implementation
-4. Issues found → Fae fixes → Rook re-reviews (max 3 rounds)
-5. All pass → Wopal presents the result for your confirmation
+1. Wopal checks the authorization source and routes the work through `dev-flow` (Direct or Plan), recording the delivery node in the Flow Graph
+2. Fae implements, tests, and syncs documentation and rules under `df-implement`
+3. Once implementation and checks are ready, Wopal reports the candidate version and evidence and asks you to confirm the independent reviewer (Rook is one option) under `df-implement-review` (aiming to converge in two rounds)
+4. Issues found → Fae reworks → re-review proceeds as confirmed with you
+5. Review passes → you accept the delivery → Wopal completes the formal delivery and closeout
 
 You don't need to manage this process. Just tell me what needs to be done.

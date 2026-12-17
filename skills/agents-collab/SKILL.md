@@ -209,7 +209,7 @@ ERR notification arrives
 
 ### Controller responsibility
 
-Wopal owns delegation rules, review conclusions, and the decision to reuse or replace a task. Fae and rook do not summarize delegation lessons. After receiving a review result, Wopal must actively drive the next step instead of waiting for the user to repeat authorization.
+Wopal owns delegation rules, review conclusions, and the decision to reuse or replace a task. Fae and rook do not summarize delegation lessons. After receiving a review result, Wopal follows the active workflow to advance fixes, cleanup, or ask the user how to proceed (re-review or changing reviewers requires user confirmation).
 
 ### Reuse or spawn — the context budget
 
@@ -270,8 +270,9 @@ When multiple agents run in parallel, the working tree is **shared**. One carele
      never touch existing uncommitted files; or
   c) run directly against the current working tree and only check whether the files
      YOU changed pass.
-- You may commit your own files, but you must NOT overwrite, revert, or clean any
-  uncommitted changes that do not belong to you.
+- Commit only when the controlling workflow authorizes you to commit, and only your
+  own files; you must NOT overwrite, revert, or clean any uncommitted changes that
+  do not belong to you.
 - If you hit a stash conflict, merge conflict, or working-tree anomaly: STOP, report
   to wopal, and do not "resolve" it yourself.
 ```

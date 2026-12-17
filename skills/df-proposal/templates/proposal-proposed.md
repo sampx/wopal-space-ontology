@@ -4,11 +4,13 @@ Status: proposed
 
 - **Class**: <feature | bug-fix | simplification | architecture | process | testing>
 - **Created**: <YYYY-MM-DD>
+- **Review**: PENDING
+- **Verification**: PENDING
 
 <!-- Resolve material design decisions before writing the formal specification per specification.md. Use the user's preferred language and determinate target-state prose. Progress belongs to Plans and Issues. -->
 
 <!-- Scope a project Proposal to one project, including ontology. A product Proposal coordinates multiple projects, each with its own child Proposal. Dependencies grant no write authority. Implementation progress belongs to Flow Graph or Plan. For ontology, cover capability ownership and Assembly Intent when relevant. -->
-<!-- The current target must pass independent review before approval. Record its verdict as `- **Review**: PASS — YYYY-MM-DD` under Created, matching `## Review`. -->
+<!-- Keep Review and Verification from creation through closeout: the reviewer writes a real verdict as PASS / REVISE / BLOCK — YYYY-MM-DD and records it in the stage details; when the user explicitly authorizes skipping review, the coordinator writes SKIPPED — YYYY-MM-DD and records a retrievable basis; otherwise keep PENDING. At approval remove the Review detail; at final closeout remove the Review and Verification detail; for a partial delivery add - **Scope**: partial — <covered range> on the line directly after Verdict in the detail, and keep the header Verification as PENDING until the whole proposal is delivered. -->
 
 ## Problem
 
@@ -27,6 +29,8 @@ Status: proposed
 <!-- Optional: retain only important final choices and reasons; include genuine rejected alternatives and accepted residual costs when useful. Delete this section if none. -->
 
 ## Acceptance criteria
+
+<!-- For each important change, say what to check, how, who runs the check, and what counts as passing. Agents run automatable checks; list the few checks that the user needs to do personally. The reviewer records the pre-implementation verdict under Review and in ## Review, and the implementation verdict under Verification and in ## Review and Verification. When the user explicitly authorizes skipping review, the coordinator writes SKIPPED — YYYY-MM-DD with a retrievable basis; otherwise keep PENDING until the stage has a verdict. -->
 
 <!-- Cover important design contracts and affected existing invariants; a third party can judge met or unmet. -->
 

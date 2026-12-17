@@ -1,60 +1,24 @@
 ---
 trigger: model_decision
-description: Follow this rule when performing Git, branch, merge, commit, or Issue operations in WopalSpace repositories.
+description: Follow this rule when performing Git, branch, merge, or commit operations in WopalSpace repositories.
 keywords:
   - 'git'
   - 'commit'
   - 'branch'
   - 'merge'
-  - 'issue'
   - 'pull request'
   - 'pr'
 ---
 
-# Git and Issue Engineering Rules
+# Git Engineering Rules
 
-This rule defines shared execution standards for Git and Issue operations in WopalSpace repositories. Load it only when the task actually performs Git, branch, merge, commit, or Issue work.
+This rule defines shared execution standards for Git operations in WopalSpace repositories. Load it only when the task actually performs Git, branch, merge, or commit work.
 
-An owning workflow takes precedence over this shared rule. When `dev-flow`, `ontology-evolution`, or another capability defines branch naming, commit ownership, integration, publication, or Issue routing, follow that workflow rather than inventing or imposing a second Git process here.
-
----
-
-## 1. Issue Rules
-
-### Title format
-
-`<type>(<scope>): <description>`
-
-- **type** is required; use the label mapping below.
-- **scope** is optional, lowercase, concise, and wrapped in parentheses.
-- **description** is an English imperative phrase, starts lowercase, has no trailing period, is at most 70 characters after the type prefix, and keeps the full first line at most 100 characters.
-
-**Label mapping**:
-- `feat` / `enhance` → `type/feature`
-- `fix` → `type/bug`
-- `refactor` → `type/refactor`
-- `docs` → `type/docs`
-- `test` → `type/test`
-- `chore` → `type/chore`
-- `perf` → no type label
-
-### Project ownership and workflow routing
-
-`--project` names the component being changed. It determines the `project/<name>` label and the owning workflow:
-
-| Change target | `--project` | Owning workflow |
-|---|---|---|
-| Reusable capability assets under `.wopal/` (`skills`, `rules`, `agents`, `commands`, `plugins`, `assembly`) | `wopal-space-ontology` | `ontology-evolution` |
-| A code repository under `projects/` | That repository name | `dev-flow` |
-
-- Ontology work uses the canonical project name `wopal-space-ontology`; do not substitute aliases such as `ontology` or `space`.
-- Ontology bug fixes and evolution use a reviewed, approved ontology Proposal, not an Issue. Pure maintenance follows its own authorization in `ontology-evolution`.
-- Do not route ontology capability work through a `dev-flow` Plan, and do not route project code work through an ontology proposal unless the owning workflow explicitly says otherwise.
-- `--project` selects ownership and routing; it does not authorize moving records between repositories or bypassing the owning workflow.
+An owning workflow takes precedence over this shared rule. When `dev-flow`, `ontology-evolution`, or another capability defines branch naming, commit ownership, integration, or publication, follow that workflow rather than inventing or imposing a second Git process here.
 
 ---
 
-## 2. Git Workflow
+## Git Workflow
 
 ### Base rules
 
@@ -92,14 +56,14 @@ An owning workflow takes precedence over this shared rule. When `dev-flow`, `ont
 ### Branch ownership
 
 - Do not impose a universal `feature/*`, `bugfix/*`, `hotfix/*`, or `refactor/*` convention on workflow-owned branches.
-- `dev-flow` owns its Work Branch and Integration Branch semantics; `ontology-evolution` owns ontology isolation and `contribute/<slug>` contribution branches.
+- `dev-flow` owns the delivery worktree/branch and Flow Node work identity; `ontology-evolution` owns ontology isolation and `contribute/<slug>` contribution branches.
 - For manual repository work that is genuinely outside an owning workflow, choose a short, meaningful branch name and follow that repository's own rules.
 
 ### Integrate a branch into the trunk with a squash merge
 
-When a feature branch or worktree branch — including a delegated agent's branch — lands on the main or integration branch, use `git merge --squash` (or the owning workflow's equivalent, such as `dev-flow integrate`) so the trunk gains one clean delivery commit. Development history is noise there: it invites amending fixes, review rework and abandoned attempts to live forever on the trunk, and it inverts the graph when the trunk is merged back into the branch instead.
+When a feature branch or worktree branch — including a delegated agent's branch — lands on the main or integration branch, use `git merge --squash` (or the owning workflow's equivalent) so the trunk gains one clean delivery commit. Development history is noise there: it invites amending fixes, review rework and abandoned attempts to live forever on the trunk, and it inverts the graph when the trunk is merged back into the branch instead.
 
-Preserving the branch's own commits is the exception, and it needs the user's explicit choice before the merge, because only a third party can depend on those intermediate commits (a tag, bisect target or referenced commit). Record the reason in the commit message. `dev-flow` already defaults to squash and maps this exception to `Integration Strategy: preserve-history`.
+Preserving the branch's own commits is the exception, and it needs the user's explicit choice before the merge, because only a third party can depend on those intermediate commits (a tag, bisect target or referenced commit). Record the reason in the commit message. The dev-flow delivery SOP already defaults to squash and requires the user's explicit choice for preserving history.
 
 ### Manual merge verification for structural changes
 
@@ -113,6 +77,6 @@ Before the manual merge:
 
 ---
 
-## 3. Commit Prohibitions
+## Commit Prohibitions
 
 Never commit credentials or temporary/generated workspace artifacts such as `.env`, private keys, `__pycache__/`, `node_modules/`, `.ruff_cache/`, or IDE-local configuration unless the repository explicitly defines a safe tracked exception.

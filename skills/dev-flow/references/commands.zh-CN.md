@@ -1,0 +1,86 @@
+# 命令与操作参考
+
+可用入口是只读查询/记录 CLI、Plan 校验器和原生 Git/gh；下面补充使用模式与边界，具体参数以已安装版本的实际 `--help` 为准。
+
+## CLI 入口
+
+| 用途 | 入口 |
+|---|---|
+| Flow Graph 交付节点 | `wopal space df status\|create\|update\|remove` |
+| Issue 只读查询 | `wopal space issue list\|view` |
+| Plan 只读查询 | `wopal space plan list\|view` |
+| Proposal 只读查询 | `wopal space proposal list\|view` |
+| Plan 机械校验 | `python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan 路径> [--project <id>] [--require-review-fields]` |
+| Issue 写入 | Agent 按 `issue-guide.zh-CN.md` 用原生 `gh`（显式 `--repo`） |
+| Git 与工作树 | 原生 Git、`git-worktrees`（普通项目）；`ontology-evolution` 指导与 `ontology-worktree.sh`（本体） |
+
+CLI 不编排流程、不执行 Git、不写 Issue/Plan/Proposal。用 `--help` 确认参数。
+
+## Flow Graph 操作
+
+```bash
+wopal space df status --json
+wopal space df status --project projects/app --status implementing --json
+
+wopal space df create --input-json - --confirm --json <<'JSON'
+{"id":"<uuid>","projectId":"projects/app","title":"<title>","workflowMode":"direct",
+ "source":{"kind":"request","locator":"request:<opaque-ref>"},"planIds":[],"expectedRevision":null}
+JSON
+
+wopal space df update --input-json - --confirm --json <<'JSON'
+{"expectedRevision":"<rev>","changes":[{"op":"node.patch","id":"<uuid>","patch":{
+ "targetBranch":"main","worktree":{"relativePath":".worktrees/<slug>","branch":"<branch>","baseCommit":"<40-sha>"},
+ "status":"implementing"}}]}
+JSON
+
+wopal space df remove <id> --revision <rev> --reason completed --confirm --json
+```
+
+- `--confirm` 是明确写入请求，不代替用户批准；失败返回稳定错误码（如 `DF_REVISION_CONFLICT`、`DF_TRANSITION_INVALID`、`DF_DEPENDENCY_UNSATISFIED` 等），先重读 `status` 再核对事实。
+- 在动手更新前核对相应的授权和证据。只有用户明确确认本次验收并授权收尾，才把节点记为 `done`。
+- 状态仅 `pending → implementing → validating → done`；`validating` 可退回 `implementing` 并清除旧 `reviewResult` / `userAcceptance`。
+- 交付范围或工作身份变化（`reviewCommit`、`targetBranch`、`planIds` 集合增删、`worktree` 的 branch/baseCommit/relativePath）必须同次清除旧评审与验收结论；只有顺序变化不失效。
+- 本节点 `source`、`projectId`、`workflowMode` 创建后不可改；节点移除后 ID 不重用。
+- 记录契约、恢复与验收步骤见 `delivery.zh-CN.md`。
+
+## 查询操作
+
+```bash
+wopal space issue list --project projects/app --state open --json
+wopal space issue view 42 --repository github.com/owner/repo --json
+wopal space plan list --project projects/app --source proposal:projects/app:2026-12-16-demo --json
+wopal space plan view my-plan --project projects/app --json
+wopal space proposal list --project .wopal --lifecycle proposed --json
+wopal space proposal view 2026-12-16-demo --project .wopal --json
+```
+
+示例参数仅示意；实际可用项目、planName、proposalName 与状态以当前 Space 为准。查询返回的 `activeDeliveries` 只列出未 `done` 的节点，`graphStatus` 单独报告 Graph 缺失或损坏。
+
+## Plan 文档校验
+
+```bash
+python3 .wopal/skills/dev-flow/scripts/verify-plan.py .wopal-space/plans/app/my-plan.md --require-review-fields
+```
+
+只读校验 `wopal-plan/v1` 格式、头部元数据唯一性、`Project ID` 与 `Source` 合法性、Task ID 唯一性与 Done 勾选语法，并拒绝模板/HTML 注释残留。`--require-review-fields` 检查新写 Plan 的 `Status`、`Review` 和 `Verification` 齐全、唯一、合法，以及头部结果与保留详情是否相符；旧文档不批量补填，已出现的字段照常校验，脚本通过不代表有人批准或授权。CLI 查询不替代此检查。它不判断设计依据或 Task 质量；方案质量评审走 `df-proposal-review` 的 Plan 模式。Plan 与 Proposal 文档由 Agent 直接编辑，CLI 没有写操作。
+
+Proposal 评审字段校验由 `df-proposal/SKILL.md` 所列的 `verify-proposals.py <root> --require-review-fields <从 cwd 解析的提案文件路径>` 负责。
+
+## Issue 写入（原生 gh）
+
+以显式 `--repo` 操作目标项目仓库，仓库身份先按 `issue-guide.zh-CN.md` 解析：
+
+```bash
+gh issue create --repo owner/repo --title "add skills remove command" --body-file - --label "type/feature"
+gh issue edit 42 --repo owner/repo --add-label "type/bug"
+gh issue close 42 --repo owner/repo --reason completed
+gh issue delete 42 --repo owner/repo   # 仅创建错误且经用户明确授权
+```
+
+查询优先用 `wopal space issue list/view`；不要回退空间根仓库。
+
+## Git 与工作树
+
+- 公共 Git 纪律、禁区和停下条件见 `delivery.zh-CN.md`，不在此重复。
+- 普通项目：默认隔离工作树，沿用 `git-worktrees` 与原生 Git；squash 为默认，保留历史、PR、主分支直改或已有工作树复用需用户明确选择。
+- 本体：先读 `ontology-evolution` 的 `references/ontology-git.md`，用 `ontology-worktree.sh` 建隔离树，其他 Git 写入用原生 Git。
