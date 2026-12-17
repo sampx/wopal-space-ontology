@@ -19,7 +19,7 @@ Status: implemented
 
 ## Design Basis
 
-- [开发工作流总提案](../../../../../docs/products/wopal-space/proposals/proposed/architecture/2026-11-20-development-governance.md) 与 [统一开发流程与公共 SDK](../../../../../projects/ellamaka/docs/proposals/implemented/architecture/2026-12-02-unify-development-flow.md) 规定统一入口、授权与状态归属；本决策是其子提案 6。前置子提案 4（WopalSpace service/SDK）与[子提案 5（CLI 适配）](../../../../../projects/wopal-cli/docs/proposals/implemented/architecture/2026-12-02-integrate-development-flow-sdk.md)已交付，本机 CLI 0.4.0 提供新版 DF 查询与记录命令。普通项目与 Plan 的技能完整接入归后续子提案 7。
+- [开发工作流总提案](../../../../../docs/products/wopal-space/proposals/implemented/architecture/2026-11-20-development-governance.md) 与 [统一开发流程与公共 SDK](../../../../../projects/ellamaka/docs/proposals/implemented/architecture/2026-12-02-unify-development-flow.md) 规定统一入口、授权与状态归属；本决策是其子提案 6。前置子提案 4（WopalSpace service/SDK）与[子提案 5（CLI 适配）](../../../../../projects/wopal-cli/docs/proposals/implemented/architecture/2026-12-02-integrate-development-flow-sdk.md)已交付，本机 CLI 0.4.0 提供新版 DF 查询与记录命令。普通项目与 Plan 的技能完整接入归后续子提案 7。
 - [现行工作流](../../../DESIGN-coding-workflow.md)、[本体进化](../../../DESIGN-evolution.md)、[CLI Evolution](../../../../../projects/wopal-cli/docs/DESIGN-evolution.md)、[装配设计](../../../DESIGN-assembly.md) 保留本体专有安全、观察、能力归属及灵活装配约束。本决策改变上述装配设计中旧的 Protected Paths 固定路径防删与提交前自动恢复决定：本体侧退出已随旧 EVO 退出的提交保护且不重建；Ellamaka 同步服务（`wopal space sync`）中仍实际存在的同步保护代码不在本决策范围内，另行协调 Ellamaka 清理，清理前 `DESIGN-assembly.md` 如实描述其遗留同步行为。
 - [`df-proposal`](../../../../skills/df-proposal/SKILL.md) 与 [`dev-doc-master`](../../../../skills/dev-doc-master/SKILL.md) 建立了目标方案/现状设计分离、五点契约覆盖、GLOSSARY、评审、提案迁移与冻结归档标准；本决策只改变与统一门禁和生命周期冲突的部分，不重建这些能力。
 

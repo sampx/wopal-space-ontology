@@ -18,7 +18,7 @@ Status: implemented
 
 ## Design Basis
 
-- [开发工作流总提案](../../../../../docs/products/wopal-space/proposals/proposed/architecture/2026-11-20-development-governance.md) 规定共同目标、各项目边界及第 4 至 7 份提案的交付顺序。
+- [开发工作流总提案](../../../../../docs/products/wopal-space/proposals/implemented/architecture/2026-11-20-development-governance.md) 规定共同目标、各项目边界及第 4 至 7 份提案的交付顺序。
 - [Ellamaka 的统一开发流程与公共 SDK](../../../../../projects/ellamaka/docs/proposals/implemented/architecture/2026-12-02-unify-development-flow.md) 提供交付记录和查询；[CLI 接入](../../../../../projects/wopal-cli/docs/proposals/implemented/architecture/2026-12-02-integrate-development-flow-sdk.md) 提供命令入口；[统一 Proposal 与本体进化](../process/2026-12-01-unify-proposal-flow.md) 提供统一提案及本体交付的基础。
 - [本体开发工作流设计](../../../DESIGN-coding-workflow.md) 记录已落实的职责和规则。[空间测试与验证规则](../../../../rules/testing.md)及[验证机制决策](../../../../../docs/products/wopal-space/proposals/implemented/testing/2026-12-09-verification-mechanism.md)规定按影响选验证、合入后验证和证据标准。
 
