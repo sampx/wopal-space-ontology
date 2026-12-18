@@ -28,14 +28,14 @@ Issue（目标项目自身 GitHub 仓库，既定设计内）
     └─ 用户明确授权 ──────▶ 直接实施，或显式选择 Plan
 ```
 
-交付节点由 Flow Graph 记录（`.wopal-space/flow-graph.json`，空间本地运行态）：
+交付节点由 Flow Graph 记录（`.wopal-space/flow-graph.json`，空间根仓库纳入 Git 的交付记录）：
 
 ```
 pending → implementing → validating → done
 ```
 
 - 实施前完成授权核对并登记节点与工作区；有交付变更时提交并记录 `reviewCommit`
-- 完成用户确认的实施评审、验收与正式合入并验证后，记录正式交付并移除节点
+- 按交付里程碑提交 Proposal、Plan 和 Graph；用户验收、正式合入并验证后，先提交完整交付记录再移除节点并提交更新
 - 不默认 push，不自动 stash/reset 或覆盖脏区；默认先验收后合并、squash
 
 主要命令（CLI 只读查询与 Flow Graph 记录，Plan/Proposal 由 Agent 直接编辑文档）：

@@ -28,14 +28,14 @@ Issue (the target project's own GitHub repository, inside settled design)
     └─ explicit user authorization ──▶ Direct implementation, or Plan when explicitly chosen
 ```
 
-Delivery nodes are recorded in the Flow Graph (`.wopal-space/flow-graph.json`, space-local runtime state):
+Delivery nodes are recorded in the Flow Graph (`.wopal-space/flow-graph.json`, delivery record tracked in the Space root repository):
 
 ```
 pending → implementing → validating → done
 ```
 
 - Confirm authorization, then register the node and workspace before implementing; when there are delivery changes, commit and record `reviewCommit`
-- After user-confirmed implementation review, acceptance, and landed mainline verification, record formal delivery and remove the node
+- Commit Proposal, Plan and Graph records at delivery milestones; after user-confirmed review, acceptance and landed verification, commit the complete delivery record before removing the node and commit the updated Graph
 - Never push by default, never stash/reset or overwrite a dirty worktree automatically; default accept-then-merge, squash
 
 Key commands (the CLI only queries and records Flow Graph data; the Agent edits Plans/Proposals directly):

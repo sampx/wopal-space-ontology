@@ -156,7 +156,7 @@ The user must choose `Delivery`:
 - `direct`: no Plan split. Ontology uses the public `dev-flow` SOP and `ontology-evolution` isolation by default; use the registered checkout only with explicit user authorization. Ordinary projects follow their own worktree rules.
 - `plan`: `dev-flow` organizes Plan/Task. Both ordinary projects and the ontology may use Plan when the user chooses it; the ontology Plan uses only a Proposal source and no Issue.
 
-Help the user choose with objective facts such as repo count, parallel work, and staged acceptance; never choose on their behalf. Before creating a delivery branch or worktree, commit the approved Proposal alone on the integration branch as the delivery baseline. Link related Plans, commits, review and acceptance evidence; do not copy progress tables.
+Help the user choose with objective facts such as repo count, parallel work, and staged acceptance; never choose on their behalf. At approval, commit the approved Proposal alone on its owning integration branch as the later delivery baseline; follow the `dev-flow` delivery guide to preserve review details and to record and save the Graph when queueing is authorized. Link related Plans, commits, review and acceptance evidence; do not copy progress tables.
 
 ### Maintain before acceptance
 

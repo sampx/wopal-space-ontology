@@ -99,7 +99,7 @@ Never execute follow-up tasks before compaction completes.
 
 - `standard`: independent git repos under `projects/<name>/`, main branch `main`
 - `ontology-worktree` (`.wopal/`): never modify the `~/.wopal/ontologies/` main repo directly or push to `main`; all changes must be committed through the `.wopal/` worktree on `space/<name>`
-- Issues belong to the target ordinary project's GitHub repository; resolve the registered project and its actual Git remote, never falling back to the space-root repository. Plan documents are edited directly in the space Plan directory; Flow Graph runtime data lives in `.wopal-space/flow-graph.json` and is never committed.
+- Issues belong to the target ordinary project's GitHub repository; resolve the registered project and its actual Git remote, never falling back to the space-root repository. Plan documents are edited directly in the space Plan directory; The Flow Graph delivery record lives in `.wopal-space/flow-graph.json`; preserve it and Plans in the Space root Git repository at the `dev-flow` milestones. Ignore only Graph lock and atomic-write temporary files.
 
 ### Project Spec Updates (AGENTS.md)
 

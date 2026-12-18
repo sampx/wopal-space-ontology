@@ -19,7 +19,7 @@ Day-to-day work follows one unified `dev-flow` entry, routed by where the work i
 - **Proposal** — a new, adjusted, or overturned design decision. An Issue cannot authorize a design change.
 - **Issue** — records a defect or task inside settled design in the target project's own GitHub repository; the ontology uses no Issues.
 
-Delivery progress for work started from a Proposal or a Plan is tracked in the Flow Graph: each node records its target branch, workspace, implementation review result, user acceptance, and formal delivery. Small fixes and Issue fixes the user assigns directly do not need these delivery nodes.
+Delivery progress for work started from a Proposal or a Plan is tracked in the Flow Graph: each node records its target branch, workspace, implementation review result, user acceptance, and formal delivery. The coordinator commits Graph and Plan records at key milestones, preserving the complete delivery before removing a completed node. Small fixes and Issue fixes the user assigns directly do not need these delivery nodes.
 
 - **Approved Proposal and Plan deliveries require independent implementation review and verification**; pre-work review and the reviewer are agreed with you
 - **Immediate improvements, small fixes and project Issues directly assigned for implementation** can be handled without review; the affected checks still apply

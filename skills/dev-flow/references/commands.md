@@ -36,6 +36,7 @@ JSON
 wopal space df remove <id> --revision <rev> --reason completed --confirm --json
 ```
 
+- Graph writes are not Git commits; the coordinator follows the [Git checkpoints](delivery.md#git-checkpoints-for-delivery-records), verifying the full node record is committed before removal.
 - `--confirm` is an explicit write request, not a substitute for user approval. Failures return stable error codes (such as `DF_REVISION_CONFLICT`, `DF_TRANSITION_INVALID`, `DF_DEPENDENCY_UNSATISFIED`); reread `status` and reconcile facts first.
 - Check authorization and evidence before updating the node. Record `done` only after the user explicitly confirms acceptance and authorizes closeout.
 - Status is only `pending → implementing → validating → done`; `validating` may return to `implementing` after clearing old `reviewResult` / `userAcceptance`.

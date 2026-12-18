@@ -99,7 +99,7 @@
 
 - `standard`：独立 Git 仓库，位于 `projects/<name>/`，主分支 `main`
 - `ontology-worktree`（`.wopal/`）：禁止直接修改 `~/.wopal/ontologies/` 主仓库或直接 push 到 main；所有变更必须通过 `.wopal/` worktree 提交到 `space/<name>` 分支
-- Issue 归属目标普通项目自己的 GitHub 仓库；先解析注册项目与实际 Git remote，绝不回退空间根仓库。Plan 文档直接在空间 Plan 目录内编辑；Flow Graph 运行态数据位于 `.wopal-space/flow-graph.json`，不纳入 Git 提交。
+- Issue 归属目标普通项目自己的 GitHub 仓库；先解析注册项目与实际 Git remote，绝不回退空间根仓库。Plan 文档直接在空间 Plan 目录内编辑；Flow Graph 交付记录位于 `.wopal-space/flow-graph.json`，与 Plan 按 `dev-flow` 的关键里程碑保存到空间根仓库 Git；仅忽略 Graph 的锁和原子写临时文件。
 
 ### 项目规范更新（AGENTS.md）
 

@@ -1,7 +1,7 @@
 # Ontology — Space Soul, Regulations and Capability Genome Toolkit
 
 > **Status**: Active
-> **Updated**: 2026-12-16
+> **Updated**: 2026-12-18
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
 
@@ -219,7 +219,7 @@ Runtime 维护由 ontology commands 驱动：`/init`（结构校准）、`/wopal
 
 开发工作流由 `dev-flow` 单点拥有，是主 Agent 唯一的统一开发入口。它按真实授权来源分流：普通项目既定设计内获明确授权的 Direct 实施、获批 Proposal 按 `Delivery` 进入 Direct 或 Plan、普通项目 Issue 在既定设计内且用户明确选择 Plan 时进入 Plan；本体修复与进化只用获批本体 Proposal，不使用 Issue。Direct 不建 Plan/Task；Plan 文档自身承载 Task 定义、稳定 ID 与 `- [ ] Done` / `- [x] Done` 勾选进度，格式为 `wopal-plan/v1`，由只读校验器 `python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan 路径>` 把关。
 
-Flow Graph（`.wopal-space/flow-graph.json`，schema `wopal-flow-graph/v1`）是本地运行态，记录交付节点 `pending → implementing → validating → done`、目标分支、工作区、跨节点依赖、评审与用户验收结论及落地证据；主控通过 `wopal space df status/create/update/remove` 读写，CLI 只做数据管理，不编排流程、不运行 Git、不写 Issue/Plan/Proposal。同一节点关联的多个 Plan 必须属于同一项目、共享同一规范 `Source` 与一次评审、验收和交付；不同 Proposal 或 Issue 分别建节点。Issue 归目标普通项目自身的 GitHub 仓库，查询用 `wopal space issue list/view`，创建、编辑、关闭、合并整理和经授权删除由 Agent 调用带显式 `--repo` 的原生 `gh`。
+Flow Graph（`.wopal-space/flow-graph.json`，schema `wopal-flow-graph/v1`）是空间根仓库纳入 Git 的交付记录，记录交付节点 `pending → implementing → validating → done`、目标分支、工作区、跨节点依赖、评审与用户验收结论及落地证据；主控通过 `wopal space df status/create/update/remove` 读写，CLI 只做数据管理，不编排流程、不运行 Git、不写 Issue/Plan/Proposal。同一节点关联的多个 Plan 必须属于同一项目、共享同一规范 `Source` 与一次评审、验收和交付；不同 Proposal 或 Issue 分别建节点。Issue 归目标普通项目自身的 GitHub 仓库，查询用 `wopal space issue list/view`，创建、编辑、关闭、合并整理和经授权删除由 Agent 调用带显式 `--repo` 的原生 `gh`。
 
 公共交付 SOP 见 `skills/dev-flow/references/delivery.md`；技能入口、共用的交付纪律与实施纪律分别见 `./DESIGN-coding-workflow.md` 与 `./DESIGN-capabilities.md`。本体使用统一 Proposal 格式（[统一 Proposal 与本体进化流程](./proposals/implemented/process/2026-12-01-unify-proposal-flow.md)）与 `dev-flow` 公共交付 SOP，`ontology-evolution` 提供专业操作指导。本体修复与进化不使用 Issue；提案与能力同属本体版本历史，实施状态仅记在 Flow Graph。注册分支为基线，默认隔离，用户明确授权时才直接在注册分支实施。详见 `./DESIGN-evolution.md`。
 

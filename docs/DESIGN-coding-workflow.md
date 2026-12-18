@@ -179,9 +179,9 @@ Plan 文档由 Agent 直接编辑，CLI 只提供 `wopal space plan list/view` �
 
 ### Flow Graph Delivery Facts
 
-Flow Graph 位于 `<space>/.wopal-space/flow-graph.json`（schema `wopal-flow-graph/v1`），是本地运行态，不纳入 Git。每个节点代表一次需独立实施评审的验收和正式交付，用于已登记实施的 Proposal 或 Plan；普通项目直接交办的小修和 Issue 修复不登记本流程：状态只能 `pending → implementing → validating → done`，`validating` 可退回 `implementing`；`source`、`projectId`、`workflowMode` 创建后不可变，节点 ID 不复用。`source` 规范定位串为 `proposal:<projectId>:<name>`、`issue:<host>/<owner>/<repo>#<number>` 或普通 Direct 的 `request:<opaque-ref>`；`plan` 模式禁止 `request`，本体只允许 `proposal`。Plan 模式下 `planIds` 至少一项，同一节点关联的多个 Plan 必须同属一个项目、共享同一规范 `Source` 且共享工作区、评审、用户验收和正式交付；不同 Proposal 或 Issue 分别建节点。
+Flow Graph 位于 `<space>/.wopal-space/flow-graph.json`（schema `wopal-flow-graph/v1`），是空间根仓库纳入 Git 的交付记录，锁与原子写临时文件不纳入 Git。每个节点代表一次需独立实施评审的验收和正式交付，用于已登记实施的 Proposal 或 Plan；普通项目直接交办的小修和 Issue 修复不登记本流程：状态只能 `pending → implementing → validating → done`，`validating` 可退回 `implementing`；`source`、`projectId`、`workflowMode` 创建后不可变，节点 ID 不复用。`source` 规范定位串为 `proposal:<projectId>:<name>`、`issue:<host>/<owner>/<repo>#<number>` 或普通 Direct 的 `request:<opaque-ref>`；`plan` 模式禁止 `request`，本体只允许 `proposal`。Plan 模式下 `planIds` 至少一项，同一节点关联的多个 Plan 必须同属一个项目、共享同一规范 `Source` 且共享工作区、评审、用户验收和正式交付；不同 Proposal 或 Issue 分别建节点。
 
-主控通过 `wopal space df status/create/update/remove` 读写，`--confirm` 是显式写入请求，不等于用户批准。`delivery` 只在 `done` 时存在，取 `merged`（含授权非隔离落地，带真实 `landedCommit`）、`pr`（带真实 `prUrl`）或 `no-change`（无 `landedCommit`）。交付范围或工作身份（`reviewCommit`、`targetBranch`、`planIds` 集合增删、`worktree` 的 `branch`/`baseCommit`/`relativePath`）变化时，旧 `reviewResult` 与 `userAcceptance` 必须在同一原子 patch 中一并清空并重新验证；仅顺序变化不失效。公共交付纪律、正式交付与恢复流程归 `skills/dev-flow/references/delivery.md`。
+主控通过 `wopal space df status/create/update/remove` 读写，`--confirm` 是显式写入请求，不等于用户批准。`delivery` 只在 `done` 时存在，取 `merged`（含授权非隔离落地，带真实 `landedCommit`）、`pr`（带真实 `prUrl`）或 `no-change`（无 `landedCommit`）。交付范围或工作身份（`reviewCommit`、`targetBranch`、`planIds` 集合增删、`worktree` 的 `branch`/`baseCommit`/`relativePath`）变化时，旧 `reviewResult` 与 `userAcceptance` 必须在同一原子 patch 中一并清空并重新验证；仅顺序变化不失效。主控在获批、入队、开工、返工、送审、评审、验收、交付及节点移除等关键里程碑保存实际记录：Proposal 归所属仓库，Plan 与 Graph 归空间根仓库。CLI/SDK 不执行 Git；主控按[交付指南](../skills/dev-flow/references/delivery.md#git-checkpoints-for-delivery-records)提交、核对版本及证据，并在移除节点前确认完整记录已进入 Git 历史。提交失败或并发冲突时保留现场，不重复已成功的操作。
 
 ### Authorization and Closeout
 
@@ -195,7 +195,7 @@ Flow Graph 位于 `<space>/.wopal-space/flow-graph.json`（schema `wopal-flow-gr
 
 Flow Graph 的实施评审阶段结果仅支持 `passed` 或 `failed`。已登记的 Proposal 或 Plan 工作进入 `done` 仍须完成独立评审、处置发现并记录通过，不接受 `SKIPPED`。普通项目由用户直接交办的小修和 Issue 修复不登记此类节点。
 
-主控在收尾前核对已评版本到最终交付的差异、决定、证据和链接，跑适用门禁。评审后的小范围调整核验受影响合同、证据与直接影响，无需自动复审。实质改变关键合同、安全边界或使评审证据失效时，由用户确认必要的针对性复审。版本或工作身份变化时按 Graph 规则清空不再对应的结论，检查后记录仍适用的实际结论。完成文档收尾并记录 `delivery`、`done` 后，再安全清理工作区和分支，最后移除节点；清理失败保留 `done` 节点和现场。Graph 写失败时先核对 Git、文档和记录，只补记、不重复合入。
+主控在收尾前核对已评版本到最终交付的差异、决定、证据和链接，跑适用门禁。评审后的小范围调整核验受影响合同、证据与直接影响，无需自动复审。实质改变关键合同、安全边界或使评审证据失效时，由用户确认必要的针对性复审。版本或工作身份变化时按 Graph 规则清空不再对应的结论，检查后记录仍适用的实际结论。完成文档收尾并将含 `delivery`、`done` 的完整 Graph 快照提交后，再安全清理工作区和分支，最后移除节点并提交更新；清理失败保留 `done` 节点和现场。Graph 写失败时先核对 Git、文档和记录，只补记、不重复合入。
 
 ### Authorized Adjustments Before Acceptance
 
@@ -283,8 +283,8 @@ python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan 路径> [--project <
 | 批准与交付方式 | 文件头 `Approved` / `Authorized scope` / `Delivery` | 用户 | 只有用户批准后由 Agent 录入；格式通过不等于授权 |
 | 评审与验证记录 | 提案、Plan 的头部和阶段详情 | 评审者写本轮裁决，主控记录处置后的阶段结果及开工前跳过 | 头部常驻；每阶段只留最新详情，批准和收尾时分别移除详情 |
 | 决定归属 | `proposals/{lifecycle}/{class}/` 路径 | 目录布局 | 一项决定只有一个归属，主文档不另建索引 |
-| Plan 文档与 Task 勾选 | `.wopal-space/plans/<project>/`（含 `done/`）+ `wopal-plan/v1` | `dev-flow` 契约 | Task 定义、稳定 ID 与 `- [ ] Done` / `- [x] Done` 进度只来自 Plan 文档自身；Agent 直接编辑，CLI 只读 |
-| Flow Graph 交付节点 | `.wopal-space/flow-graph.json` | `dev-flow` 公共交付 SOP + `wopal space df` | 本地运行态，不纳入 Git；记录交付状态、目标分支、工作区、依赖、适用的实施评审结论、用户验收与落地事实 |
+| Plan 文档与 Task 勾选 | `.wopal-space/plans/<project>/`（含 `done/`）+ `wopal-plan/v1` | `dev-flow` 契约 | Task 定义、稳定 ID 与 `- [ ] Done` / `- [x] Done` 进度只来自 Plan 文档自身；Agent 直接编辑并按批准、已验证任务批次及收尾里程碑提交空间根仓库，CLI 只读 |
+| Flow Graph 交付节点 | `.wopal-space/flow-graph.json` | `dev-flow` 公共交付 SOP + `wopal space df` | 空间根仓库按关键里程碑提交；记录交付状态、目标分支、工作区、依赖、适用的实施评审结论、用户验收与落地事实 |
 | 设计现状 | `docs/**/DESIGN*.md` | `dev-doc-master` 契约 | 只写已交付、经核实的现实；未落地方案不预写 |
 | 归档冻结 | `archived/<class>/` 路径 + `Archived` 行 | 归档流程 | 冻结后字节稳定，不再接受任何内容改动 |
 | 能力装配 | `assembly/archetypes/*.yaml` | 装配单 | 引用的每个技能、命令、规则、插件都必须在同一棵树里存在 |

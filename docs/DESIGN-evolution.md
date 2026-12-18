@@ -1,7 +1,7 @@
 # DESIGN — Evolution Loop
 
 > **Status**: Active
-> **Updated**: 2026-12-17
+> **Updated**: 2026-12-18
 > **Parent**: `./DESIGN.md`（ontology overall design: Module Architecture section）
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
@@ -69,7 +69,7 @@ Ontology 以「中央能力池 + 空间装配 worktree」模型承载能力演�
 
 新决策存于本体仓库 `docs/proposals/{lifecycle}/{class}/`，随 Git 分发；统一 `proposed`、`approved`、`implemented`、`rejected`，归档冻结，查询只接受统一提案格式。实施不写 Stage 或 Task。CLI 的 `space proposal list/view` 不依赖交付节点。见[统一 Proposal 与本体进化流程](./proposals/implemented/process/2026-12-01-unify-proposal-flow.md)。
 
-Flow Graph 记录 `pending` → `implementing` → `validating` → `done`、真实工作身份、评审版本、评审与验收事实及落地结果；返工退到 `implementing` 时清除旧结论。主控用 `space df create/update/remove/status` 操作，本体 Git 写入由原生 Git 完成。Graph 不控制流程，不签发授权，不运行 Git。同一本体 Git common dir 上只有新流程受管写入口工作；Plan 文档为 `wopal-plan/v1`，Task 定义和 `- [ ] Done` / `- [x] Done` 勾选进度归文档自身，交付节点状态归 Flow Graph。
+Flow Graph 记录 `pending` → `implementing` → `validating` → `done`、真实工作身份、评审版本、评审与验收事实及落地结果；返工退到 `implementing` 时清除旧结论。主控用 `space df create/update/remove/status` 操作，本体 Git 写入由原生 Git 完成；主控按公共交付 SOP 在空间根仓库提交 Graph 和 Plan 的关键里程碑。Graph 不控制流程，不签发授权，不运行 Git。同一本体 Git common dir 上只有新流程受管写入口工作；Plan 文档为 `wopal-plan/v1`，Task 定义和 `- [ ] Done` / `- [x] Done` 勾选进度归文档自身，交付节点状态归 Flow Graph。
 
 ### Isolation and validation
 

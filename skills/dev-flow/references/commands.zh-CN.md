@@ -36,6 +36,7 @@ JSON
 wopal space df remove <id> --revision <rev> --reason completed --confirm --json
 ```
 
+- Graph 写入不等于 Git 提交；主控按[交付指南](delivery.zh-CN.md#交付记录的-git-保存)在里程碑保存，移除节点前必须确认完整记录已提交。
 - `--confirm` 是明确写入请求，不代替用户批准；失败返回稳定错误码（如 `DF_REVISION_CONFLICT`、`DF_TRANSITION_INVALID`、`DF_DEPENDENCY_UNSATISFIED` 等），先重读 `status` 再核对事实。
 - 在动手更新前核对相应的授权和证据。只有用户明确确认本次验收并授权收尾，才把节点记为 `done`。
 - 状态仅 `pending → implementing → validating → done`；`validating` 可退回 `implementing` 并清除旧 `reviewResult` / `userAcceptance`。

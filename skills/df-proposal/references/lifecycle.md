@@ -195,10 +195,10 @@ Keep the body and sections as they stood at archiving, plus the `Archived` line.
 
 1. Confirm the user explicitly agreed, and what scope they agreed to.
 2. Confirm that the text being approved is the version the current `## Review` covers, or that the user explicitly authorized skipping pre-implementation review and header `Review: SKIPPED` records the authorizing party, scope, and basis. After a material revision, old verdicts do not stand for the changed text: the user decides whether to re-review, who reviews, or whether to skip it with its basis; the user's decision to skip still leads to the same separate approval. After approval, follow the user’s decision about changes.
-3. Add `Approved`, `Authorized scope`, `Delivery`.
+3. Preserve the actual review details and disposition under the `dev-flow` Git checkpoint rules, then add `Approved`, `Authorized scope`, `Delivery`.
 4. Set `Status` to `approved` and remove the detailed `## Review` section in the same change; keep the resolved `Review: PASS` or explicitly authorized `Review: SKIPPED` and its basis.
 5. **Keep the location**: it stays in `proposed/<class>/`.
-6. **Commit the approved Proposal before creating the delivery branch or worktree.** Commit it on the integration branch so it becomes part of the delivery baseline.
+6. **Commit the approved Proposal at approval.** Commit it on its owning integration branch so it becomes part of the later delivery baseline; do not wait for branch or worktree creation. Separately save the Graph when queueing is authorized.
 
 ### `approved` → `proposed` (the user explicitly asks to return)
 
