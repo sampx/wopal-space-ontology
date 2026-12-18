@@ -12,7 +12,7 @@ description: >
 
 # df-proposal — Business Proposals
 
-A Proposal records the **determinate target solution, important decisions, and acceptance criteria** of a change. Settle the solution before writing the Proposal specification. The user owns product and architectural decisions; the agent investigates facts, analyzes options, recommends, and records accurately.
+A Proposal is the **target design specification** for a change: concrete contracts, material decisions, and acceptance criteria. The agent proactively investigates, analyzes, initiates design discussion, and records confirmed specifications incrementally; the user decides material design tradeoffs.
 
 ## Responsibility and authority
 
@@ -26,7 +26,7 @@ A Proposal records the **determinate target solution, important decisions, and a
 
 DESIGN is the formal design document. A proposal establishes a design or changes one. During proposal work, read applicable DESIGNs and GLOSSARY, analyze constraints, and settle the target solution. **Record undelivered target contracts and changed terminology in the Proposal only.** Do not pre-write project/module present-state DESIGN or link back from it to unimplemented or rejected Proposals. After verified implementation, `df-implement` synchronizes present-state documents under `dev-doc-master`.
 
-An approved Proposal owns the target only for the authorized change; unchanged architecture, contracts, and engineering rules remain binding. Settle design decisions and leave internal implementation free.
+An approved Proposal owns the target only for the authorized change; unchanged architecture, contracts, and engineering rules remain binding. Settle design contracts and leave internal implementation free. Public APIs, inter-module interfaces, data models and behavior rules are design, not coding choices delegated to implementers.
 
 ## When a Proposal is required
 
@@ -43,8 +43,8 @@ Enter at the stage the user requests; simple approval, migration, or fact mainte
 | Stage | Core work | Output or completion |
 |---|---|---|
 | 1. Investigate | Determine need and ownership; verify facts, decisions, governing constraints | Problem and design basis understood |
-| 2. Discuss | Model domain, discuss decision dependencies in rounds, test scenarios and risks | All material decisions settled |
-| 3. Write | Synthesize Proposal specification, acceptance and verification boundaries; self-check | `Status: proposed` |
+| 2. Discuss and write | Discuss in rounds and record confirmed contracts incrementally; use temporary notes while not suitable for drafting | Draft matures |
+| 3. Finalize | Complete specifications and acceptance, self-check and confirm the whole design | Review-ready `Status: proposed` |
 | 4. Review | The coordinator confirms with the user whether to review and who reviews; when arranged, `df-proposal-review` reviews independently and material findings are resolved; an explicit user skip records its basis | Ready for user decision |
 | 5. Approve | User approves scope and selects Delivery; commit approved record | `Status: approved` |
 | 6. Deliver | Route implementation; maintain explicitly authorized adjustments | Evidence matches authorization |
@@ -54,7 +54,7 @@ Rejection and archiving follow the lifecycle rules. A Proposal carries no Plan/T
 
 ## Investigate and discuss the solution
 
-For a new Proposal investigation or discussion, read `references/discussion.md`; select applicable domains from `references/practices.md`. Verify an already settled solution without repeating the interview.
+For a new Proposal investigation or discussion, read `references/discussion.md`; select applicable domains from `references/practices.md`. For a new Proposal or material revision, proactively investigate and raise evidence-based open decisions without waiting for the user to prompt discussion. Verify settled decisions and contracts without asking again; draft directly when no material choice remains.
 
 ### Investigate the basis
 
@@ -71,13 +71,13 @@ For a new Proposal investigation or discussion, read `references/discussion.md`;
 - Build a decision tree and settle upstream decisions first. Ask only independent questions whose prerequisites are settled. Prefer one question at a time; if you group them, ask no more than three.
 - Number questions, state the decision, meaningful tradeoffs, recommended answer, and reason. Prefer questions a simple "yes" can confirm; investigate verifiable facts yourself.
 - Wait for answers after each round, establish which decisions are actually settled, and recompute downstream questions. Unanswered or ambiguous decisions remain open. Capture decisions, necessary rationale, terms, and unresolved questions as they emerge.
-- Use permitted temporary records for long discussions; notes are not formal Proposals or implementation authority.
+- Turn each user-confirmed batch into concrete specifications and update the draft or temporary decision notes as directed by the discussion guide; do not wait for the entire discussion to end.
 
-Completion: every material target decision is settled; key scenarios and boundaries have answers; critical feasibility has evidence; major risks have contractual controls or explicit user acceptance. Recap the solution to confirm shared understanding; do not repeat explicit confirmation already given. Return to discussion for any material unresolved decision rather than inventing one while writing.
+Review readiness: all material decisions and applicable contracts are settled, key scenarios and feasibility have answers, and risks are addressed. Reconcile the full draft and confirm shared understanding without repeating explicit confirmations. Return to discussion for unresolved material choices instead of inventing answers.
 
 ## Write the Proposal specification
 
-Before writing, read `references/specification.md` and `references/lifecycle.md`; use `templates/proposal-proposed.md`. Writing synthesizes settled decisions, not a new selection exercise.
+Before writing, read `references/specification.md` and `references/lifecycle.md`; use `templates/proposal-proposed.md`. Write confirmed target contracts incrementally without assuming answers to open choices; integrate and check the whole draft at finalization.
 
 ### Body structure
 
@@ -94,7 +94,7 @@ Keep fixed headings in English and body prose in the user's preferred language. 
 
 ### Contracts and decisions
 
-Use the five-point coverage standard in `dev-doc-master/references/design-project-guide.md` for material capabilities and flows: actor/trigger, collaboration/sequence, permissions/invariants, state/side effects, complete failure outcomes/recovery. Apply relevant aspects without requiring unrelated headings; use domain practices for specific coverage.
+Use the five-point coverage standard in `dev-doc-master/references/design-project-guide.md` for material capabilities and flows: actor/trigger, collaboration/sequence, permissions/invariants, state/side effects, complete failure outcomes/recovery. Specify applicable concrete contracts under `specification.md` and `practices.md`; design principles do not replace specifications. Do not require irrelevant headings.
 
 Record the choice itself in the target solution. Separate rationale is useful when a choice is costly to reverse, puzzling without context, and involved real tradeoffs. Rejected alternatives are not implementation options. Eliminate avoidable risks, make mitigations verifiable contracts, and explicitly seek user acceptance of material residual risks and costs. Omit resolved discussion that adds no lasting value.
 
@@ -133,7 +133,7 @@ Read `references/lifecycle.md` for creation, approval, migration, or link mainte
 
 | Directory | Status | Entry condition |
 |---|---|---|
-| proposed/ | proposed | Proposal written |
+| proposed/ | proposed | Unapproved draft or finalized proposal awaiting approval; readiness follows the discussion guide |
 | proposed/ | approved | Explicit user approval; authorization fields recorded |
 | implemented/ | implemented | Full delivery, user acceptance, and explicit authorization to close |
 | rejected/ | rejected — reason | The user explicitly abandons the entire undelivered Proposal |
@@ -143,7 +143,7 @@ Archiving does not introduce another Status. Rejection and record deletion are s
 
 ## Approval and delivery
 
-Once the user approves, confirm the approved text is the version the current `## Review` covers. After a material revision, the old verdict does not stand for the changed text; the user decides whether to re-review (and who reviews) or to skip pre-implementation review with its basis recorded (authorizing party, scope, and basis). Either way the user still approves explicitly. Then add `Approved: YYYY-MM-DD — <approver>`, `Authorized scope` (including explicit exclusions), and `Delivery`; in the same change remove the detailed `## Review` section at the end. Set approved and retain the proposed path. The final `Review` is `PASS` after review findings are resolved or `SKIPPED` for an authorized pre-implementation skip; keep the retrievable basis.
+Check approval conditions under `references/lifecycle.md`. Do not approve an unfinished specification or acceptance criteria, even when review is skipped. Once the user approves, confirm the approved text is the version the current `## Review` covers. After a material revision, the old verdict does not stand for the changed text; the user decides whether to re-review (and who reviews) or to skip pre-implementation review with its basis recorded (authorizing party, scope, and basis). Either way the user still approves explicitly. Then add `Approved: YYYY-MM-DD — <approver>`, `Authorized scope` (including explicit exclusions), and `Delivery`; in the same change remove the detailed `## Review` section at the end. Set approved and retain the proposed path. The final `Review` is `PASS` after review findings are resolved or `SKIPPED` for an authorized pre-implementation skip; keep the retrievable basis.
 
 ### Re-reviewing after approval
 

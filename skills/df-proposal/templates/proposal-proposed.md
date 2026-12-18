@@ -7,7 +7,7 @@ Status: proposed
 - **Review**: PENDING
 - **Verification**: PENDING
 
-<!-- Resolve material design decisions before writing the formal specification per specification.md. Use the user's preferred language and determinate target-state prose. Progress belongs to Plans and Issues. -->
+<!-- Record confirmed contracts in batches under discussion.md; finalize under specification.md. Resolve material open choices before review. Use the user's preferred language and determinate target-state prose. Progress belongs to Plans and Issues. -->
 
 <!-- Scope a project Proposal to one project, including ontology. A product Proposal coordinates multiple projects, each with its own child Proposal. Dependencies grant no write authority. Implementation progress belongs to Flow Graph or Plan. For ontology, cover capability ownership and Assembly Intent when relevant. -->
 <!-- Keep Review and Verification from creation through closeout: the reviewer writes a real verdict as PASS / REVISE / BLOCK — YYYY-MM-DD and records it in the stage details; only explicitly authorized pre-implementation Review may be SKIPPED — YYYY-MM-DD with a retrievable basis; work started from a Proposal requires independent implementation review and the coordinator finalizes passing stages after resolving findings. New drafts and approved documents awaiting review keep PENDING when no current conclusion exists. At approval remove the Review detail; at final closeout remove the Review and Verification detail; for a partial delivery add - **Scope**: partial — <covered range> directly after Verdict and keep the header Verification as PENDING until full delivery. An ordinary small fix that updates this document still requires no independent review and does not change this field contract. -->
@@ -22,7 +22,7 @@ Status: proposed
 
 ## Proposal
 
-<!-- Determinate target design. Organize bespoke sections by domain per practices.md; define applicable behavior, responsibilities, interfaces, rules, state, and failure outcomes. Put risk controls in the design. -->
+<!-- Determinate target design. Organize bespoke sections by domain per practices.md; specify new or changed behavior, responsibilities, interfaces (API/signature, input/output), data/config shapes, states, rules and failures, not just principles. Put risk controls in the design. -->
 
 ## Design Decisions
 

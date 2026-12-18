@@ -1,6 +1,6 @@
 # Proposal specification
 
-A Proposal is the target authority for the approved change, not a research report or implementation task list. Determine the design, leave implementation free: independent implementers should derive materially equivalent designs from the Proposal and its referenced constraints without choosing unauthorized product or architectural alternatives.
+A Proposal is the target authority for the approved change, not a research report or implementation task list. Settle design contracts, leave internal implementation free: independent implementers should derive materially equivalent, compatible designs from the Proposal and its binding references.
 
 ## Design basis and target solution
 
@@ -8,11 +8,13 @@ In Design Basis, reference applicable authoritative documents and relevant secti
 
 State the problem and target outcome from the user's perspective: who needs to accomplish what, why it matters, and what success looks like. Enumerate affected usage scenarios with actor, goal, prerequisites, normal path, variants, and material failure paths; cover every materially distinct user need rather than a couple of representative examples. Use role-goal-value stories or Given/When/Then when they expose omissions; no separate stories heading is required.
 
-Organize the Proposal around actual domain concepts with bespoke sections rather than a fixed technical outline. State delivery boundaries, deliberate exclusions, and preserved behavior. Reference unchanged contracts; specify new or changed contracts and their system relationships, including settled modules, interfaces, architecture, data structures, interactions, and rules. Keep technical details only where they determine the design: source paths locate evidence or authority, not a fixed target file inventory; class, function, and task lists cannot replace design. If a state diagram, data shape, interface signature, or short prototype fragment expresses a contract more precisely than prose, include just the decision-bearing part and identify its origin; the prototype is not the implementation.
+Organize the Proposal around actual domain concepts with bespoke sections rather than a fixed technical outline. State delivery boundaries, deliberate exclusions, and preserved behavior. Reference unchanged contracts; specify new or changed contracts and their system relationships, including settled modules, interfaces, architecture, data structures, interactions, and rules. Keep technical details only where they determine the design: source paths locate evidence or authority, not a fixed target file inventory; class, function, and task lists cannot replace design. Use state diagrams, data shapes, interface signatures or short fragments where they specify contracts more precisely than prose. Distinguish normative definitions from illustrative examples; prototypes are not implementation.
 
 ## Contract coverage
 
-Load the five-point coverage standard in `dev-doc-master/references/design-project-guide.md` and apply it to each material target capability and flow without claiming delivery. Use `practices.md` for applicable domain-specific details, not mandatory headings. Follow existing DESIGN and glossary vocabulary; define changed terms in the target.
+Apply the five-point standard in `dev-doc-master/references/design-project-guide.md` and specify the applicable new or changed contracts from `practices.md`; neither impose irrelevant headings nor duplicate unchanged contracts. Follow existing DESIGN and glossary vocabulary; define changed terms in the Proposal.
+
+Turn each material decision into implementable specifications, not merely principles, goals or acceptance intentions. For public or inter-module interfaces, configuration, data, states and protocols, specify actual identifiers, fields or types, semantics, constraints, defaults, failures and compatibility as applicable, or reference a binding unchanged contract. Do not defer these design choices to Plan or coding. Private functions, file splits and algorithms that do not affect contracts remain implementation choices.
 
 ## Important design decisions and risks
 
@@ -28,6 +30,6 @@ Cover every important new or changed contract and affected existing invariant, i
 
 ## Specification self-check
 
-Writing synthesizes settled conclusions, not new design choices. Reconcile the specification against confirmed decisions and discussion notes: every material decision has an explicit location in the body or a valid authority reference; every critical contract has acceptance coverage; unchanged architectural constraints and deliberate exclusions remain intact. Use determinate, affirmative, concrete target-state prose: who owns what, under which conditions, with what result. Use examples or condition tables where abstract phrasing admits different interpretations.
+Write each confirmed batch without inventing design choices; reconcile the whole specification at finalization. Reconcile the specification against confirmed decisions and discussion notes: every material decision has an explicit location in the body or a valid authority reference; every critical contract has acceptance coverage; unchanged architectural constraints and deliberate exclusions remain intact. Use determinate, affirmative, concrete target-state prose: who owns what, under which conditions, with what result. Use examples or condition tables where abstract phrasing admits different interpretations.
 
 Simulate an independent implementer who was not in the discussion: reading only the Proposal and referenced documents, can they derive materially equivalent responsibilities, interfaces, state, and behavior? If an answer affecting the design still needs guessing, return to discussion rather than inventing a default. Resolve omissions, weakened requirements, unauthorized expansion, terminology conflicts, risk controls, and unfalsifiable acceptance before independent review. Self-check is not independent review or user approval.

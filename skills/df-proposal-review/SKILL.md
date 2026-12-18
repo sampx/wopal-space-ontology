@@ -37,7 +37,7 @@ Reuse applicable mechanical gates (`python3 .wopal/skills/dev-flow/scripts/verif
 
 | Check | Focus |
 |---|---|
-| P1 Determinate design and contracts | Settled material decisions, consistent domain model, scope and exclusions, complete applicable contracts; no material choice left to the implementer |
+| P1 Determinate design and contracts | Settled material decisions, consistent domain model, scope and exclusions, concrete applicable new or changed contracts per `specification.md` and `practices.md`; no material choice left to the implementer |
 | P2 Single-project ownership, design basis and feasibility | Applicable architecture and terminology, inherited or explicitly changed decisions, verified facts, single-project write scope, and viable paths |
 | P3 Decisions and historical integrity | Final choices and material rationale; discarded options are not implementation alternatives; use df-proposal for supersession and historical protection |
 | P4 Acceptance and risk resolution | Each material contract and affected invariant has falsifiable acceptance at a sufficient boundary; mitigations are contractual, residual risks explicitly addressed |

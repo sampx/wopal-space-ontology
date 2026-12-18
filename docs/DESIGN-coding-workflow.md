@@ -117,7 +117,7 @@ proposed ──确认评审安排、用户批准──▶ approved ──全范�
 
 | 状态 | 位置 | 迁移条件 |
 |---|---|---|
-| `proposed` | `proposed/<class>/` | 文件写完即停在此态，等待用户阅读 |
+| `proposed` | `proposed/<class>/` | 未批准的草稿或已定稿提案；实质设计未决时不可送审或批准 |
 | `approved` | `proposed/<class>/` | 方案评审通过或用户明确跳过，再由用户批准；文件留在原目录 |
 | `implemented` | `implemented/<class>/` | 批准范围全部交付、验收和验证通过，用户明确同意收尾；改写为现在时 |
 | `rejected` | `rejected/<class>/` | 用户明确放弃整项未交付 Proposal 时迁入，保留提案身份和 `Status: rejected — <一行理由>`；删除另行授权 |
@@ -157,6 +157,8 @@ proposed ──确认评审安排、用户批准──▶ approved ──全范�
 | `implemented/` | `## Problem`、`## Design Basis`、`## Decision`、`## Consequences` | `## Proposal`、`## Plan`、`## Migration plan`、`## Acceptance criteria` |
 | `rejected/` | `## Problem`、`## Design Basis`、`## Proposal` | — |
 | `archived/` | 不校验骨架（正文冻结） | — |
+
+Agent 主动调查并分轮讨论，逐批将用户确认的设计契约落实到有效提案草稿；范围或契约尚不足以入稿时记临时讨论决议。送审前按 `df-proposal` 核对全部适用目标规格与验收；原则不能替代接口、数据及行为契约。
 
 `## Design Decisions` 按需记录有长期价值的最终选择及理由。风险控制写进目标契约及验收；迁入 `implemented/` 时 `## Proposal` 改为 `## Decision`，仅仍生效的剩余风险与代价写入 `## Consequences`，保留设计依据与重要决策。
 
@@ -293,7 +295,7 @@ python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan 路径> [--project <
 
 生效规则：
 
-1. **未落地不预写**：未交付的方案不进现状 DESIGN；提案阶段只动 `proposals/proposed/`。
+1. **未落地不预写**：未交付的方案不进现状 DESIGN；目标规格写入 `proposals/proposed/`，设计尚不成熟时可用临时讨论决议。
 2. **已实施决定不可原地改写**：任何改变默认值、边界或决策的调整都必须新建提案；事实漂移才允许原地同步。
 3. **`archived/` 永久冻结**：任何内容改动（含"顺手修正路径"）都是违规。
 4. **批准不可伪造**：Agent 不得代填 `Approved`、`Authorized scope`、`Delivery`；没有用户明确同意就只能停在 `proposed`。

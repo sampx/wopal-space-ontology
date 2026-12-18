@@ -193,7 +193,7 @@ Keep the body and sections as they stood at archiving, plus the `Archived` line.
 
 ### `proposed` → `approved`
 
-1. Confirm the user explicitly agreed, and what scope they agreed to.
+1. Confirm the target contracts and acceptance are finalized under the discussion guide, with no material open choice; confirm explicit user approval and scope. Skipping review does not waive specification readiness.
 2. Confirm that the text being approved is the version the current `## Review` covers, or that the user explicitly authorized skipping pre-implementation review and header `Review: SKIPPED` records the authorizing party, scope, and basis. After a material revision, old verdicts do not stand for the changed text: the user decides whether to re-review, who reviews, or whether to skip it with its basis; the user's decision to skip still leads to the same separate approval. After approval, follow the user’s decision about changes.
 3. Preserve the actual review details and disposition under the `dev-flow` Git checkpoint rules, then add `Approved`, `Authorized scope`, `Delivery`.
 4. Set `Status` to `approved` and remove the detailed `## Review` section in the same change; keep the resolved `Review: PASS` or explicitly authorized `Review: SKIPPED` and its basis.
