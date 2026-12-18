@@ -518,6 +518,9 @@ def check_review_fields(content: str, require_fields: bool = False) -> list[str]
 
     parsed_fields: dict[str, tuple[str, str | None] | None] = {}
     for field in ("Review", "Verification"):
+        allowed = "PENDING or PASS/REVISE/BLOCK \u2014 YYYY-MM-DD"
+        if field == "Review":
+            allowed += ", or SKIPPED \u2014 YYYY-MM-DD"
         hits = meta[field]
         if len(hits) > 1:
             issues.append(
@@ -528,17 +531,15 @@ def check_review_fields(content: str, require_fields: bool = False) -> list[str]
         if not hits:
             if require_fields:
                 issues.append(
-                    f"Missing header field '{field}'; expected PENDING, "
-                    "PASS/REVISE/BLOCK \u2014 YYYY-MM-DD, or SKIPPED \u2014 YYYY-MM-DD"
+                    f"Missing header field '{field}'; expected {allowed}"
                 )
             parsed_fields[field] = None
             continue
         line_number, value = hits[0]
         kind, verdict = _parse_field_value(value)
-        if kind == "invalid":
+        if kind == "invalid" or (field == "Verification" and kind == "skipped"):
             issues.append(
-                f"[L{line_number}] Invalid '{field}' value '{value}'; expected PENDING, "
-                "PASS/REVISE/BLOCK \u2014 YYYY-MM-DD, or SKIPPED \u2014 YYYY-MM-DD"
+                f"[L{line_number}] Invalid '{field}' value '{value}'; expected {allowed}"
             )
             parsed_fields[field] = None
         else:
@@ -648,7 +649,7 @@ def check_review_fields(content: str, require_fields: bool = False) -> list[str]
                     )
         if verification_field is not None:
             kind, verdict = verification_field
-            if kind in ("pending", "skipped"):
+            if kind == "pending":
                 if verification_section is not None:
                     add_mismatch(
                         f"Verification is {kind.upper()} but '## Review and Verification' "
@@ -697,7 +698,7 @@ def check_review_fields(content: str, require_fields: bool = False) -> list[str]
             elif kind == "verdict" and verdict in _UNRESOLVED_VERDICTS:
                 add_mismatch(
                     f"Verification cannot be '{verdict}' once Status is done; "
-                    "record the passing verification or an authorized SKIPPED",
+                    "record the passing verification after review findings are resolved",
                     verification_field_line,
                 )
     else:

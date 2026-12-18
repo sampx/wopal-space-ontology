@@ -1,7 +1,7 @@
 # DESIGN — Coding Workflow
 
 > **Status**: Active
-> **Updated**: 2026-12-17
+> **Updated**: 2026-12-18
 > **Parent**: `./DESIGN.md`（ontology overall design: Module Architecture section）
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
@@ -21,7 +21,7 @@
 
 实施与实施后评审两个流程技能的**现状契约**（授权输入、隔离工作树入口、交付门禁、对抗式评审范围）也由本模块描述，并消费 `dev-flow` 的交付节点与进度契约：
 
-- **实施** `df-implement`：四类授权来源统一输入，Direct 默认隔离实施，按普通项目或本体选择入口，交付出口跑覆盖整次交付基线的机械门禁，交付报告携带必填 `DESIGN Sync` 证据块。
+- **实施** `df-implement`：四类授权来源统一输入，普通项目和本体按各自的隔离入口实施。是否独立评审按交付路径区分：通过 Proposal 或 Plan 启动时必须独立实施评审和验证。普通项目的即时优化、小修和直接委托修复的 Issue 不强制评审；实施出口跑适用的机械门禁和受影响的验证，报告携带 `DESIGN Sync` 证据块。
 - **实施后评审** `df-implement-review`：提供实施评审和全仓审计两种模式，独立检查代码正确性、代码规范性和交付质量。
 
 `Owned Here`：以上技能的流程契约、目录契约、校验规则与相互路由边界，以及 `dev-flow` 的授权分流、Plan 文档格式、Issue 归属和 Flow Graph 交付事实契约；`dev-flow` 没有 Plan 生命周期状态机，`df-implement` / `df-implement-review` 不含自有状态机，本模块只约束其输入输出契约与路由位置。
@@ -41,7 +41,7 @@
 |---|---|---|---|
 | `dev-doc-master` | 编写、更新、按模块拆分或校验 PRD、产品 DESIGN、项目/模块现状 DESIGN 及领域术语表 GLOSSARY | `/cupdate-prd`、`/cupdate-design` | `skills/dev-doc-master/scripts/verify-docset.py` |
 | `df-proposal` | 分析讨论设计、编写确定的目标规格、判断是否需要 Proposal、记录批准与 `Delivery`、迁移或归档已交付决策 | `/cupdate-proposal` | `skills/df-proposal/scripts/verify-proposals.py` |
-| `dev-flow` | 统一开发入口：按真实授权来源分流 Direct、Issue 与 Plan，组织 Plan 与 Issue，记录 Flow Graph 交付事实，并运行只读 Plan 文档校验 | 无独立命令，由请求方直接加载 | `skills/dev-flow/scripts/verify-plan.py` |
+| `dev-flow` | 统一开发入口：按真实授权来源分流直接实施的小修、Proposal 与 Plan，组织 Plan 与 Issue，记录适用的 Flow Graph 交付事实，并运行只读 Plan 文档校验 | 无独立命令，由请求方直接加载 | `skills/dev-flow/scripts/verify-plan.py` |
 | `df-proposal-review` | 实施前独立评审 Plan、本体进化提案、业务 Proposal、设计文档 | 无独立命令，由请求方直接加载 | 复用 `verify-plan.py`、`verify-proposals.py` 与 `verify-docset.py`，自身不带脚本 |
 | `df-implement` | 实施已批准 Proposal（`Delivery: direct`）、明确 Issue、既定设计内的明确用户请求或 Plan Task：实施代码、测试，维护 Proposal 并依次同步现状 DESIGN 与各层级规约 | 无独立命令，由请求方直接加载 | 复用上述校验器，自身不带脚本 |
 | `df-implement-review` | 独立评审和验证指定变更或完整交付，或审计指定仓库或目录的当前质量 | 无独立命令，由请求方直接加载 | 复用上述校验器，自身不带脚本 |
@@ -54,7 +54,7 @@ Coding 和 Content 默认装配这六个技能及共用的 `rules/testing.md`，
 
 评审先核查实质，再复用适用机械门禁。错误方案、关键目标或验收缺失、未授权的 Plan 范围、虚假证据，以及受评审现状 DESIGN 或各级规约违反权威技能 SOP、质量要求或相互不一致，判为 Blocker；非关键验证缺口、已授权调整尚未同步提案或有证据的冗余成本判为 Warning；合理技术建议为 Info。未验证事项不冒充缺陷或已通过。
 
-主控在提案或 Plan 准备好后，请用户确认是否评审和由谁来审。用户可以自行安排，或授权主控交接给指定的独立评审者。未确认时等待；评审通过或用户明确同意跳过后，仍须用户批准。需要复审或换人时同样由用户确认。正式评审者写自己的结论，不修订方案、不替用户审批。报告用简明的范围、结论、证据、影响和验收要求说明实际发现。
+主控在提案或 Plan 准备好后，请用户确认是否评审和由谁来审。用户可以自行安排，或授权主控交接给指定的独立评审者。未确认时等待；评审问题处置完成或用户明确同意跳过开工前评审后，仍须用户批准。需要复审或换人时同样由用户确认。正式评审者写自己的结论，不修订方案、不替用户审批。报告用简明的范围、结论、证据、影响和验收要求说明实际发现。
 
 ### `df-implement` Implementation Contract
 
@@ -72,7 +72,7 @@ Coding 和 Content 默认装配这六个技能及共用的 `rules/testing.md`，
 评审技能没有自有状态机。它的现状契约：
 
 - **实施评审**：以用户实施要求或相关 Proposal、Plan、Issue、设计规约和工程守则为依据，检查指定未提交变更、提交、PR 或完整交付。多提交交付覆盖完整基线，与交付出口 `--check-sync --base` 范围一致；检查变更的直接影响，不将无关历史技术债列为交付缺陷。
-- **提案交付的评审和验证**：实施完成且约定的技术检查已跑完，主控报告候选版本、验证证据和缺项，请用户确认独立评审者，再按确认的安排交接。评审者核查并写回自己的结论，不代实施者修改成果。独立实施评审默认必做。用户明确要求对本次交付例外时，主控记录跳过依据，技术检查、用户验收、合入授权和主干验证照常。
+- **走 Proposal 或 Plan 的实施评审和验证**：实施完成且约定技术检查已跑完，主控报告候选版本、证据和缺项，请用户确认独立评审者后交接。必做独立实施评审，评审者写回实际结论，不代实施者修改成果。Blocker 必须解决并验证，Warning 修复或由用户明确接受。全部发现处置且必要验证通过后，主控记录评审阶段通过。普通项目由用户直接交办的小修不强制派审或记录该阶段。
 - **全仓审计**：以指定仓库或目录的当前代码、设计规约和工程守则为依据，检查现有缺陷、规范问题及技术债，不要求存在 diff 或 Proposal，不作交付通过裁决。
 - **三个维度**：代码正确性、代码规范性、交付质量。交付质量检查测试及验证证据、适用的 Proposal、DESIGN、术语表和工程守则；实施评审核实完整基线上的文档同步门禁及纯内部重构豁免。分别引用 `df-proposal`、`dev-doc-master`、`space-master` 和 `rules/testing.md` 的权威要求。
 - **严重度**：按技能中的三维度定级表判断实际影响和强制要求；一个问题只报告一次，取满足的最高级别。严重缺陷、强制标准违约及虚假验证为 Blocker，非关键缺陷和有实际维护影响的问题为 Warning，非缺陷的可选优化为建议。
@@ -145,9 +145,9 @@ proposed ──确认评审安排、用户批准──▶ approved ──全范�
 
 ### Review and Verification Metadata
 
-新建提案和 Plan 时，两项都写 `PENDING`。没有当前阶段适用的结论就保持 `PENDING`。评审者将真实结论写为 `PASS`、`REVISE` 或 `BLOCK`，带 `— YYYY-MM-DD`，并写入阶段详情。只有用户明确授权跳过时，主控才写 `SKIPPED — YYYY-MM-DD` 并留下可查依据。`Verification: SKIPPED` 只表示不做独立评审，不表示技术验证或用户验收通过。
+新提案和 Plan 的两项头部字段都写 `PENDING`；批准时尚无实施评审结论，`Verification` 保持 `PENDING`。评审者将本轮真实裁决写为 `PASS`、`REVISE` 或 `BLOCK`，带 `— YYYY-MM-DD`，并写入详情。只有开工前 `Review` 可由用户授权跳过，主控写 `SKIPPED — YYYY-MM-DD` 并留下依据。走 Proposal 或 Plan 的工作必须独立实施评审，`Verification` 不接受 `SKIPPED`；这两个字段和校验规则不因普通项目的小修编辑文档而改义或放宽。
 
-每阶段只保留最新一轮详情。批准移除 `## Review`，最终收尾移除 `## Review and Verification`，两项头部字段继续保留。批准后复审仍须用户确认，可在原状态补评；仅按用户明确指示退回待批准，退回时头部结论改为 `PENDING` 并移除不再适用的详情，旧证据留在 Git 历史和交付记录。不同版本的旧结论不能替代当前结果。详情首行只有一个明确裁决；已完成记录不能保留 `BLOCK` 或 `REVISE` 作为结论，已批准或已实施记录的失败裁决必须配有对应详情。分批交付的 `- **Scope**: partial — <覆盖范围>` 紧接 `- **Verdict**:` 行，局部通过不等于整项提案通过。
+每阶段只保留最新一轮详情。Blocker 解决并验证、Warning 修复或由用户接受且必要验证通过后，该评审阶段通过。批准或收尾时主控记录最终 `PASS`（开工前也可保留已授权的 `Review: SKIPPED`），移除对应详情，原裁决及处置依据可追溯。批准后复审由用户确认；仅按用户明确指示退回待批准。分批交付的局部详情以 `- **Scope**: partial — <覆盖范围>` 紧接 Verdict 行，整项未通过前 `Verification` 保持 `PENDING`。
 
 ### Body Skeleton
 
@@ -179,7 +179,7 @@ Plan 文档由 Agent 直接编辑，CLI 只提供 `wopal space plan list/view` �
 
 ### Flow Graph Delivery Facts
 
-Flow Graph 位于 `<space>/.wopal-space/flow-graph.json`（schema `wopal-flow-graph/v1`），是本地运行态，不纳入 Git。每个节点代表一次独立验收和正式交付：状态只能 `pending → implementing → validating → done`，`validating` 可退回 `implementing`；`source`、`projectId`、`workflowMode` 创建后不可变，节点 ID 不复用。`source` 规范定位串为 `proposal:<projectId>:<name>`、`issue:<host>/<owner>/<repo>#<number>` 或普通 Direct 的 `request:<opaque-ref>`；`plan` 模式禁止 `request`，本体只允许 `proposal`。Plan 模式下 `planIds` 至少一项，同一节点关联的多个 Plan 必须同属一个项目、共享同一规范 `Source` 且共享工作区、评审、用户验收和正式交付；不同 Proposal 或 Issue 分别建节点。
+Flow Graph 位于 `<space>/.wopal-space/flow-graph.json`（schema `wopal-flow-graph/v1`），是本地运行态，不纳入 Git。每个节点代表一次需独立实施评审的验收和正式交付，用于已登记实施的 Proposal 或 Plan；普通项目直接交办的小修和 Issue 修复不登记本流程：状态只能 `pending → implementing → validating → done`，`validating` 可退回 `implementing`；`source`、`projectId`、`workflowMode` 创建后不可变，节点 ID 不复用。`source` 规范定位串为 `proposal:<projectId>:<name>`、`issue:<host>/<owner>/<repo>#<number>` 或普通 Direct 的 `request:<opaque-ref>`；`plan` 模式禁止 `request`，本体只允许 `proposal`。Plan 模式下 `planIds` 至少一项，同一节点关联的多个 Plan 必须同属一个项目、共享同一规范 `Source` 且共享工作区、评审、用户验收和正式交付；不同 Proposal 或 Issue 分别建节点。
 
 主控通过 `wopal space df status/create/update/remove` 读写，`--confirm` 是显式写入请求，不等于用户批准。`delivery` 只在 `done` 时存在，取 `merged`（含授权非隔离落地，带真实 `landedCommit`）、`pr`（带真实 `prUrl`）或 `no-change`（无 `landedCommit`）。交付范围或工作身份（`reviewCommit`、`targetBranch`、`planIds` 集合增删、`worktree` 的 `branch`/`baseCommit`/`relativePath`）变化时，旧 `reviewResult` 与 `userAcceptance` 必须在同一原子 patch 中一并清空并重新验证；仅顺序变化不失效。公共交付纪律、正式交付与恢复流程归 `skills/dev-flow/references/delivery.md`。
 
@@ -187,13 +187,15 @@ Flow Graph 位于 `<space>/.wopal-space/flow-graph.json`（schema `wopal-flow-gr
 
 开工前核对现状设计、已确认决定、授权与真实代码。普通项目目标完全落在既定决定内可按明确授权实施；新增、调整或推翻决定需新 Proposal，按用户确认的安排处理评审，再由用户批准。不能证实时先调查。本体修复和进化无条件采用本体 Proposal，纯维护沿用各自授权。
 
+通过获批 Proposal（`direct` 或 `plan`）或用户明确选择 Plan 的普通项目 Issue 启动的工作，必须独立实施评审和验证。用户随时提出的普通项目优化、小修小改或缺陷修复，以及直接委托修复的 Issue，在既定设计内按现有授权实施和验证，不强制评审，也不需要创建 Proposal、Plan 或 Flow Graph 节点。修改几条技能说明仍可能是同一个 Proposal 或 Plan 的交付，不能据此免除评审。用户另外安排的协作或评审按其安排执行。无论是否评审，受治理文档都遵守格式与同步门禁。
+
 交付记录具备如实完成的条件、全范围交付及验证通过、用户明确授权收尾后，才迁入 `implemented/`，清楚标明替代和保留关系。用户明确确认对象及保留内容后才可吸收到现行记录；保全有效决定、理由、剩余代价和风险、入链以及含批准/验收证据和 Git 版本的交付追溯。冻结历史不改，删除须获授权。单节点退出不否决整项提案。
 
-默认顺序是独立实施评审、用户验收、经授权合入、在实际合入提交上跑完整本地验证。普通项目合入目标主干；本体合入注册空间分支。用户明确要求先合入时，先通过实施评审，再经授权合入并跑主干验证，最后用户验收。未合入的 PR 不算交付，不放行依赖。主干验证失败时保留合入结果，报告失败，由用户决定返工或回退，不重复合入。
+走 Proposal 或 Plan 的默认顺序是独立实施评审、用户验收、经授权合入、在实际合入提交上跑完整本地验证。普通项目合入目标主干；本体合入注册空间分支。用户明确要求先合入时，先通过实施评审，再经授权合入并跑主干验证，最后用户验收。未合入的 PR 不算交付，不放行依赖。主干验证失败时保留合入结果，报告失败，由用户决定返工或回退，不重复合入。
 
-现有 Graph 的实施评审结果仅支持 `passed` 或 `failed`，进入 `done` 必须有真实的 `passed`。用户明确跳过实施评审时先说明这个限制。节点留在 `validating`，保留授权依据，不写通过、不迁移文档、不清理或放行依赖。提案和 Plan 的开工前评审跳过不受此限制。
+Flow Graph 的实施评审阶段结果仅支持 `passed` 或 `failed`。已登记的 Proposal 或 Plan 工作进入 `done` 仍须完成独立评审、处置发现并记录通过，不接受 `SKIPPED`。普通项目由用户直接交办的小修和 Issue 修复不登记此类节点。
 
-主控在收尾前复核从已评版本到收尾改动的差异、决定、证据和链接，并跑适用门禁。纯文档收尾不重跑完整实施评审；若发现行为或获批设计的实质改动，先停下，重新验证并请用户确认评审安排。Graph 写失败时先核对 Git、文档和记录，只补记、不重复合入。清理前确认没有他人工作或唯一副本。
+主控在收尾前核对已评版本到最终交付的差异、决定、证据和链接，跑适用门禁。评审后的小范围调整核验受影响合同、证据与直接影响，无需自动复审。实质改变关键合同、安全边界或使评审证据失效时，由用户确认必要的针对性复审。版本或工作身份变化时按 Graph 规则清空不再对应的结论，检查后记录仍适用的实际结论。完成文档收尾并记录 `delivery`、`done` 后，再安全清理工作区和分支，最后移除节点；清理失败保留 `done` 节点和现场。Graph 写失败时先核对 Git、文档和记录，只补记、不重复合入。
 
 ### Authorized Adjustments Before Acceptance
 
@@ -249,7 +251,7 @@ python3 skills/df-proposal/scripts/verify-proposals.py <proposals-root> [--requi
 - **归档不查出链**。`archived/` 只校验位置、`Status: implemented` 与 `Archived: YYYY-MM-DD`；历史快照允许指向已不存在的路径。
 - **统一当前格式**。所有非归档提案按当前骨架校验，`Design Basis` 必填；位置错误、根目录游离 Markdown、缺少头部元数据均失败，不跳过。归档正文保持冻结，不要求重写骨架。
 
-用 `--require-review-fields <提案路径>` 指定一份非归档提案按当前格式核对（路径从当前命令目录解析，目标不可用或归档返回退出码 2；显式指名的 `rejected/` 文件同样按严格字段检查，不再豁免）。批量检查仍兼容缺少新字段的既有提案；有字段就核对其合法性，不从缺项推断评审事实。完成态不得保留 `BLOCK` / `REVISE` 作为结论；详情首行只允许一个明确裁决；已批准或已实施记录出现失败裁决时必须保留对应详情。批准后的提案可临时保留一轮 `## Review`，且需排在 `## Review and Verification` 之前；分批交付保留局部 `## Review and Verification` 时，在 `- **Verdict**: …` 行紧接下一行写 `- **Scope**: partial — <覆盖范围>`，只允许一条规范行，整份头部 `Verification` 仍保持 `PENDING`。
+用 `--require-review-fields <提案路径>` 指定一份非归档提案按当前格式核对（路径从当前命令目录解析，目标不可用或归档返回退出码 2；显式指名的 `rejected/` 文件同样按严格字段检查，不再豁免）。批量检查仍兼容缺少新字段的既有提案；有字段就核对其合法性，不从缺项推断评审事实。仅 `Review` 可取 `SKIPPED`；完成态不得保留 `BLOCK` / `REVISE` 作为结论；详情首行只允许一个明确裁决；已批准或已实施记录出现失败裁决时必须保留对应详情。批准后的提案可临时保留一轮 `## Review`，且需排在 `## Review and Verification` 之前；分批交付保留局部 `## Review and Verification` 时，在 `- **Verdict**: …` 行紧接下一行写 `- **Scope**: partial — <覆盖范围>`，只允许一条规范行，整份头部 `Verification` 仍保持 `PENDING`。
 
 `--link-scope <docs-dir>`（可重复）把引用 Proposal 的外部文档一并纳入扫描，使移动或删除造成的断链在调用方被发现。退出码 0 通过、1 有问题、2 用法错误。
 
@@ -257,13 +259,13 @@ python3 skills/df-proposal/scripts/verify-proposals.py <proposals-root> [--requi
 
 ### `verify-plan.py`
 
-只读的 `wopal-plan/v1` Plan 文档校验入口，与 CLI `wopal space plan list/view` 共用同一套解析契约，不写文件、不查 Graph、不做生命周期转换：
+只读的 `wopal-plan/v1` Plan 文档校验入口，与 CLI `wopal space plan list/view` 共用同一套解析契约，不写文件、不查 Graph、不做生命周期转换。两侧分别用确定的输入和预期结果验证解析契约；Python 校验器的常规模块测试直接加载解析或校验函数，只有命令行参数解析、退出码和输出约定由本校验器的 CLI 子进程测试覆盖，不依赖宿主安装的 Wopal CLI、Git 仓库或空间注册：
 
 ```bash
 python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan 路径> [--project <id>] [--require-review-fields]
 ```
 
-读取前核对实际文件路径是否越界。路径若可能是父项目的归档目录，也可能属于以 `done` 结尾的项目，调用方须用 `--project` 提供已核实的项目 ID；校验器不凭正文决定项目归属，也不查询项目注册信息。检查 Plan 文件名与 `.wopal-space/plans/<project>/`（含 `done/`）布局、`wopal-plan/v1` 头部与元数据唯一性、`Project ID` 与独立确定的项目一致、`Source` 合法性（本体禁止 Issue 来源、禁止跨项目 Proposal 与 `proposal:product:`/`request:` 来源）、Task ID 唯一性、每个 Task 单一 Done 标记与作者模板残留（HTML 注释、模板占位符）；围栏代码块中的伪标记被跳过。错误码 `PLAN_FORMAT_INVALID`、`PLAN_LEGACY_FORMAT_UNSUPPORTED`、`PLAN_FORMAT_UNSUPPORTED`、`PLAN_SCOPE_INVALID`、`PLAN_PATH_ESCAPE`、`PLAN_NOT_FOUND` 与 CLI 查询一致，文本残留报 `PLAN_DOCUMENT_INVALID`。退出码 0 通过、1 文档失败、2 用法错误。`--require-review-fields` 用于新写或按当前格式更新的 Plan，要求 `Status`（`proposed / approved / done`）、`Review` 和 `Verification`（错误仍归入 `PLAN_DOCUMENT_INVALID`）；完成态不接受 `BLOCK` / `REVISE` 结论，详情首行只允许一个明确裁决，已批准记录出现失败裁决必须保留对应详情，Plan 不套用提案的局部 `Scope` 规则。兼容检查不要求补旧稿，但已有字段和阶段详情仍受校验。校验器只做机械格式检查，不判断设计依据、TDD 选择或 Task 质量，后者在用户确认安排评审时由 `df-proposal-review` 的 Plan 模式负责。
+读取前核对实际文件路径是否越界。路径若可能是父项目的归档目录，也可能属于以 `done` 结尾的项目，调用方须用 `--project` 提供已核实的项目 ID；校验器不凭正文决定项目归属，也不查询项目注册信息。检查 Plan 文件名与 `.wopal-space/plans/<project>/`（含 `done/`）布局、`wopal-plan/v1` 头部与元数据唯一性、`Project ID` 与独立确定的项目一致、`Source` 合法性（本体禁止 Issue 来源、禁止跨项目 Proposal 与 `proposal:product:`/`request:` 来源）、Task ID 唯一性、每个 Task 单一 Done 标记与作者模板残留（HTML 注释、模板占位符）；围栏代码块中的伪标记被跳过。错误码 `PLAN_FORMAT_INVALID`、`PLAN_LEGACY_FORMAT_UNSUPPORTED`、`PLAN_FORMAT_UNSUPPORTED`、`PLAN_SCOPE_INVALID`、`PLAN_PATH_ESCAPE`、`PLAN_NOT_FOUND` 与 CLI 查询一致，文本残留报 `PLAN_DOCUMENT_INVALID`。退出码 0 通过、1 文档失败、2 用法错误。`--require-review-fields` 用于新写或按当前格式更新的 Plan，要求 `Status`（`proposed / approved / done`）、`Review` 和 `Verification`（错误仍归入 `PLAN_DOCUMENT_INVALID`）；仅 `Review` 可取 `SKIPPED`，完成态不接受 `BLOCK` / `REVISE` 结论，详情首行只允许一个明确裁决，已批准记录出现失败裁决必须保留对应详情，Plan 不套用提案的局部 `Scope` 规则。兼容检查不要求补旧稿，但已有字段和阶段详情仍受校验。校验器只做机械格式检查，不判断设计依据、TDD 选择或 Task 质量，后者在用户确认安排评审时由 `df-proposal-review` 的 Plan 模式负责。
 
 ### `verify-docset.py`
 
@@ -279,7 +281,7 @@ python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan 路径> [--project <
 |---|---|---|---|
 | Proposal 生命周期 | 文件头 `Status` 行 | `df-proposal` 契约 | 只能取四个生命周期值，须与所在目录匹配 |
 | 批准与交付方式 | 文件头 `Approved` / `Authorized scope` / `Delivery` | 用户 | 只有用户批准后由 Agent 录入；格式通过不等于授权 |
-| 评审与验证记录 | 提案、Plan 的头部和阶段详情 | 评审者写裁决，主控记录用户确认的跳过 | 头部常驻；每阶段只留最新详情，批准和收尾时分别移除详情 |
+| 评审与验证记录 | 提案、Plan 的头部和阶段详情 | 评审者写本轮裁决，主控记录处置后的阶段结果及开工前跳过 | 头部常驻；每阶段只留最新详情，批准和收尾时分别移除详情 |
 | 决定归属 | `proposals/{lifecycle}/{class}/` 路径 | 目录布局 | 一项决定只有一个归属，主文档不另建索引 |
 | Plan 文档与 Task 勾选 | `.wopal-space/plans/<project>/`（含 `done/`）+ `wopal-plan/v1` | `dev-flow` 契约 | Task 定义、稳定 ID 与 `- [ ] Done` / `- [x] Done` 进度只来自 Plan 文档自身；Agent 直接编辑，CLI 只读 |
 | Flow Graph 交付节点 | `.wopal-space/flow-graph.json` | `dev-flow` 公共交付 SOP + `wopal space df` | 本地运行态，不纳入 Git；记录交付状态、目标分支、工作区、依赖、适用的实施评审结论、用户验收与落地事实 |
@@ -298,7 +300,7 @@ python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan 路径> [--project <
 5. **部分不冒充全部**：批准范围未全部交付时不得迁入 `implemented/`，也不得在正文声称已完成。
 6. **装配引用必须解析**：装配单引用的能力缺失会让空间装配 fail closed。
 7. **评审不做二次审批**：审阅已批准 Proposal 派生的 Plan 只核查实施方案与范围忠实度，不重开设计决策。
-8. **确认评审安排再行动**：用户确认是否安排开工前评审、指定正式评审者和复审安排。主控核对结论对应的版本；用户授权跳过时记录真实依据，跳过不等于通过。
+8. **确认评审安排再行动**：走 Proposal 或 Plan 时，用户确认开工前是否评审及正式评审者、复审者。主控核对结论对应的版本；开工前用户授权跳过时记录真实依据。Proposal 或 Plan 的实施评审必做，用户直接交办的小修不另造评审安排，批准、合入和验收仍由用户决定。
 
 失败与恢复：
 
@@ -308,7 +310,7 @@ python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan 路径> [--project <
 | 已实施记录被原地改写决策 | 校验器不报（单快照看不到"曾经是什么"）；由评审报 Blocker | 回退改动，改为新建 `proposed/` 提案并在全交付时双向互链 |
 | 部分交付被迁入 `implemented/` | 骨架可能合法，校验器通过 | 移回 `proposed/` 并恢复 `Status: approved`，或经用户确认收窄范围 |
 | 评审段残留在错误阶段 | 校验器报 `REVIEW_SECTION_WRONG_STAGE` 或 `REVIEW_VERDICT_MISSING` | 批准时删除 `## Review`，迁入 `implemented/` 时删除 `## Review and Verification`；结论行置顶且只写一个裁决 |
-| 完成态仍留下失败裁决 | 校验器报 `REVIEW_FIELD_MISMATCH` 或 `PLAN_DOCUMENT_INVALID` | 完成或收尾前取得真实通过结果，或按用户授权记 `SKIPPED`；已批准的失败复审保留对应详情 |
+| 完成态仍留下失败裁决 | 校验器报 `REVIEW_FIELD_MISMATCH` 或 `PLAN_DOCUMENT_INVALID` | 完成或收尾前解决并验证 Blocker，修复或接受 Warning，记录实际通过；只有开工前 `Review` 可经授权记 `SKIPPED`，未处置的裁决保留详情 |
 | 评审记录无法写回 | 实际缺少写权限、阶段或候选不匹配、并发冲突 | 评审者返回报告并说明记录未完成；主控解决阻碍，由评审者本人补写，旧结论不适用于变更后的候选 |
 | 更名或删除留下断链 | 校验器报 `LINK_BROKEN_OUTBOUND` | 修好入链；外部引用靠 `--link-scope` 覆盖 |
 | 归档记录缺日期 | 校验器报 `ARCHIVE_MISSING_DATE` | 补 `Archived: YYYY-MM-DD`；若已冻结则不得为补字段而解冻，需先确认归档是否真的已完成 |

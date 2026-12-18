@@ -111,7 +111,7 @@ Verdict: PASS | REVISE | BLOCK ({N} Blocker / {N} Warning)
 
 Omit empty sections. Info, positive findings and technical suggestions together take at most one or two sentences; on PASS briefly state what was actually checked. No mandatory line-count estimates, task counts or process statistics. Attempt all applicable checks before a verdict; disclose incomplete checks and their reasons rather than claiming full coverage.
 
-PASS: no Blocker or Warning in covered scope. REVISE: Warning(s), no Blocker. BLOCK: at least one Blocker. Unverified items are not defects by themselves, but material unverified checks cannot be represented as passed.
+PASS: no Blocker or Warning in covered scope. REVISE: Warning(s), no Blocker; the coordinator can conclude the review stage after correction or explicit user acceptance. BLOCK: at least one Blocker, which must be resolved and verified. Unverified items are not defects by themselves, but material unverified checks cannot be represented as passed.
 
 ## After review
 

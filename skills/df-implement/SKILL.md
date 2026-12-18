@@ -30,11 +30,15 @@ For a Proposal-driven delivery, the current approved Proposal is the sole target
 
 **Plans already in flight** keep their existing contract: DESIGN defines the target, the approved Plan defines the delivery scope, implementation builds it. Do not retroactively rewrite an in-flight Plan or its tasks to the present-state documentation rules; retain the legacy target contract, while applying the applicable present-state documentation and rule quality requirements to affected artifacts.
 
+## Review and verification by delivery path
+
+For a regular project, an optimization, small adjustment, bug fix or Issue fix the user directly assigns within settlement design needs implementation authorization and verification, without mandatory independent review. Work started from an approved Proposal (including Direct) or a Plan must go through independent implementation review and verification. Determine how the work was started, not how small the change is. Choose verification by impact and project rules; required checks still apply when independent review is not arranged.
+
 ## direct mode starts in an isolated worktree
 
 For the ontology, the `dev-flow` controller prepares isolation with `ontology-evolution` or uses the explicitly authorized registered `.wopal` checkout. Do not load ordinary-project `git-worktrees`; the ontology never uses Issues, and an ontology Plan only comes from an approved ontology Proposal with `Delivery: plan`.
 
-For ordinary projects, when implementing an approved Proposal (`Delivery: direct`), an explicit Issue, or an explicit user request inside settled design, **load the `git-worktrees` skill and create an isolated worktree and feature branch before writing any code**. Never implement directly on the main (integration) branch by default — isolation keeps half-finished work off the main branch and out of parallel agents' way. For an explicit user request inside settled design, the controller prepares and records the workspace on the Flow Graph node; reuse that assigned workspace instead of inventing an Issue or Plan.
+For ordinary projects, when implementing an approved Proposal (`Delivery: direct`), an explicit Issue, or an explicit user request inside settled design, **load the `git-worktrees` skill and create an isolated worktree and feature branch before writing any code**. Never implement directly on the main (integration) branch by default — isolation keeps half-finished work off the main branch and out of parallel agents' way. If the controller has prepared and recorded a workspace for an explicit user request inside settled design, reuse that assigned workspace. A small fix in a regular project does not need an invented Issue, Plan, or Flow Graph node.
 
 For an approved Proposal, confirm its approved revision is committed on the integration branch that will serve as the worktree base. If the proposal exists only in the working tree, commit it first, then create the worktree from that commit.
 
@@ -144,6 +148,20 @@ A few easy-to-misjudge boundaries:
 - The Plan did not name a test, but the code reveals a real edge case: add the test and report it.
 - Adding or upgrading a dependency: first explain why existing capability is not enough, and list it explicitly in the report.
 
+### Align code with the domain model
+
+Use the applicable settled design, domain glossary and approved target design to align business-related module boundaries, directories, packages, types, interfaces, identifiers and responsibilities with canonical domain concepts and their relationships. A confirmed mismatch in naming, meaning or responsibility is a code-quality defect even when functionality works. Do not derive domain concepts from legacy implementations or force domain terminology onto general technical infrastructure or ordinary local variables. If domain definitions are unclear or design authorities conflict, return the design decision instead of guessing at a defect.
+
+- During implementation, inspect domain mismatches and existing `FIXME(domain-alignment):` markers in the affected code and direct dependencies. Fix and verify defects that can be safely corrected within the authorized scope and write set in the current delivery; do not introduce new domain mismatches.
+- For a confirmed historical defect that is unsuitable to fix now, leave a searchable marker at the affected code location within the authorized write set, stating the actual mismatch, correct domain concept or responsibility, reason for deferral, and condition and direction for correction. Outside the write set, report the location and equivalent information to the controller for coordinated marking or correction. Update an existing marker instead of duplicating it for the same defect.
+
+```text
+// FIXME(domain-alignment): <actual mismatch and correct domain concept/responsibility> — <reason for deferral; correction condition and direction>
+```
+
+- When later work touches the affected code, reassess the correction conditions, fix what can be fixed, and remove resolved markers after verification; retain and update markers for defects that still need deferral. Include newly discovered deferred defects and marker locations in the delivery report's `Notes/deviations`; do not create a duplicate debt register.
+- A marker neither accepts a defect nor expands authorization, and never substitutes for required fixes, acceptance or safety requirements. Follow the authorization rules below when a correction changes public contracts or architectural decisions or exceeds authorized scope. Do not start a repository-wide refactor merely because a historical defect was found.
+
 ### Authorization conflicts and user adjustments
 
 If automated implementation needs a change to the target, scope or acceptance criteria, stop affected work, explain the concrete conflict and impact to the controller or user, and resume after the decision. Present-state DESIGN differing from the explicitly authorized new behavior is not a conflict; synchronize it after implementation. A design question left materially undecided, conflicting authority, or a need to change an inherited constraint outside the approved scope is not an implementation detail: return it for decision rather than choosing an alternative or weakening the contract. Legacy Plans retain their prior design-source contract.
@@ -220,6 +238,6 @@ Three typical fills: a Direct isolated delivery records the worktree, the branch
 
 ## Decisions outside implementation
 
-Once a Proposal-driven implementation is complete, hand over its Proposal path, delivery candidate version, and verification evidence so the user can arrange independent review and verification. The implementer does not fill in the Proposal's review record.
+Work started from an approved Proposal or a Plan hands over the document path, delivery candidate and verification evidence so the coordinator can ask the user to arrange independent review and verification. Implementers do not write review records in the Proposal or Plan. For a small direct fix in a regular project, return the changes, evidence and applicable `DESIGN Sync`; do not invent a Proposal, Plan or review record.
 
 Do not autonomously decide product requirements, expand approved scope, rewrite approved targets or acceptance requirements, or issue the final review verdict while acting under this skill. When delegated by a controlling workflow, also do not commit code or update Plan/progress records; return the implementation and evidence to the controller. Stop and return higher-level decisions to the controlling workflow. A delegated implementation agent submits code, tests, documentation changes inside the authorized write set, and verification evidence — never approvals, never a self-signed task completion, never Plan Done records; the controller verifies and writes those back.

@@ -8,7 +8,7 @@
 - **Review**: PENDING
 - **Verification**: PENDING
 
-<!-- Review 与 Verification 从创建到收尾保留：真实裁决由评审者写 PASS / REVISE / BLOCK — YYYY-MM-DD，用户明确授权跳过时由主控写 SKIPPED — YYYY-MM-DD 并留下可查依据；没有当前阶段结论时保持 PENDING。首次批准时删 Review 详情；用户授权收尾时删 Review and Verification 详情，并保留两项头部结果。一份 Plan 属于一次交付；分批交付的局部范围只在分批的 Proposal 详情中标注，不写进 Plan。使用前删掉模板提示。 -->
+<!-- Review 与 Verification 从创建到收尾保留：真实裁决由评审者写 PASS / REVISE / BLOCK — YYYY-MM-DD，只有开工前 Review 可经用户授权记 SKIPPED — YYYY-MM-DD 并留下依据；走 Plan 的工作必须独立实施评审，处理 Blocker 和 Warning 后由主控记最终通过；新稿及已批准、尚待验证时没有当前阶段结论均保持 PENDING。首次批准时删 Review 详情；用户授权收尾时删 Review and Verification 详情，并保留两项头部结果。普通项目小修无需创建 Plan；如附带编辑本文档，不要求独立评审，也不改字段校验规则。一份 Plan 属于一次交付；分批交付的局部范围只在分批的 Proposal 详情中标注，不写进 Plan。使用前删掉模板提示。 -->
 
 ## Goal
 

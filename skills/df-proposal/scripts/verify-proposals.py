@@ -153,7 +153,7 @@ FIX_HINTS = {
     "LINK_SCOPE_MISSING": "pass an existing directory to --link-scope, or omit the flag",
     "REVIEW_FIELD_MISSING": "add '- **Review**' and '- **Verification**' under the header fields",
     "REVIEW_FIELD_DUPLICATE": "keep exactly one 'Review' and one 'Verification' header line",
-    "REVIEW_FIELD_INVALID": "use PENDING, PASS/REVISE/BLOCK \u2014 YYYY-MM-DD, or SKIPPED \u2014 YYYY-MM-DD with a real date",
+    "REVIEW_FIELD_INVALID": "use PENDING or PASS/REVISE/BLOCK \u2014 YYYY-MM-DD with a real date; only Review may be SKIPPED \u2014 YYYY-MM-DD",
     "REVIEW_FIELD_MISMATCH": "align the header verdict with the retained detail section, or remove the detail once its stage is over",
 }
 
@@ -693,6 +693,9 @@ def _check_review_fields(
     }
     parsed: dict[str, tuple[str, str | None] | None] = {}
     for name, found in hits.items():
+        allowed = "PENDING or PASS/REVISE/BLOCK \u2014 YYYY-MM-DD"
+        if name == "Review":
+            allowed += ", or SKIPPED \u2014 YYYY-MM-DD"
         if len(found) > 1:
             report.add(
                 "REVIEW_FIELD_DUPLICATE",
@@ -707,18 +710,17 @@ def _check_review_fields(
                 report.add(
                     "REVIEW_FIELD_MISSING",
                     path,
-                    f"missing '- **{name}**: PENDING' (or a dated verdict / SKIPPED)",
+                    f"missing '- **{name}**' header; expected {allowed}",
                 )
             parsed[name] = None
             continue
         line_number, raw = found[0]
         kind, verdict = _parse_review_value(raw)
-        if kind == "invalid":
+        if kind == "invalid" or (name == "Verification" and kind == "skipped"):
             report.add(
                 "REVIEW_FIELD_INVALID",
                 path,
-                f"'**{name}**' must be PENDING, PASS/REVISE/BLOCK \u2014 YYYY-MM-DD, "
-                f"or SKIPPED \u2014 YYYY-MM-DD with a real date; found '{raw}'",
+                f"'**{name}**' must be {allowed} with a real date; found '{raw}'",
                 line_number,
             )
             parsed[name] = None
@@ -817,13 +819,6 @@ def _check_review_fields(
                                 "Verification verdict",
                                 verification_line,
                             )
-            elif kind == "skipped":
-                if verification_section is not None:
-                    mismatch(
-                        "Verification is SKIPPED but a '## Review and Verification' "
-                        "detail is present",
-                        verification_line,
-                    )
             elif kind == "pending":
                 if verification_section is not None:
                     scope_issue = _partial_scope_issue(verification_section)
@@ -872,7 +867,7 @@ def _check_review_fields(
             if kind == "verdict" and verdict in _UNRESOLVED_VERDICTS:
                 mismatch(
                     f"Verification cannot be '{verdict}' on an implemented proposal; "
-                    "record the passing verification or an authorized SKIPPED",
+                    "record the passing verification after review findings are resolved",
                     verification_line,
                 )
     elif lifecycle == "proposed" and status == "proposed":

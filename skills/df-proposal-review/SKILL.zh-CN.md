@@ -108,7 +108,7 @@ GLOSSARY 按 `dev-doc-master/references/glossary.md` 核查标准术语、范围
 
 空章节省略。Info、积极发现、技术建议合计最多一两句话；PASS 简述实际核查内容。无需机械输出精简行数、任务数或过程统计。给结论前尝试完成适用检查；无法完成时明确披露原因，不冒充完整评审。
 
-PASS：已覆盖范围无 Blocker 或 Warning。REVISE：有 Warning、无 Blocker。BLOCK：至少一项 Blocker。未验证项本身不是缺陷，但不能将关键未验证内容当作已通过。
+PASS：已覆盖范围无 Blocker 或 Warning。REVISE：有 Warning、无 Blocker，由主控处置；Warning 修正或经用户明确接受后可完成该评审阶段。BLOCK：至少一项 Blocker，必须解决并验证。未验证项本身不是缺陷，但不能将关键未验证内容当作已通过。
 
 ## 评审之后
 

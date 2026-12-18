@@ -1196,6 +1196,37 @@ class ReviewFieldTests(BaseCase):
         self.tree.write(rel, self._approved("PASS — 2026-12-16", "PASS — 2026-12-16", body=body))
         self.assertFailsWith("REVIEW_FIELD_MISMATCH")
 
+    def test_implementation_review_cannot_be_skipped(self) -> None:
+        rel = "proposed/feature/2026-11-21-x.md"
+        self.tree.write(rel, self._approved("SKIPPED — 2026-12-16", "SKIPPED — 2026-12-17"))
+        self.assertFailsWith("REVIEW_FIELD_INVALID")
+
+    def test_implemented_requires_verification_and_allows_pre_review_skip(self) -> None:
+        rel = "implemented/feature/2026-11-21-x.md"
+        for verification in ("SKIPPED — 2026-12-17", "PASS — 2026-12-17"):
+            with self.subTest(verification=verification):
+                self.tree.write(rel, proposal(
+                    "Done", "Status: implemented", cls="feature", body=IMPLEMENTED_BODY,
+                    extra_header=f"- **Review**: SKIPPED — 2026-12-16\n- **Verification**: {verification}",
+                ))
+                result = self._strict_run(rel, "--json")
+                self.assertEqual(result.returncode, int(verification.startswith("SKIPPED")))
+                if verification.startswith("SKIPPED"):
+                    self.assertIn("REVIEW_FIELD_INVALID", codes(result))
+
+    def test_warning_disposition_can_finalize_as_pass(self) -> None:
+        rel = "proposed/feature/2026-11-21-x.md"
+        body = PROPOSED_BODY + "\n## Review and Verification\n\n- **Verdict**: REVISE\n"
+        self.tree.write(rel, self._approved("PASS — 2026-12-16", "REVISE — 2026-12-16", body=body))
+        self.assertEqual(self._strict_run(rel, "--json").returncode, 0)
+        (self.tree.root / rel).unlink()
+        closed = "implemented/feature/2026-11-21-x.md"
+        self.tree.write(closed, proposal(
+            "Done", "Status: implemented", cls="feature", body=IMPLEMENTED_BODY,
+            extra_header="- **Review**: PASS — 2026-12-16\n- **Verification**: PASS — 2026-12-17",
+        ))
+        self.assertEqual(self._strict_run(closed, "--json").returncode, 0)
+
     def test_partial_scope_only_coexists_with_pending_verification(self) -> None:
         rel = "proposed/feature/2026-11-21-x.md"
         partial = ("\n## Review and Verification\n\n- **Verdict**: PASS\n"
@@ -1239,7 +1270,7 @@ class ReviewFieldTests(BaseCase):
             ("PASS — 2026-12-16", "BLOCK — 2026-12-17"),
             ("PASS — 2026-12-16", "REVISE — 2026-12-17"),
             ("BLOCK — 2026-12-16", "PASS — 2026-12-17"),
-            ("REVISE — 2026-12-16", "SKIPPED — 2026-12-17"),
+            ("REVISE — 2026-12-16", "PASS — 2026-12-17"),
         ):
             with self.subTest(review=review, verification=verification):
                 self.tree.write(rel, proposal(
@@ -1248,7 +1279,7 @@ class ReviewFieldTests(BaseCase):
                 ))
                 result = self._strict_run(rel, "--json")
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("REVIEW_FIELD_MISMATCH", codes(result))
+                self.assertEqual(codes(result), ["REVIEW_FIELD_MISMATCH"])
 
     def test_approved_review_failure_needs_its_retained_detail(self) -> None:
         rel = "proposed/feature/2026-11-21-x.md"

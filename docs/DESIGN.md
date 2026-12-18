@@ -41,7 +41,7 @@ ontology 由装配定义与多类能力资产构成。下表把每个模块映�
 | ---------- | ------------------------------------------------------- | ----------------------------- | ---------------------------- |
 | 装配定义   | 类型装配单、空间骨架与模板，是空间初始化的唯一依据      | `assembly/`                   | `./DESIGN-assembly.md`       |
 | Agent 体系 | 四维核心角色的灵魂定义与权限基线                        | `agents/`                     | `./DESIGN-capabilities.md`   |
-| 技能体系   | 三级技能池，按触发条件注入                              | `skills/`                     | `./DESIGN-capabilities.md`   |
+| 技能体系   | 三级技能池，按触发条件注入；开发工作流技能的设计归对应模块 | `skills/`（除专属模块）      | `./DESIGN-capabilities.md`    |
 | 命令体系   | 空间维护、进化、文档、开发支持与上下文管理命令          | `commands/`                   | `./DESIGN-capabilities.md`   |
 | 规则体系   | 项目级、空间级与 Agent 专属规则                         | `rules/`                      | `./DESIGN-capabilities.md`   |
 | 插件体系   | wopal-plugin 与 TUI 品牌插件                            | `plugins/`                    | `./DESIGN-wopal-plugin.md`   |

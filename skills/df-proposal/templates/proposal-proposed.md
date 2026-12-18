@@ -10,7 +10,7 @@ Status: proposed
 <!-- Resolve material design decisions before writing the formal specification per specification.md. Use the user's preferred language and determinate target-state prose. Progress belongs to Plans and Issues. -->
 
 <!-- Scope a project Proposal to one project, including ontology. A product Proposal coordinates multiple projects, each with its own child Proposal. Dependencies grant no write authority. Implementation progress belongs to Flow Graph or Plan. For ontology, cover capability ownership and Assembly Intent when relevant. -->
-<!-- Keep Review and Verification from creation through closeout: the reviewer writes a real verdict as PASS / REVISE / BLOCK — YYYY-MM-DD and records it in the stage details; when the user explicitly authorizes skipping review, the coordinator writes SKIPPED — YYYY-MM-DD and records a retrievable basis; otherwise keep PENDING. At approval remove the Review detail; at final closeout remove the Review and Verification detail; for a partial delivery add - **Scope**: partial — <covered range> on the line directly after Verdict in the detail, and keep the header Verification as PENDING until the whole proposal is delivered. -->
+<!-- Keep Review and Verification from creation through closeout: the reviewer writes a real verdict as PASS / REVISE / BLOCK — YYYY-MM-DD and records it in the stage details; only explicitly authorized pre-implementation Review may be SKIPPED — YYYY-MM-DD with a retrievable basis; work started from a Proposal requires independent implementation review and the coordinator finalizes passing stages after resolving findings. New drafts and approved documents awaiting review keep PENDING when no current conclusion exists. At approval remove the Review detail; at final closeout remove the Review and Verification detail; for a partial delivery add - **Scope**: partial — <covered range> directly after Verdict and keep the header Verification as PENDING until full delivery. An ordinary small fix that updates this document still requires no independent review and does not change this field contract. -->
 
 ## Problem
 
@@ -30,7 +30,7 @@ Status: proposed
 
 ## Acceptance criteria
 
-<!-- For each important change, say what to check, how, who runs the check, and what counts as passing. Agents run automatable checks; list the few checks that the user needs to do personally. The reviewer records the pre-implementation verdict under Review and in ## Review, and the implementation verdict under Verification and in ## Review and Verification. When the user explicitly authorizes skipping review, the coordinator writes SKIPPED — YYYY-MM-DD with a retrievable basis; otherwise keep PENDING until the stage has a verdict. -->
+<!-- For each important change, say what to check, how, who runs the check, and what counts as passing. Agents run automatable checks; list the few checks that the user needs to do personally. The reviewer records the pre-implementation verdict under Review and in ## Review, and the implementation verdict under Verification and in ## Review and Verification. Only explicitly authorized pre-implementation Review may be SKIPPED — YYYY-MM-DD with a retrievable basis; otherwise keep PENDING until the stage has a verdict. -->
 
 <!-- Cover important design contracts and affected existing invariants; a third party can judge met or unmet. -->
 

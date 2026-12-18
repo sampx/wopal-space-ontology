@@ -8,7 +8,7 @@
 - **Review**: PENDING
 - **Verification**: PENDING
 
-<!-- Keep Review and Verification from creation through closeout: the reviewer writes a real verdict as PASS / REVISE / BLOCK — YYYY-MM-DD; when the user explicitly authorizes skipping review, the coordinator writes SKIPPED — YYYY-MM-DD and records a retrievable basis; otherwise keep PENDING. Remove the Review details at first approval; at user-authorized closeout, remove the Review and Verification details and keep both header results. A Plan is one delivery, so partial-scope records belong to a staged Proposal, not to a Plan. Remove the template notes before use. -->
+<!-- Keep Review and Verification from creation through closeout: the reviewer writes a real verdict as PASS / REVISE / BLOCK — YYYY-MM-DD; only explicitly authorized pre-implementation Review may be SKIPPED — YYYY-MM-DD with a retrievable basis; work organized with a Plan requires independent implementation review and the coordinator finalizes passing stages after findings are resolved. New drafts and approved documents awaiting review keep PENDING when no current conclusion exists. Remove the Review details at first approval; at user-authorized closeout, remove the Review and Verification details and keep both header results. An ordinary small fix does not need a Plan, and editing a Plan document with such a fix does not require independent review or change these validation rules. A Plan is one delivery, so partial-scope records belong to a staged Proposal, not to a Plan. Remove the template notes before use. -->
 
 ## Goal
 
