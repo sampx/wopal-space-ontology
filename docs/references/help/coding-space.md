@@ -15,7 +15,7 @@ This space is tuned for software development. The primary working directory is `
 Day-to-day work follows one unified `dev-flow` entry, routed by where the work is authorized:
 
 - **Direct** — work inside settled design with your explicit authorization, or an approved Proposal whose `Delivery` is `direct`. No Plan/Task is created.
-- **Plan** — an approved Proposal whose `Delivery` is `plan`, or an ordinary-project Issue you explicitly choose to handle with a Plan. Tasks and `- [ ] Done` checkboxes live in the Plan document itself; the Plan has no separate approval or lifecycle.
+- **Plan** — an approved Proposal whose `Delivery` is `plan`, or an ordinary-project Issue you explicitly choose to handle with a Plan. Tasks and `- [ ] Done` checkboxes live in the Plan document itself. You approve the implementation arrangement; Plan status is `proposed / approved / done`, and Graph tracks delivery progress.
 - **Proposal** — a new, adjusted, or overturned design decision. An Issue cannot authorize a design change.
 - **Issue** — records a defect or task inside settled design in the target project's own GitHub repository; the ontology uses no Issues.
 

@@ -15,7 +15,7 @@
 日常工作走统一的 `dev-flow` 入口，按真实授权来源分流：
 
 - **Direct** — 既定设计内、经你明确授权的工作，或 `Delivery` 为 `direct` 的获批 Proposal。不创建 Plan/Task。
-- **Plan** — `Delivery` 为 `plan` 的获批 Proposal，或你明确选择用 Plan 处理的普通项目 Issue。Task 与 `- [ ] Done` 勾选都在 Plan 文档自身；Plan 没有独立的审批或生命周期。
+- **Plan** — `Delivery` 为 `plan` 的获批 Proposal，或你明确选择用 Plan 处理的普通项目 Issue。Task 与 `- [ ] Done` 勾选都在 Plan 文档自身；Plan 须由你批准实施安排，状态为 `proposed / approved / done`；实施进度由 Graph 记录。
 - **Proposal** — 新增、调整或推翻设计决定。Issue 不能授权设计变更。
 - **Issue** — 在目标项目自己的 GitHub 仓库记录既定设计内的缺陷或任务；本体不使用 Issue。
 

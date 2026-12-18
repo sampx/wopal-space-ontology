@@ -24,7 +24,7 @@ wopal space df status --project projects/app --status implementing --json
 
 wopal space df create --input-json - --confirm --json <<'JSON'
 {"id":"<uuid>","projectId":"projects/app","title":"<title>","workflowMode":"direct",
- "source":{"kind":"request","locator":"request:<opaque-ref>"},"planIds":[],"expectedRevision":null}
+ "source":{"kind":"proposal","locator":"proposal:projects/app:2026-12-16-demo"},"planIds":[],"expectedRevision":null}
 JSON
 
 wopal space df update --input-json - --confirm --json <<'JSON'
