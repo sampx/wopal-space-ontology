@@ -1,11 +1,14 @@
 # Wopal Plugin 目标会话参数继承
 
-Status: proposed
+Status: approved
 
 - **Class**: bug-fix
 - **Created**: 2026-12-19
-- **Review**: PASS — 2026-12-19
+- **Review**: SKIPPED — 2026-12-19
 - **Verification**: PENDING
+- **Approved**: 2026-12-19 — 愚佛（Sam）
+- **Authorized scope**: 本体 Native Wopal Plugin 已有会话通知、恢复、续接及两处压缩触发的参数传递、SDK 错误处理和既有异步启动清理、回归与设计规约同步；排除 Ellamaka 源码、Gateway、DSH、装配变更、新能力、版本协商及任务生命周期重构。
+- **Delivery**: direct
 
 ## Problem
 
@@ -20,7 +23,7 @@ Native Wopal Plugin 向已有会话注入任务进度/完成、上下文健康�
 - [Ontology DESIGN](../../../DESIGN.md) 与 [Wopal Plugin DESIGN](../../../DESIGN-wopal-plugin.md)：插件拥有 Hook/Tool、通知内容与目标会话定位，Ellamaka 拥有会话执行参数；插件事件缓存用于监控及信息展示。
 - [WopalSpace 产品架构](../../../../../docs/products/wopal-space/DESIGN.md)：保持 Native Runtime 与本体能力边界。
 - [Ellamaka SDK 契约](../../../../../projects/ellamaka/docs/DESIGN-ellamaka-sdk.md)：沿用现有 PluginInput.client 的 path/body 包装、消息持久接受与异步执行接口。
-- 配套依赖：[Workbench 聊天可靠性与性能优化](../../../../../projects/ellamaka/docs/proposals/proposed/architecture/2026-12-17-workbench-chat-reliability.md) 的会话模型与思考等级章节。该提案定义 Server 缺省 agent/model/variant 的完整解析契约和 summarize 模型参数成对可选契约，本提案消费而不重复实现它。插件现有 AGENTS.md 的 promptAsync Session Model Discipline 要求显式传 model，本次将其修正为目标会话继承契约。
+- 上游依赖：[Ellamaka 提案](../../../../../projects/ellamaka/docs/proposals/) `2026-12-17-workbench-chat-reliability` 的会话模型与思考等级章节及其交付后的 [Native Runtime DESIGN](../../../../../projects/ellamaka/docs/DESIGN-runtime.md)、SDK 契约。上游定义 Server 缺省 agent/model/variant 解析与 summarize 模型成对可选契约，本提案消费而不重复实现。插件现有 AGENTS.md 的 promptAsync Session Model Discipline 要求显式传 model，本次将其修正为目标会话继承契约。
 
 ## Proposal
 
@@ -47,9 +50,9 @@ Native Wopal Plugin 向已有会话注入任务进度/完成、上下文健康�
 
 本体变更仅作用于现有 Native wopal-plugin 能力，不新增能力、不改变 Assembly Intent 或 DSH 插件，不修改 Ellamaka 源码、Gateway、其他项目或产品模型配置。
 
-配套 Ellamaka 首先提供通过 T01–T03 局部验证的候选 Runtime；不等待 Ellamaka 整份提案归档，插件候选验证通过后再形成联合证据。旧插件与新 Runtime 的显式字段继续兼容，但旧缓存覆盖问题到两者配套交付才消除。
+Ellamaka 提案完整独立交付并结项后，本提案才开工；以其实际落地提交、对应可运行 Runtime/SDK 和 T01–T03 通过证据作为前置条件。复用现有 headless/开发入口及隔离配置（WOPAL_HOME 与独立测试会话），在测试配置中使用现有本地插件路径加载机制指向本体工作树的插件入口，不修改 live .wopal 或用户真实配置。记录实际加载的 Runtime、SDK 和插件版本及路径，确认请求进入该插件候选，不使用另一个未交付工作树或将候选当成交付。P04 由本提案独立执行并归入本体实施评审及验收，不反向阻塞 Ellamaka。
 
-当前产品尚未正式发布，采用一次性配套交付：先验证 Ellamaka 的继承契约，再使用配套插件联合验证，两个候选版本一同切换。新版插件与旧 Runtime 的混用不在支持范围内，不为该组合建立兼容层或回退路径。不查询健康接口判断版本，不新增运行时版本门禁、能力标识、配置项或协商协议；本地源码及预发布候选版本均可参与配套验证，无须等待正式版本发布。保留现有装配方式和其他能力，不因版本检查拒绝任务或通知。
+当前产品尚未正式发布，采用串行配套交付，无须等待正式发版。旧插件与新 Runtime 的显式字段继续兼容，但旧缓存覆盖缺陷到本提案交付才消除。新版插件与旧 Runtime 混用不在支持范围内，不为该组合建立兼容层或回退路径。不查询健康接口判断版本，不新增运行时版本门禁、能力标识、配置项或协商协议。保留现有装配方式和其他能力，不因版本检查拒绝任务或通知。
 
 同步本模块 DESIGN 及 AGENTS.md / AGENTS.zh-CN.md 的长期参数纪律：向已有会话发送纯通知、恢复、继续消息时，路由目标 ID、由 Runtime 继承；显式新建任务角色或明确改变执行参数才使用对应参数。保持其他现有规则。
 
@@ -62,16 +65,7 @@ Native Wopal Plugin 向已有会话注入任务进度/完成、上下文健康�
 | P01 通知模型缓存反例 | task-notifier 测试设置目标缓存 A、模拟 Server 选择 B，调用真实进度、完成及异常通知函数 | 请求只路由父 sessionID，不含 agent/model/variant；通知文本、状态、noReply 与原契约相同；修复前旧显式 model 断言失败 |
 | P02 上下文通知与压缩触发 | 复用 idle-compact-handler、message-token-handler、context-manage-actions 现有测试，覆盖主会话 deferred summarize、子任务立即 summarize（缓存 A、Server 选择 B）、主会话恢复、子会话压缩通知、健康提醒成功/失败（包括 HTTP 400 返回 error、网络异常）和去重 | 两个 summarize 调用均只指定目标及 auto:false，省略 providerID/modelID，目标正确，不从缓存或额外查询填充，实际模型由配套 T03 验证；保留 deferred/立即触发及原有压缩、恢复、警告标志和失败回滚；promptAsync 不覆盖执行选择 |
 | P03 子任务通信与创建 | 复用 question-relay、wopal-task-reply、task-launcher 测试，覆盖已有子会话普通/interrupt 回复、问题转发与处理、新建子任务首次请求 | 已有会话的续接省略 agent/model/variant；问题转发仍 noReply/synthetic；创建显式 input.agent 及工具限制保持；首次启动仍非阻塞（使用未决 Promise 证明先返回），HTTP 拒绝和传输失败进入现有 catch 并分类/释放槽，状态已变化时不重复清理；204 仅为接受，不提前标记任务完成 |
-| P04 联合验证 | 先通过 Ellamaka 配套提案 T01–T03，使用实际局部验证通过的 Runtime 与插件候选版本；执行实际 Wopal Task 多步/通知/继续任务，检查普通消息快照及 Gateway 请求；受控 fixture 补充 A/xhigh 活动时改选 B/high、空闲通知、主会话 deferred 压缩、子任务立即压缩和恢复等分支 | 在途 A 不变，未接受新提交时续接 A；新提交 B 已接受或空闲选 B 时依配套规则得到 B；目标 Agent 不回退成默认或创建时旧角色。压缩触发采用实际目标快照而非旧缓存，实际支持的档位保持，不把专用摘要/标题请求当故障；两项目共享这份联合证据 |
-| P05 模块回归及交付 | 按插件 AGENTS.md 的既有 typecheck:fix、typecheck、test:run、headless boot 及 rules 一致性门禁验证；检查中英规则及 DESIGN 同步 | 相关原测试通过，无新增启动错误；联合验证通过后才报告完整修复，缺失证据如实列出 |
+| P04 完整插件链路验证 | 基于已独立交付的 Ellamaka Runtime/SDK 与本体工作树插件候选，按上述隔离配置和既有开发入口启动，核实实际加载版本；使用确认免费的 spark-auto 执行真实 Wopal Task 多步任务、进度/完成通知及续接，刷新会话并检查持久普通消息快照与 Gateway 请求；受控 fixture 补充 A/xhigh 活动时改选 B/high、空闲通知、主会话 deferred 压缩、子任务立即压缩和恢复等分支 | 在途 A 不变，未接受新提交时续接 A；新提交 B 已接受或空闲选 B 时依上游规则得到 B；目标 Agent 不回退成默认或创建时旧角色。压缩触发采用实际目标快照而非旧缓存，实际支持的档位保持，刷新后选择和持久快照正确，不把专用摘要/标题请求当故障；证据归本提案，不依赖上游再次评审或验收 |
+| P05 模块回归及交付 | 按插件 AGENTS.md 的既有 typecheck:fix、typecheck、test:run、headless boot 及 rules 一致性门禁验证；检查中英规则及 DESIGN 同步 | 相关原测试通过，无新增启动错误；P04 完整插件链路验证通过后才报告完整修复，缺失证据如实列出 |
 
 真实模型只在必要时使用已确认免费本地路由的 spark-auto，包括可能的子任务、摘要和标题调用；不支持的档位由受控测试验证。未经确认的路由不得调用，禁止使用收费模型补齐。使用现有测试/开发入口及独立测试会话，不影响用户实际任务。用户只需最终体验，技术验证由 Agent 完成。
-
-## Review
-
-- **Verdict**: PASS
-- **Scope**: 独立复审（对照 Native Wopal Plugin 源码、Ellamaka 源码 HEAD `c41c17d9c4`、配套 Ellamaka 提案及本轮已确认设计决策）。
-- **Basis**: 上一轮 2 项 Blocker 与 2 项 Warning 已全部核实解决，跨项目契约完全对齐，未引入新的设计缺陷或功能退化风险：
-  - 已移除 `GET /global/health` 版本门禁与 `P06`，与 Ellamaka 提案对齐一次性配套交付，消除本地开发阻断与版本号循环依赖。
-  - 新增压缩触发契约，覆盖主会话 deferred compact（`idle-compact-handler`）与子任务立即压缩（`context-manage-actions`），统一以 `body: { auto: false }` 和 `throwOnError: true` 调用 `summarize` 并省略模型参数，消除过期事件缓存覆盖并补齐 P02/P04 验收。
-  - 明确保持 `task-launcher` 现有非阻塞异步启动生命周期，通过 `throwOnError: true` 将 HTTP 拒绝接入既有异步 `.catch` 清理路径并补齐 P03 验证。
