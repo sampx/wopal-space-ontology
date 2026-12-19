@@ -1,11 +1,14 @@
 # 统一开发工作流检查与 Issue 交付登记
 
-Status: proposed
+Status: approved
 
 - **Class**: process
 - **Created**: 2026-12-19
 - **Review**: PASS — 2026-12-19
 - **Verification**: PENDING
+- **Approved**: 2026-12-19 — 愚佛
+- **Authorized scope**: 按本提案完整范围实施本体统一检查脚本、测试及开发工作流规约同步（A1–A7），不修改 Ellamaka、SDK、CLI、Graph Schema/API 或装配方式。
+- **Delivery**: direct
 
 ## Problem
 
@@ -111,24 +114,3 @@ python3 .wopal/skills/dev-flow/scripts/verify-flow.py <target>
 | A5 保存及异常 | 以实际临时 Git 仓库验证批准文件、Graph 未提交及提交后的变化；多仓库独立提交、并发 revision 变化、CLI 缺失/损坏/失败、文档/路径非法、分页不完整分别验证。返回码与首行结果符合契约，未知事实不报通过，不自动写入文件或 index。 |
 | A6 兼容与真实入口 | 保留并运行既有 Proposal/Plan 校验回归，确认共享解析取得正确字段且既有 CLI 输出、退出码、CI 契约不变；在隔离的注册测试空间或现有受控集成入口至少实际调用一次 CLI JSON 查询及检查器，验证真实字段、路径、Graph 快照和 Git 保存语义。用真实临时 Git 仓库核对普通项目非隔离工作树与未挂载隔离分支的文档来源，证明无需 --branch 查询即可核对相应事实，不混用其他分支内容。对实际不可用的 GitHub 查询用独立受控返回验证并注明未实测；不以自造 schema 当已验证接口。 |
 | A7 技能及体验 | 核对 Design Basis 所列变更规约及实际受影响的正式英文技能、同目录本地化评审版、参考、现行中文规则镜像及 DESIGN 一致性并运行适用文档/技能门禁。使用至少“批准时漏登记”和“Issue Direct 实施交接”两种输入检查实际 Agent 提示与动作，或在没有可用独立 Agent 的环境中由实施者和评审者按相同场景核对并注明未作 Agent 实测；不虚构已验证 Agent 服从率。用户体验提示简洁、下一步明确及统一进度展示，技术验证由 Agent 完成。 |
-
-## Review
-
-- **Verdict**: PASS
-
-Scope: `.wopal/docs/proposals/proposed/process/2026-12-19-unify-flow-verification.md`（第 2 轮独立复审，工作树当前内容）。模式：Business Proposal（P1–P5 + 本体能力门禁）。基线与首轮发现逐项核实，未修改提案正文。
-
-### 首轮发现核实结果
-- **B-01（已解决）**：`Proposal > 事实来源与检查边界` 已明确区分非隔离交付（直接读注册目录文件，不传 `--branch`）、已挂载隔离交付（读 `node.worktree.relativePath` 文件）与未挂载隔离分支（核对所属仓库与本地 ref 后只读 Git 读取，不调用 `proposal view --branch`），并明确 ref 仅证明提交内容而不证明工作树存在或未提交内容；A4/A6 已补齐对应验收用例。
-- **W-01（已解决）**：`Proposal > 事实来源与检查边界` 已明确由既有校验器所在模块提供最小共享解析入口，保留独立调用、退出码、现有输出结构与 CI 契约，不在新脚本复制正则或格式校验；A6 已补齐兼容回归验收。
-- **W-02（已解决）**：`--project` 语义已明确在未指定且查询结果 `projectIds` 含多个项目时输出 `UNKNOWN` 并提示显式指定 `--project`；A3 已补齐对应测试验收。
-- **W-03（已解决；更正首轮误报）**：核对 `.wopal/AGENTS.md` 多语言规约及实际目录结构后确认：技能评审版位于同目录 `SKILL.<locale>.md`（`dev-flow`、`df-proposal`、`df-implement`、`df-implement-review` 均存在 `SKILL.zh-CN.md`），规则/代理/命令/模板评审版位于 `.wopal/docs/LANG/<locale>/<type>/`。作者未照搬首轮误报建议，而是采用不硬编码 locale 的 `SKILL.<locale>.md` 与现行中文规则镜像表述，符合 `.wopal/AGENTS.md` 规约，A7 验收正确。
-- **W-04（已解决）**：`Proposal > 流程提示规则` 已明确存在在办 Plan（`proposed`/`approved`）时优先按在办 Plan 及关联节点提示，不因同时存在历史 `done` Plan 误判收尾；A2/A4 已覆盖该混合场景。
-- **W-05（已解决）**：`Design Basis` 已显式列出本次改变的 `skills/dev-flow/SKILL.md`、`skills/dev-flow/references/delivery.md`、`skills/df-implement/SKILL.md`、`skills/df-implement-review/SKILL.md`、`rules/coding-workflow.md` 及 `docs/DESIGN-coding-workflow.md` 现行规则范围。
-
-### 新引入问题检查
-无新增 Blocker 或 Warning。修订紧贴首轮发现，未引入新依赖、持久化字段或过度设计，与既有 Ellamaka 服务契约及 `.wopal/AGENTS.md` 保持一致。
-
-### Other notes
-- 未验证事项：本次基于工作树当前文件内容完成复审，未运行 Ellamaka 实时 `wopal space` CLI。因 `.wopal` worktree `.git` 指向已连接目录之外，未通过 `git -C .wopal` 核对工作树与历史 commit 差异。
-- 本次复审不构成提案批准或实施授权，仍待用户明确批准并选择 `Delivery` 模式。
