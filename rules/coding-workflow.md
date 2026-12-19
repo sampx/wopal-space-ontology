@@ -29,7 +29,7 @@ keywords:
 
 ## Coordinator and specialist roles
 
-For a feature, bug, refactor, proposal, Plan, or delivery request, the coordinator starts with `dev-flow` and identifies the right step. A design change goes through a proposal. Regular projects can work within settled design under explicit authorization; ontology bugs and capability changes start with an ontology proposal. A requested improvement, small fix or direct implementation of a project Issue within settled design does not need independent implementation review. The coordinator confirms who reviews whenever a review is arranged and carries out the applicable verification and closeout. Each specialist carries out the assigned part.
+For a feature, bug, refactor, proposal, Plan, or delivery request, the coordinator starts with `dev-flow` and identifies the right step. Apply the same design-change test to ordinary projects and the ontology: direct work within settled design under explicit authorization (including directly assigned ordinary-project Issues) does not require independent implementation review; design changes go through a Proposal. The ontology uses no Issues. The coordinator confirms who reviews whenever a review is arranged and carries out the applicable verification and closeout. Each specialist carries out the assigned part.
 
 | Work | Skill |
 |---|---|

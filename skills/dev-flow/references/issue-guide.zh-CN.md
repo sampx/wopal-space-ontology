@@ -1,6 +1,6 @@
 # Issue 编写指南
 
-Issue 记录既定设计内的问题或任务。Issue 归属目标普通项目自身的 GitHub 仓库，不在空间根仓库集中管理，也不按 `project/*` 标签路由。本体不使用 Issue：本体 bug fix 与能力进化走获批本体 Proposal（`ontology-evolution`）。
+Issue 记录既定设计内的问题或任务。Issue 归属目标普通项目自身的 GitHub 仓库，不在空间根仓库集中管理，也不按 `project/*` 标签路由。本体不使用 Issue；按 `ontology-evolution` 区分既定设计内的直接实施与需获批提案的设计变更。
 
 Issue 本身不能授权设计变更。需要新增、调整或推翻设计决定时返回 `df-proposal`。用户明确授权后，既定设计内可以直接实施；用户明确选择 Plan 时才创建 Plan。Issue 管理不自动启动 Plan。
 

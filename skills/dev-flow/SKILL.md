@@ -1,7 +1,7 @@
 ---
 name: dev-flow
 description: >
-  Use to coordinate development work when a feature request, bug, refactor, or project Issue comes in; when moving a proposal or Plan forward; or when arranging implementation review, user acceptance, integration, or closeout. For a standalone design, review, or implementation assignment, use the skill for that role.
+  Coordinate development work: feature requests, bugs, refactors, project Issues, Proposal approval, implementation arrangements, review, user acceptance, integration, and closeout.
 ---
 
 # dev-flow — Development Workflow
@@ -16,16 +16,18 @@ Read the applicable design and engineering rules, then check how the system actu
 |---|---|
 | Bug fix or internal change within a project's settled design | Proceed directly once authorized. Use a real Issue if there is one; do not invent one. Viewing, creating, or maintaining an Issue does not authorize implementation. |
 | A design decision must be added, changed, or overturned | Use `df-proposal` to discuss and write the proposal. An Issue can record the problem, but it cannot authorize a design change. |
-| Ontology bug or capability improvement | Start with an ontology proposal, not an Issue. Consult `ontology-evolution` for ontology-specific constraints. Routine synchronization and assembly maintenance keep their own authorization. |
+| Ontology bug or capability improvement | Apply the same design-change test: proceed directly within settled design under explicit authorization; use an ontology Proposal for design changes. Consult `ontology-evolution`; do not use Issues. |
 | The goal, owner, or design basis is unclear | Investigate first. If a decision belongs to the user, state what needs deciding and wait before starting work. |
 
 ## Identify the delivery path first
 
 Work started from an approved Proposal, whether `direct` or `plan`, or a regular-project Issue the user explicitly chooses to handle with a Plan, must go through independent implementation review and verification. The user decides whether to arrange pre-work review and who reviews. Only `direct` delivery omits the Plan.
 
-Optimizations, small adjustments, bug fixes and Issue fixes the user directly requests in a regular project within settled design need authorization, implementation and verification, without a mandatory independent review, Proposal, Plan or Flow Graph record. Design changes still follow design rules. These directly assigned fixes require independent review only when the user arranges it. All implementation requires verification.
+Explicitly authorized optimizations, fixes, or maintenance within settled design in ordinary projects or the ontology (including directly assigned ordinary-project Issues) proceed directly with verification, without a new Proposal, Plan, or Flow Graph entry; independent review is required only when separately arranged by the user.
 
 ## Work started from a Proposal or a Plan: agree on the goal, then the arrangement
+
+Recommend `direct` first: implement and verify the Proposal in batches. Recommend `plan` only when execution genuinely needs separate task organization (such as complex coordination, parallel write sets, or long-running dependencies); technical difficulty, project count, or staged verification alone is not a reason. The user chooses the delivery mode.
 
 1. **Settle the proposal.** Use `df-proposal` to record the goal, scope, decisions, and verification. For each important change, say what to check, how, who runs it, and what counts as passing. The coordinator first asks the user whether to review it and who should review. When arranged, `df-proposal-review` independently reviews the design and verification approach. After it passes or the user explicitly skips it, the user still approves the proposal and chooses `direct` (no Plan) or `plan` (organize the work with a Plan). Without a reply, wait; never send it automatically or treat silence as consent to skip. Work within a settled design needs no invented proposal, but still needs an agreed way to verify it.
 2. **Review the implementation arrangement when using a Plan.** Write a Plan from an approved proposal with `Delivery: plan`, or a settled-design project Issue for which the user explicitly asked to use a Plan. Describe the tasks, their order, who may change what in parallel, and how each result will be checked. Run the read-only Python validation for the applicable format, then the coordinator asks the user whether to review it and who should review. When arranged, use `df-proposal-review` to review the arrangement. After it passes or the user explicitly skips it, the user approves the Plan. This approves how to carry out the work, not the design a second time. Direct work has no Plan or Tasks.
@@ -38,7 +40,7 @@ Optimizations, small adjustments, bug fixes and Issue fixes the user directly re
 | Proposal or Plan header | `Review` is the pre-implementation review; `Verification` records the independent implementation review and verification required for work started from a Proposal or a Plan. Both start as `PENDING`; approved work awaiting implementation review retains `Verification: PENDING`. Only `Review` may be `SKIPPED` with explicit user authorization. Keep final outcomes at stage closeout and remove details at approval or closeout. Passing review does not substitute for user approval or acceptance. |
 | Flow Graph | One node per independent delivery: `pending` (waiting to start), `implementing` (in progress), `validating` (validation and integration), `done` (closed). Proposals and Plans are sources or linked documents, not nodes. |
 
-Multiple approved Plans can share a node when they have the same project, source, workspace, implementation review, acceptance, and delivery. Keep different sources separate. Edges between nodes represent real delivery prerequisites; group membership and task checkboxes do not satisfy them. This applies to approved Proposals and Plans queued for implementation. Small fixes and Issue fixes the user assigns directly use their existing authorization and verification without a Flow Graph entry.
+Multiple approved Plans can share a node when they have the same project, source, workspace, implementation review, acceptance, and delivery. Keep different sources separate. Edges between nodes represent real delivery prerequisites; group membership and task checkboxes do not satisfy them. Follow the Proposal's acyclic cross-project delivery order and acceptance boundaries; do not count an undelivered candidate as a satisfied delivery prerequisite or make independent nodes wait on one another's acceptance. This applies to approved Proposals and Plans queued for implementation. Direct assignments within settled design use existing authorization and verification without a Flow Graph entry.
 
 ## Implementation: check the result before ticking the box
 

@@ -1,12 +1,7 @@
 ---
 name: df-proposal-review
 description: >
-  Independent review of product and project Proposals (including ontology),
-  Plans, PRDs, DESIGN documents, and domain glossaries. Use to assess design
-  correctness, feasibility, acceptance and unnecessary complexity.
-  Proposal authoring and maintenance belong to df-proposal or
-  ontology-evolution; review of delivered implementations belongs to
-  df-implement-review.
+  Independently review pre-implementation product or project Proposals (including ontology), Plans, PRDs, DESIGNs, and domain glossaries for design, contracts, feasibility, acceptance, and necessary complexity.
 ---
 
 # Proposal Review
@@ -38,7 +33,7 @@ Reuse applicable mechanical gates (`python3 .wopal/skills/dev-flow/scripts/verif
 | Check | Focus |
 |---|---|
 | P1 Determinate design and contracts | Settled material decisions, consistent domain model, scope and exclusions, concrete applicable new or changed contracts per `specification.md` and `practices.md`; no material choice left to the implementer |
-| P2 Single-project ownership, design basis and feasibility | Applicable architecture and terminology, inherited or explicitly changed decisions, verified facts, single-project write scope, and viable paths |
+| P2 Single-project ownership, design basis and feasibility | Applicable architecture and terminology, inherited or explicitly changed decisions, verified facts, single-project write scope, and independent delivery feasibility |
 | P3 Decisions and historical integrity | Final choices and material rationale; discarded options are not implementation alternatives; use df-proposal for supersession and historical protection |
 | P4 Acceptance and risk resolution | Each material contract and affected invariant has falsifiable acceptance at a sufficient boundary; mitigations are contractual, residual risks explicitly addressed |
 | P5 Leanness | Avoid needless features, abstractions, configuration, dependencies or workflow costs; recommend simplification only with evidence |
@@ -49,7 +44,7 @@ An unapproved draft may identify open decisions; a material unresolved choice pr
 
 Use the user's preferred language and clear, concise, affirmative target-state prose. Replace superseded statements, maintain coherent scope, design basis, target contracts, acceptance and material rationale/residual risks, and avoid appended process history or invented alternatives.
 
-Check the verification approach item by item: what to check, how, who runs it, and what counts as passing. When coverage is insufficient, the method is impractical, or automatable work is assigned to the user, explain what should change. Do not pass a proposal while a critical check is unresolved.
+Check the verification approach item by item: what to check, how, who runs it, and what counts as passing. When coverage is insufficient, the method is impractical, or automatable work is assigned to the user, explain what should change. Do not pass a proposal while a critical check is unresolved. For cross-project work, apply rubric P4 to dependency direction, acceptance ownership, and executable paths in isolated workspaces.
 
 ## Plan: four checks
 

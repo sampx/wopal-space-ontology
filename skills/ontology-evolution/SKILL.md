@@ -1,20 +1,20 @@
 ---
 name: ontology-evolution
 description: >
-  MUST use this skill for any work that may change or maintain reusable WopalSpace capabilities: user corrections, recurring friction, tool/environment failures, reusable lessons, evolution proposals, capability assets, space/ontology synchronization, assembly changes, or upstream contributions. Load it even when the user never says “ontology” or “evolution” if deciding whether a session lesson should become reusable capability or modifying ontology capability assets. Use `dev-flow` for code development under `projects/`.
+  Observe, synthesize, maintain, and evolve ontology capabilities, and handle space/ontology synchronization, assembly, or upstream contribution. Use for reusable workflow corrections, recurring friction, or changes to ontology capability assets.
 ---
 
 # ontology-evolution
 
 Turn real work friction into reliable signals, mature signals into lasting capability, and land improvements safely.
 
-The main flow is **observe → diagnose → route → synthesize → propose → land**. This file keeps only decisions and the main workflow; load references on demand for landing, command, and maintenance detail.
+The main flow is **observe → diagnose → route → synthesize → direct maintenance or Proposal delivery**. This file keeps only decisions and the main workflow; load references on demand for landing, command, and maintenance detail.
 
 ## Core contract
 
 - Find the existing capability owner first and prefer repairing it; create a new capability only when no existing owner fits naturally.
 - A proposal is not implementation authorization. Every proposal waits for explicit user approval before landing.
-- The user owns three terminal gates: **approval, validation, and delivery**.
+- The user decides Proposal approval, acceptance, and delivery; direct maintenance follows explicit authorization and applicable verification.
 - Wopal orchestrates and records; Fae implements; a user-confirmed independent reviewer reviews; Maka observes, analyzes, and proposes.
 
 ## Roles
@@ -100,7 +100,10 @@ The point of a proposal is not to archive what happened; it is to make the same 
 
 ## Decide whether a proposal is needed first
 
-Ontology bug fixes and capability evolution require an ontology Proposal; do not open an Issue on the fork or upstream. Use `df-proposal` to check settled design and current authorization. Observation does not automatically create a Proposal: confirm with the requester before writing one. Pure synchronization and assembly retain their own authorization and do not replace the review arrangement, approval, or acceptance for ontology development.
+Apply the same test as for ordinary projects: whether a design decision must be added, changed, or overturned, not change size, asset type, or development stage. The ontology does not use Issues.
+
+- Fixes, optimizations, and instruction maintenance within settled design proceed under explicit user authorization, with verification and affected document synchronization. No Proposal, Plan, or Flow Graph is needed; honor any separately arranged review. Prepare the workspace under the ontology Git guidance; explicitly authorized bounded maintenance may use the registered branch.
+- For a design change, use `df-proposal` to settle and record the target design, deliver the approved change, then synchronize present-state DESIGN. Investigate unclear design boundaries first; observation does not automatically create a Proposal. Synchronization, assembly, and contribution retain their own authorization.
 
 ## Generalize first
 

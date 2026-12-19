@@ -1,13 +1,7 @@
 ---
 name: df-proposal
 description: >
-  Analyze, discuss, write, and maintain business/project Proposals. Use when
-  asked to discuss a proposed change, settle its requirements and decisions,
-  create or revise a Proposal, record approval, migrate, archive, or supersede
-  an implemented Proposal. Use df-implement for routine work within settled
-  design, df-proposal-review for independent reviews, dev-doc-master for
-  PRD/DESIGN authoring, ontology-evolution for capability evolution, and
-  dev-flow for the unified development entry and delivery SOP.
+  Discuss, write, revise, or maintain product and project Proposals, including settling design contracts and acceptance, recording approval, migration, archival, and supersession.
 ---
 
 # df-proposal — Business Proposals
@@ -32,8 +26,8 @@ An approved Proposal owns the target only for the authorized change; unchanged a
 
 Before implementation, check applicable present-state DESIGN, settled decisions, actual authorization, and real code. The sole design test is whether the target can fully follow those decisions. The entry point, change size, file count, and labels like “optimization” or “fix” do not change the result.
 
-- Ordinary projects implement inside settled behavior, responsibilities, interfaces, and constraints under explicit authorization; synchronize fact drift in place. To add, change, or overturn a design decision, write a new Proposal and settle the solution; the coordinator confirms with the user whether to review and who reviews, then after review passes or the user explicitly skips it, the user approves before implementation.
-- Ontology bug fixes and capability evolution always require an ontology Proposal, not an Issue; the coordinator confirms with the user whether to review and who reviews, and after review passes or the user explicitly skips it, the user approves before implementation. Pure synchronization and assembly retain the existing `ontology-evolution` maintenance authorization.
+- Ordinary projects and the ontology implement and verify within settled behavior, responsibilities, interfaces, and constraints under explicit authorization; synchronize fact drift in place. A fix, optimization, or capability asset edit alone does not require a Proposal. Create a Proposal only to add, change, or overturn a design decision: record the target design and acceptance, follow the user-confirmed review arrangement, obtain approval, implement, then synchronize present-state DESIGN after delivery.
+- Ontology work also follows `ontology-evolution` guidance and does not use Issues. Synchronization and assembly retain their own authorization.
 - If settled decisions cannot be shown to cover the target, investigate and settle the design before starting. If implementation exposes a necessary adjustment to an approved but unaccepted target, stop affected work, obtain explicit user authorization, update the current Proposal, and recheck affected evidence.
 
 ## Workflow overview
@@ -62,7 +56,7 @@ For a new Proposal investigation or discussion, read `references/discussion.md`;
 - Read applicable AGENTS.md, product PRD/architecture DESIGN, project main DESIGN, affected module DESIGNs, companion contracts, and any glossary; follow binding document relationships upward.
 - Inspect relevant active and implemented Proposals, real code, and tests. Scale investigation to impact; the agent verifies facts.
 - Identify responsibilities, dependencies, interfaces, rules, and invariants to preserve. Name changed existing decisions, reasons, impact, and surviving constraints for the user to decide. Expose conflicts between settled design and code with evidence.
-- Verify critical technical feasibility; do not claim readiness on an unverified material premise.
+- Verify critical technical feasibility; do not claim readiness on an unverified material premise. For cross-project changes, establish independent delivery and integration-verification boundaries under `references/specification.md`.
 
 ### Domain modeling and decision discussion
 
@@ -156,7 +150,7 @@ The user must choose `Delivery`:
 - `direct`: no Plan split. Ontology uses the public `dev-flow` SOP and `ontology-evolution` isolation by default; use the registered checkout only with explicit user authorization. Ordinary projects follow their own worktree rules.
 - `plan`: `dev-flow` organizes Plan/Task. Both ordinary projects and the ontology may use Plan when the user chooses it; the ontology Plan uses only a Proposal source and no Issue.
 
-Help the user choose with objective facts such as repo count, parallel work, and staged acceptance; never choose on their behalf. At approval, commit the approved Proposal alone on its owning integration branch as the later delivery baseline; follow the `dev-flow` delivery guide to preserve review details and to record and save the Graph when queueing is authorized. Link related Plans, commits, review and acceptance evidence; do not copy progress tables.
+Help the user choose under the `dev-flow` delivery-mode guidance; never choose on their behalf. At approval, commit the approved Proposal alone on its owning integration branch as the later delivery baseline; follow the `dev-flow` delivery guide to preserve review details and to record and save the Graph when queueing is authorized. Link related Plans, commits, review and acceptance evidence; do not copy progress tables.
 
 ### Maintain before acceptance
 

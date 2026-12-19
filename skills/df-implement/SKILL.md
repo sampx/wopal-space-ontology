@@ -1,14 +1,7 @@
 ---
 name: df-implement
 description: >
-  Write or update code and tests to deliver an approved Proposal (direct
-  delivery), an explicit Issue, an explicit user request inside settled design,
-  or an authorized Plan task as a real delivery,
-  syncing the business Proposal, present-state DESIGN, engineering rules at
-  all tiers, and mechanical gate evidence in the same delivery. Load when writing code,
-  fixing bugs, adding tests, implementing in an isolated worktree, or acting
-  as a delegated implementation agent. Pre-implementation design review does
-  not belong here.
+  Implement approved Proposals, authorized Plan tasks, explicit Issues, or direct requests within settled design, including coding, tests, bug fixes, and synchronization of affected designs and rules.
 ---
 
 # df-implement — Implementation Discipline
@@ -23,16 +16,16 @@ This skill accepts exactly one of four authorized sources and binds to no Plan s
 |---|---|---|
 | Approved Proposal (`Delivery: direct`) | The proposal path, its `Status: approved`, and its recorded `Authorized scope` | The scope the proposal's approval covers |
 | Explicit Issue | An issue describing a defect or task inside a settled design (ordinary projects only) | The issue description itself; an Issue never authorizes a design change |
-| Explicit user request inside settled design | The user's explicit instruction, the settled design it stays inside, and the workspace the controller prepared (ordinary projects only) | The requested change within the unchanged settled design; no Issue, Proposal, or Plan threshold |
+| Explicit user request inside settled design | The user's explicit instruction, the settled design it stays inside, and the workspace the controller prepared | The requested change within the unchanged settled design; no Issue, Proposal, or Plan threshold |
 | Plan Task (optional) | An authorized Plan task, its source, verification and constraints | Task definition within its source authorization |
 
-For a Proposal-driven delivery, the current approved Proposal is the sole target authority for the authorized change; existing design constraints not explicitly changed remain binding. Plans organize execution. An Issue authorizes a task within settled design and never authorizes a design change. A direct user request authorizes only work that stays inside settled design; route design changes back to `df-proposal`. The ontology always starts from an approved ontology Proposal — never an Issue or a bare user request; an ontology Plan Task still comes only from an approved ontology Proposal. Route by the actual source, never by guessing from file names. If you cannot say which authorization covers this change, stop and ask the controller before writing code.
+For a Proposal-driven delivery, the current approved Proposal is the sole target authority for the authorized change; existing design constraints not explicitly changed remain binding. Plans organize execution. An Issue authorizes a task within settled design and never authorizes a design change. A direct user request authorizes only work that stays inside settled design; route design changes back to `df-proposal`. The ontology also accepts explicit user requests within settled design, never Issues; an ontology Plan Task still comes only from an approved ontology Proposal. Route by the actual source, never by guessing from file names. If you cannot say which authorization covers this change, stop and ask the controller before writing code.
 
 **Plans already in flight** keep their existing contract: DESIGN defines the target, the approved Plan defines the delivery scope, implementation builds it. Do not retroactively rewrite an in-flight Plan or its tasks to the present-state documentation rules; retain the legacy target contract, while applying the applicable present-state documentation and rule quality requirements to affected artifacts.
 
 ## Review and verification by delivery path
 
-For a regular project, an optimization, small adjustment, bug fix or Issue fix the user directly assigns within settlement design needs implementation authorization and verification, without mandatory independent review. Work started from an approved Proposal (including Direct) or a Plan must go through independent implementation review and verification. Determine how the work was started, not how small the change is. Choose verification by impact and project rules; required checks still apply when independent review is not arranged.
+For ordinary projects and the ontology, a directly assigned optimization, fix, or maintenance task within settled design requires authorization and verification, without mandatory independent review (including ordinary-project Issue fixes). Work started from an approved Proposal (including Direct) or a Plan must go through independent implementation review and verification. Determine how the work was started, not how small the change is. Choose verification by impact and project rules; required checks still apply when independent review is not arranged.
 
 ## direct mode starts in an isolated worktree
 

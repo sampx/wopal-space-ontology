@@ -1,6 +1,6 @@
 # Issue Authoring Guide
 
-An Issue records a problem or task inside settled design. An Issue belongs to the target ordinary project's own GitHub repository, not a centralized space-root repository, and is not routed by `project/*` labels. The ontology uses no Issues: ontology bug fixes and capability evolution go through an approved ontology Proposal (`ontology-evolution`).
+An Issue records a problem or task inside settled design. An Issue belongs to the target ordinary project's own GitHub repository, not a centralized space-root repository, and is not routed by `project/*` labels. The ontology uses no Issues; follow `ontology-evolution` to distinguish direct work within settled design from design changes requiring an approved Proposal.
 
 An Issue cannot authorize a design change. When a new, adjusted, or overturned design decision is needed, return to `df-proposal`. After explicit user authorization, work inside settled design may go Direct; a Plan is created only when the user explicitly chooses Plan. Issue management does not start a Plan.
 
