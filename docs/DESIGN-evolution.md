@@ -74,7 +74,7 @@ Flow Graph 记录 `pending` → `implementing` → `validating` → `done`、真
 
 ### Isolation and validation
 
-走 Proposal 的交付在注册 `space/<name>` 分支上先单独提交获批提案。默认用本体脚本从 HEAD 创建 `ontology/<space>/<slug>` 与 `.worktrees/ontology-<slug>`，保留稀疏范围并验证 index 与磁盘。冲突先拒绝；复用仅接受真实已有节点基线或完整创建 reflog，不用前移的 merge-base 猜测。部分失败报告步骤并保留现场。仅用户明确授权才在注册 `.wopal` 和分支直接实施，Graph 记录真实 `.wopal` 路径和开始时的基线；验收、验证与收尾仍按[开发工作流](./DESIGN-coding-workflow.md)办理。
+走 Proposal 的交付在注册 `space/<name>` 分支上先单独提交获批提案。默认用本体脚本从 HEAD 创建 `ontology/<space>/<slug>` 与 `.worktrees/ontology-<slug>`，继承注册树的稀疏范围。创建或复用隔离树只取已提交内容，允许注册树存在已暂存、未暂存和未跟踪内容，并原样保留这些内容及索引；新挂载目标必须完整且干净，HEAD、index、稀疏标记与磁盘一致。未完成 Git 操作、未解决的索引冲突、稀疏配置异常及目标占用仍拒绝；复用仅接受真实已有节点基线或完整创建 reflog，不用前移的 merge-base 猜测。部分失败报告步骤并保留现场。仅用户明确授权才在注册 `.wopal` 和分支直接实施，Graph 记录真实 `.wopal` 路径和开始时的基线；验收、验证与收尾仍按[开发工作流](./DESIGN-coding-workflow.md)办理。
 
 范围外路径先扩宽后按名暂存，不清空 skip-worktree 位。验证若需要 `.wopal` 视图，先核对覆盖冲突及 tracked、staged、untracked、ignored、子仓库内容；安全释放占用，合并稀疏范围并验证新能力实际加载，验收后回注册分支。切换期间不合并、同步或贡献。
 

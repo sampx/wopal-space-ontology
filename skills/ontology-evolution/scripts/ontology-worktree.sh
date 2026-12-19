@@ -47,8 +47,11 @@ for state in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply s
   state_path=$(git -C "$src" rev-parse --path-format=absolute --git-path "$state") || refuse "cannot inspect $state"
   [[ ! -e "$state_path" ]] || refuse "unfinished Git operation: $state"
 done
-status=$(git -C "$src" status --porcelain=v1 --untracked-files=all) || refuse 'cannot inspect source status'
-[[ -z $status ]] || refuse 'registered .wopal has tracked, staged or untracked changes; inspect and preserve them first'
+# Isolation uses the committed ref and worktree-local sparse patterns, not the
+# source index or working files. Inspect without requiring unrelated work to be clean.
+git -C "$src" status --porcelain=v1 --untracked-files=all >/dev/null || refuse 'cannot inspect source status'
+unmerged=$(git -C "$src" ls-files --unmerged) || refuse 'cannot inspect source index'
+[[ -z $unmerged ]] || refuse 'registered .wopal has unresolved index conflicts'
 [[ $(git -C "$src" config --bool --get core.sparseCheckout) == true && $(git -C "$src" config --bool --get core.sparseCheckoutCone) == false ]] || refuse 'registered .wopal must have ontology non-cone sparse checkout enabled'
 [[ $(git -C "$src" config --bool --get extensions.worktreeConfig) == true ]] || refuse 'sparse configuration must be worktree-local'
 patterns=$(git -C "$src" rev-parse --path-format=absolute --git-path info/sparse-checkout) || refuse 'cannot resolve registered sparse patterns'
@@ -86,8 +89,6 @@ verify_sparse() {
     [[ -f "$tree/.gitignore" ]] || return 1
   fi
 }
-
-verify_sparse "$src" || refuse 'registered sparse patterns, HEAD, index and disk do not agree'
 
 check_occupancy() {
   local item occupied=false
@@ -176,6 +177,7 @@ target_patterns=$(git -C "$target" rev-parse --path-format=absolute --git-path i
 [[ $(git -C "$target" symbolic-ref -q HEAD) == "$ref" && $(git -C "$target" rev-parse --verify HEAD) == "$tip" ]] || partial 'ref verification (attached branch or commit differs)'
 verify_sparse "$target" || partial 'materialization verification (HEAD, index, sparse range or disk disagrees)'
 status=$(git -C "$target" status --porcelain=v1 --untracked-files=all) || partial 'worktree status inspection'
-[[ -z $status && $(git -C "$src" rev-parse --verify "$registered") == "$registered_head" ]] || partial 'final state check (target dirty or registered branch moved)'
+[[ -z $status && $(git -C "$src" symbolic-ref -q HEAD) == "$registered" && $(git -C "$src" rev-parse --verify "$registered") == "$registered_head" ]] || partial 'final state check (target dirty or registered branch moved)'
+[[ $(git -C "$src" hash-object --no-filters -- "$patterns") == "$pattern_hash" ]] || partial 'final state check (registered sparse patterns changed)'
 printf 'branch=%s\nbaseCommit=%s\nbaseEvidence=%s\nworktree=%s\nsparsePatterns=%s\nregisteredHead=%s\nmergeBase=%s\n' \
   "$branch" "$base" "$evidence" "$relative" "$count" "$registered_head" "$auxiliary"

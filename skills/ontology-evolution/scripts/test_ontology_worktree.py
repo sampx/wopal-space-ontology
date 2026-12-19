@@ -93,6 +93,91 @@ class WorktreeTests(unittest.TestCase):
         self.assert_ok(result)
         self.assertIn('baseEvidence=flow-node', result.stdout)
 
+    def test_create_and_reuse_preserve_dirty_registered_checkout(self):
+        skill = self.source / 'skills/alpha/SKILL.md'
+        skill.write_text('staged edit\n')
+        self.git(self.source, 'add', '--', 'skills/alpha/SKILL.md')
+        skill.write_text('unstaged edit\n')
+        staged = self.source / 'skills/alpha/staged.md'
+        staged.write_text('staged addition\n')
+        self.git(self.source, 'add', '--', 'skills/alpha/staged.md')
+        draft = self.source / 'skills/alpha/draft.md'
+        draft.write_text('untracked draft\n')
+        (self.source / '.gitignore').unlink()
+        status = self.git(self.source, 'status', '--porcelain=v1', '--untracked-files=all')
+        index = Path(self.git(self.source, 'rev-parse', '--path-format=absolute',
+                              '--git-path', 'index').strip())
+        patterns = Path(self.git(self.source, 'rev-parse', '--path-format=absolute',
+                                 '--git-path', 'info/sparse-checkout').strip())
+        index_before = index.read_bytes()
+        patterns_before = patterns.read_bytes()
+
+        for flags in ((), ('--reuse',)):
+            with self.subTest(flags=flags):
+                self.assert_ok(self.invoke('new-work', *flags))
+                self.assertEqual(index.read_bytes(), index_before)
+                self.assertEqual(patterns.read_bytes(), patterns_before)
+                self.assertEqual(skill.read_text(), 'unstaged edit\n')
+                self.assertEqual(staged.read_text(), 'staged addition\n')
+                self.assertEqual(draft.read_text(), 'untracked draft\n')
+                self.assertFalse((self.source / '.gitignore').exists())
+                self.assertEqual(self.git(self.source, 'show', ':skills/alpha/SKILL.md'),
+                                 'staged edit\n')
+                self.assertEqual(self.git(self.source, 'status', '--porcelain=v1',
+                                          '--untracked-files=all'), status)
+                self.assertEqual(self.git(self.source, 'rev-parse', 'HEAD').strip(), self.base)
+                self.assertEqual((self.target / 'skills/alpha/SKILL.md').read_text(), 'sample\n')
+                self.assertEqual((self.target / '.gitignore').read_text(), 'sample\n')
+                self.assertFalse((self.target / 'skills/alpha/staged.md').exists())
+                self.assertFalse((self.target / 'skills/alpha/draft.md').exists())
+                self.assertFalse((self.target / 'hidden.md').exists())
+                self.assertEqual(self.git(self.target, 'status', '--porcelain=v1'), '')
+                self.git(self.source, 'worktree', 'remove', str(self.target))
+                index_before = index.read_bytes()
+
+    def test_staged_deletion_does_not_block_creation(self):
+        self.git(self.source, 'rm', '--', 'skills/alpha/SKILL.md')
+        before = self.git(self.source, 'diff', '--cached', '--name-status')
+        self.assertEqual(before, 'D\tskills/alpha/SKILL.md\n')
+        self.assert_ok(self.invoke('new-work'))
+        self.assertEqual(self.git(self.source, 'diff', '--cached', '--name-status'), before)
+        self.assertFalse((self.source / 'skills/alpha/SKILL.md').exists())
+        self.assertEqual((self.target / 'skills/alpha/SKILL.md').read_text(), 'sample\n')
+        self.assertEqual(self.git(self.target, 'status', '--porcelain=v1'), '')
+
+    def test_unfinished_operation_and_invalid_sparse_config_are_refused(self):
+        merge_head = Path(self.git(self.source, 'rev-parse', '--path-format=absolute',
+                                   '--git-path', 'MERGE_HEAD').strip())
+        merge_head.write_text(self.base + '\n')
+        result = self.invoke('new-work')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('unfinished Git operation: MERGE_HEAD', result.stderr)
+        self.assertEqual(merge_head.read_text(), self.base + '\n')
+        self.assertFalse(self.target.exists())
+        self.assertEqual(self.git(self.source, 'branch', '--list', BRANCH), '')
+        merge_head.unlink()
+        self.git(self.source, 'config', '--worktree', 'core.sparseCheckoutCone', 'true')
+        result = self.invoke('new-work')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('non-cone sparse checkout', result.stderr)
+        self.assertFalse(self.target.exists())
+        self.assertEqual(self.git(self.source, 'branch', '--list', BRANCH), '')
+
+    def test_unmerged_index_without_merge_head_is_refused(self):
+        path = 'skills/alpha/SKILL.md'
+        blob = self.git(self.source, 'rev-parse', f'HEAD:{path}').strip()
+        records = f'0 {"0" * 40}\t{path}\n100644 {blob} 2\t{path}\n'
+        subprocess.run(['git', '-C', str(self.source), 'update-index', '--index-info'],
+                       input=records, text=True, check=True, env=self.env)
+        before = self.git(self.source, 'ls-files', '--unmerged')
+        self.assertTrue(before)
+        result = self.invoke('new-work')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('unresolved index conflicts', result.stderr)
+        self.assertEqual(self.git(self.source, 'ls-files', '--unmerged'), before)
+        self.assertFalse(self.target.exists())
+        self.assertEqual(self.git(self.source, 'branch', '--list', BRANCH), '')
+
     def test_invalid_baseline_and_slug_are_refused(self):
         self.git(self.source, 'branch', BRANCH)
         for slug in ('Bad', 'a' * 25, 'a--b', '/tmp', '-a', 'a-'):

@@ -11,7 +11,7 @@
 
 ## 每步前置检查
 
-确认真实空间根、`.wopal` 注册分支、Git common dir、当前与目标 ref、预期基线、目标 HEAD 是否新推进。检查工作树和 index（含未跟踪）、未完成 merge/rebase/cherry-pick 等状态，并对照 sparse pattern、skip-worktree 标记与磁盘。出现不一致时先调查，不用覆盖式命令恢复。切换和释放另按下文检查 ignored 与子仓库，普通状态查询不够。
+确认真实空间根、`.wopal` 注册分支、Git common dir、当前与目标 ref、预期基线、目标 HEAD 是否新推进。检查工作树和 index（含未跟踪）、未完成 merge/rebase/cherry-pick 等状态。仅创建或复用隔离工作树时，检查源分支、未解决的索引冲突及工作树独立的稀疏配置；允许源工作树存在已暂存、未暂存或未跟踪内容，不要求源 index 和磁盘与 HEAD 一致。对新挂载的目标工作树严格核对 sparse pattern、skip-worktree 标记、HEAD、index 和磁盘。其他触及已有工作树内容的操作仍按其实际影响核对稀疏状态和冲突；切换和释放另按下文检查 ignored 与子仓库。出现不一致时先调查，不用覆盖式命令恢复。
 
 提交前对照授权写集、完整 staged diff 与共享归属。存量空间的 `space-meta.json` 可能留有历史 `private` 选择；若命中其路径或共享归属不明，停下涉及部分的提交并报告，不将本地内容写入共享历史，不恢复、迁移或清理历史机制。按名暂存不替代这一检查。
 
@@ -25,7 +25,7 @@
 
 ## 本体专有事项
 
-- **工作树**：从注册空间根运行 `scripts/ontology-worktree.sh create <slug> [--reuse [--base-commit <sha>]]`（用实际技能脚本路径）。新建取注册 HEAD，工作分支 `ontology/<space>/<slug>`，目录 `.worktrees/ontology-<slug>`。输出工作身份、原始基线及证据、稀疏条数、注册 HEAD 与辅助 merge-base。目标分支或目录冲突先拒绝。仅在剩余分支归属已核实、无工作树占用且目标路径为空缺时复用。主控优先从既有 Flow Node 读取真实 `baseCommit`；无节点时只接受完整的原生创建 reflog。merge-base 只用于祖先一致性与进展核对，不当作原始基线。
+- **工作树**：从注册空间根运行 `scripts/ontology-worktree.sh create <slug> [--reuse [--base-commit <sha>]]`（用实际技能脚本路径）。新建取注册 HEAD，工作分支 `ontology/<space>/<slug>`，目录 `.worktrees/ontology-<slug>`。只继承已提交版本和注册树的稀疏范围，保留源工作树与 index 的未提交内容原样，不复制、不暂存、不要求提前提交；新挂载目标必须完整且干净。输出工作身份、原始基线及证据、稀疏条数、注册 HEAD 与辅助 merge-base。目标分支或目录冲突先拒绝。仅在剩余分支归属已核实、无工作树占用且目标路径为空缺时复用。主控优先从既有 Flow Node 读取真实 `baseCommit`；无节点时只接受完整的原生创建 reflog。merge-base 只用于祖先一致性与进展核对，不当作原始基线。
 - **失败残留**：脚本返回失败时记录失败步骤及残留路径，不自动回滚。分别检查分支、注册、目录、索引和独有内容。只有剩余分支、身份已核实且无占用时才 `--reuse`；其他情况先向用户确认如何保全并手工处置残留，再重试。不强制移除，也不删除未知文件。
 - **稀疏**：目录 pattern 恰好一个尾斜杠，文件 pattern 不带尾斜杠；继承时保持原 pattern 语义。对照索引里应物化的路径与磁盘，确认 `.gitignore` 等必需文件真的存在。新能力先扩宽范围后按名暂存，装配选择走 `wopal space capability add/remove`，不手改 `space-meta.json`。授权的装配重构可重命名或删除定义；本体提交不使用固定路径防删、自动恢复或替代门禁。Ellamaka 同步侧遗留行为见 `docs/DESIGN-assembly.md`。
 - **装配引用**：删除或重命名完整资产时，通过 Git 树枚举全部适用装配单，不只看当前稀疏目录。核对每个清单的引用在候选树存在、权限与消费入口仍可用；用实际类型环境验证装配。正式合入后再检查目标树物化与运行时发现。
