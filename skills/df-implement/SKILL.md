@@ -35,10 +35,11 @@ For ordinary projects, when implementing an approved Proposal (`Delivery: direct
 
 For an approved Proposal, confirm its approved revision is committed on the integration branch that will serve as the worktree base. If the proposal exists only in the working tree, commit it first, then create the worktree from that commit.
 
-Skip creating a new worktree in exactly two cases:
+Skip creating a new worktree in three cases:
 
 1. The user explicitly asked for the change on the main/current branch;
-2. The controller (such as `dev-flow`) already created and assigned an isolated worktree — reuse it, do not nest another one.
+2. The controller (such as `dev-flow`) already created and assigned an isolated worktree — reuse it, do not nest another one;
+3. Fixing a blocking issue discovered during acceptance of an active worktree (product bug, UX flaw, missing scaffolding, or broken dev/verification script) — commit the fix separately in that same worktree instead of spinning up a second one.
 
 The isolation branch's starting point is the delivery baseline; record it as `<delivery-base>` in your report and hand it to the delivery gate and the implementation review. When that branch is integrated into the trunk, use a squash merge, and keep the branch's own commits only when the user explicitly chose to preserve them.
 

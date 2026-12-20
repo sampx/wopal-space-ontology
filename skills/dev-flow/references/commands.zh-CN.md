@@ -40,7 +40,7 @@ wopal space df remove <id> --revision <rev> --reason completed --confirm --json
 - `--confirm` 是明确写入请求，不代替用户批准；失败返回稳定错误码（如 `DF_REVISION_CONFLICT`、`DF_TRANSITION_INVALID`、`DF_DEPENDENCY_UNSATISFIED` 等），先重读 `status` 再核对事实。
 - 在动手更新前核对相应的授权和证据。只有用户明确确认本次验收并授权收尾，才把节点记为 `done`。
 - 状态仅 `pending → implementing → validating → done`；`validating` 可退回 `implementing` 并清除旧 `reviewResult` / `userAcceptance`。
-- 交付范围或工作身份变化（`reviewCommit`、`targetBranch`、`planIds` 集合增删、`worktree` 的 branch/baseCommit/relativePath）必须同次清除旧评审与验收结论；只有顺序变化不失效。
+- 交付范围或工作身份变化（`reviewCommit`、`targetBranch`、`planIds` 集合增删、`worktree` 的 branch/baseCommit/relativePath）必须同次清除旧评审与验收结论；只有顺序变化不失效。验收期间在同树单独提交、且不改已审功能或契约的开发脚本/工具小修，无需改动 `reviewCommit` 或清空已通过的评审结论。
 - 本节点 `source`、`projectId`、`workflowMode` 创建后不可改；节点移除后 ID 不重用。
 - 记录契约、恢复与验收步骤见 `delivery.zh-CN.md`。
 

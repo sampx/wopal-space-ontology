@@ -40,7 +40,7 @@ wopal space df remove <id> --revision <rev> --reason completed --confirm --json
 - `--confirm` is an explicit write request, not a substitute for user approval. Failures return stable error codes (such as `DF_REVISION_CONFLICT`, `DF_TRANSITION_INVALID`, `DF_DEPENDENCY_UNSATISFIED`); reread `status` and reconcile facts first.
 - Check authorization and evidence before updating the node. Record `done` only after the user explicitly confirms acceptance and authorizes closeout.
 - Status is only `pending → implementing → validating → done`; `validating` may return to `implementing` after clearing old `reviewResult` / `userAcceptance`.
-- Delivery scope or work-identity changes (`reviewCommit`, `targetBranch`, `planIds` additions/removals, `worktree` branch/baseCommit/relativePath) must clear old review and acceptance conclusions in the same patch; order-only changes do not invalidate.
+- Delivery scope or work-identity changes (`reviewCommit`, `targetBranch`, `planIds` additions/removals, `worktree` branch/baseCommit/relativePath) must clear old review and acceptance conclusions in the same patch; order-only changes do not invalidate. Standalone dev-script/tooling fixes committed in the same worktree during acceptance that do not change reviewed product behavior or contracts do not require altering `reviewCommit` or clearing the passed review.
 - A node's `source`, `projectId`, and `workflowMode` are immutable after creation; removed node IDs are never reused.
 - Recording contract, recovery, and acceptance steps live in `references/delivery.md`.
 

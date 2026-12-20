@@ -39,10 +39,10 @@ When Git succeeded but a Graph write failed, reconcile actual commits, documents
 | Merge conflict | Stop and report both sides and the retention choice; the user decides. Never pick `--ours`/`--theirs` automatically. |
 | Unexpected commits or branch movement | Inspect actual refs/status and report; do not reset or overwrite others' work. |
 | Need to discard unmerged commits, delete a branch/worktree, touch shared repository, or push | Stop and obtain explicit user authorization first. |
-| Dirty workspace with unrelated changes | Do not stash/reset/clean. Work inside the authorized write set and stop if overlapping files belong to someone else. |
+| Dirty workspace with unrelated changes | Do not stash/reset/clean. Only touch files owned by this task (acceptance-blocking fixes stay in the current worktree) and stop if overlapping files belong to someone else. |
 | Worktree cleanup blocked | Cleanup stops when tracked changes, non-ignored untracked files, or local-only submodule work may be the only copy. Save or publish the reported local work, then retry. Ignored caches/build output do not block cleanup. |
 | Squash delivery verification | Verify landed content, authorized delta, and evidence; squash does not rely on commit ancestry. A successful merge does not authorize deleting the source branch. |
-| Merge-before-accept | The merge is an ordinary Git commit. Ordinary sync authorization does not automatically cover unaccepted content — ask the user explicitly. |
+| Merge-before-accept | The merge is an ordinary Git commit. Ordinary sync does not distinguish accepted vs unaccepted commits — ask the user before syncing. |
 
 ## Issue maintenance failures
 
