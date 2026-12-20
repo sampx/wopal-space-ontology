@@ -83,12 +83,3 @@ The coordinator commits each verified milestone locally without asking each time
 5. **Stop and ask the user**: merge conflicts, unexpected branch advances, discarding unmerged commits, deleting branches/worktrees, touching shared repos, or pushing. Never auto-pick a conflict side.
 
 Before ontology Git work, read `ontology-evolution`'s `references/ontology-git.md` for sparse scope, assembly references, and cleanup. Verify squash merges by landed content rather than ancestry, and do not delete the source branch just because a merge succeeded.
-
-## One-time migration check (legacy spaces only)
-
-Apply only if a space still has `.wopal-space/plans/active-graph.json` (no migration script; commit ontology and space root separately):
-
-1. Inspect the old Graph, Plans, worktrees, and evidence, and stop old writers sharing the ontology Git common dir;
-2. Verify space-root `.gitignore` does not ignore `.wopal-space/flow-graph.json` and ignores only `flow-graph.json.*`;
-3. If the old Graph is empty, `git rm` it; if it has active records, back it up under ignored `.wopal-space/backup/`, carry only verified progress into the new Graph, then untrack the old file;
-4. If any step fails, keep state intact and never write new state through old tooling.

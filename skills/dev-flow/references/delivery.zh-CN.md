@@ -83,12 +83,3 @@
 5. **以下情况停下问用户**：冲突、分支被意外推进、需要丢弃未合并提交、删除分支/worktree、改共享仓库、或 `push`。冲突绝不自动选边。
 
 本体仓库操作前先读 `ontology-evolution` 的 `references/ontology-git.md`（稀疏范围、装配引用和清理细则以它为准）。squash 合入按实际落地内容验证，不看提交祖先关系，也不因合并成功就顺手删源分支。
-
-## 启用新流程时的一次性检查（旧空间迁移）
-
-仅当空间里还留着旧 `.wopal-space/plans/active-graph.json` 时处理（不写迁移脚本，本体与空间根分开提交）：
-
-1. 核对旧 Graph、Plan、worktree 和证据，先停掉共享同一本体 Git common dir 的旧写入口；
-2. 确认空间根 `.gitignore` 不忽略 `.wopal-space/flow-graph.json`，仅忽略 `flow-graph.json.*`；
-3. 旧 Graph 为空直接 `git rm`；有存量记录先备份到 `.wopal-space/backup/` 等忽略目录，只把能证实的进度登记进新 Graph，再退出旧文件跟踪；
-4. 任一步失败保留现场，不用旧入口写新状态。
