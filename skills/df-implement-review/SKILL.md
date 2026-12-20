@@ -12,7 +12,7 @@ description: >
 
 Proposal review assesses the correctness, reasonableness and completeness of the design and its functionality. This skill assesses implemented code for correctness, code quality and delivery quality. Do not reassess approved requirements or architecture. If a design change is necessary, explain its actual impact to the user for a decision; do not treat a design trade-off as an implementation defect.
 
-Review and verify independently; write your own review record under After review. Do not revise the design, implementation, tests or acceptance criteria for the implementer. Follow the applicable design specifications and engineering rules, taking into account the product's current stage, actual use cases, scale and trust boundaries.
+Review and verify independently; for formal review, first check the write-back target under [dev-flow review record location](../dev-flow/references/delivery.md#review-record-location), then write your own record under After review. Do not revise the design, implementation, tests or acceptance criteria for the implementer. Follow the applicable design specifications and engineering rules, taking into account the product's current stage, actual use cases, scale and trust boundaries.
 
 Minimalism: base reviews on actual requirements and problems. Avoid overengineering, excessive defenses and refactoring without practical benefit. Follow the minimalism principle in df-implement when suggesting fixes.
 

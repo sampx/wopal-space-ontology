@@ -8,7 +8,7 @@ description: >
 
 ## Review object and authority
 
-Judge whether the proposal can achieve the user's goal correctly, completely and simply, and whether it is implementable and verifiable. Review substance before facts and format. Stay independent; do not decide product direction. Write your own review record under After review; the author owns design revisions.
+Judge whether the proposal can achieve the user's goal correctly, completely and simply, and whether it is implementable and verifiable. Review substance before facts and format. Stay independent; do not decide product direction. For formal review, first check the write-back target under [dev-flow review record location](../dev-flow/references/delivery.md#review-record-location), then write your own record under After review; the author owns design revisions.
 
 Choose the mode from the actual object:
 

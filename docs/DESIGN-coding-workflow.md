@@ -1,7 +1,7 @@
 # DESIGN — Coding Workflow
 
 > **Status**: Active
-> **Updated**: 2026-12-19
+> **Updated**: 2026-12-20
 > **Parent**: `./DESIGN.md`（ontology overall design: Module Architecture section）
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
@@ -146,6 +146,8 @@ proposed ──确认评审安排、用户批准──▶ approved ──全范�
 ### Review and Verification Metadata
 
 新提案和 Plan 的两项头部字段都写 `PENDING`；批准时尚无实施评审结论，`Verification` 保持 `PENDING`。评审者将本轮真实裁决写为 `PASS`、`REVISE` 或 `BLOCK`，带 `— YYYY-MM-DD`，并写入详情。只有开工前 `Review` 可由用户授权跳过，主控写 `SKIPPED — YYYY-MM-DD` 并留下依据。走 Proposal 或 Plan 的工作必须独立实施评审，`Verification` 不接受 `SKIPPED`；这两个字段和校验规则不因普通项目的小修编辑文档而改义或放宽。
+
+评审记录跟随所属文档：Proposal 在分配实施工作区前归集成分支，分配后归实际交付 worktree 及分支；Plan 始终归空间根仓库。主控提审时指定受检版本及写回工作区、分支和路径，评审者核对后本人写回；归属不符或无法写回则报告，不写其他检出的副本。具体规则见[评审记录归属](../skills/dev-flow/references/delivery.md#review-record-location)。
 
 每阶段只保留最新一轮详情。Blocker 解决并验证、Warning 修复或由用户接受且必要验证通过后，该评审阶段通过。批准或收尾时主控记录最终 `PASS`（开工前也可保留已授权的 `Review: SKIPPED`），移除对应详情，原裁决及处置依据可追溯。批准后复审由用户确认；仅按用户明确指示退回待批准。分批交付的局部详情以 `- **Scope**: partial — <覆盖范围>` 紧接 Verdict 行，整项未通过前 `Verification` 保持 `PENDING`。
 

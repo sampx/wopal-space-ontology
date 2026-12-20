@@ -142,7 +142,7 @@ Before implementation, the coordinator first confirms with the user whether to r
 
 Once pre-implementation findings are resolved and required verification passes, approval removes `## Review` and finalizes `Review` as `PASS` (or preserves an explicitly authorized `SKIPPED`), with retrievable disposition or skip basis. The user may request another review without changing the status; the user confirms re-review and who performs it. Return to `proposed` only at the user’s explicit request.
 
-Each formal review round is written by the reviewer the user confirmed. The controller identifies the writable canonical Proposal and reviewed version; if evidence is checked in a fixed snapshot, identify the corresponding canonical record separately. Before writing, confirm stage, version and concurrent changes. If actual write access is unavailable, the target no longer matches or a conflict exists, return the report and explicitly identify the incomplete record. The controller resolves the impediment; the reviewer completes the write personally. Do not bypass access controls or have the controller transcribe it.
+Each formal review round is written by the reviewer the user confirmed. The coordinator and reviewer resolve and verify the canonical Proposal workspace, branch, path and reviewed version under [dev-flow review record location](../../dev-flow/references/delivery.md#review-record-location). Also check the Proposal stage before writing; follow that rule for target mismatches or blocked write-back, without transcription by the coordinator.
 
 ### `implemented/` — present tense
 

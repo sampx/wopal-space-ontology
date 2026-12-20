@@ -233,6 +233,6 @@ DESIGN Sync:
 
 ## Decisions outside implementation
 
-经 Proposal 或 Plan 启动的实施完成后，交出对应文档路径、交付候选版本和验证证据，供主控请用户安排独立评审和验证，实施者不填写提案或 Plan 的评审记录。普通项目小修和直接委托的 Issue 修复交回改动、证据和适用的 `DESIGN Sync`，不编造 Proposal、Plan、Flow Graph 节点或评审记录。
+经 Proposal 或 Plan 启动的实施完成后，交出实际 worktree、分支、对应文档路径、交付候选版本和验证证据，供主控按 [dev-flow 评审记录归属](../dev-flow/references/delivery.zh-CN.md#评审记录归属)请用户确认独立评审和验证安排，实施者不填写提案或 Plan 的评审记录。普通项目小修和直接委托的 Issue 修复交回改动、证据和适用的 `DESIGN Sync`，不编造 Proposal、Plan、Flow Graph 节点或评审记录。
 
 在本技能下，不要自行拍板产品需求、扩大既定范围、改写已批准的目标或验收要求，或自己给自己下最终评审通过结论。被委派执行时，也不要自行 git commit 或改写 Plan 状态；把代码和验证证据交回主控者即可。委派实施的 Agent 只提交代码、测试、授权写集内的文档改动和验证证据，不做审批、不自签 Task 完成、不写 Plan Done 记录——记录由主控者核验后统一写回。

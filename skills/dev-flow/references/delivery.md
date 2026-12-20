@@ -30,7 +30,7 @@ This guide explains how to take work from start to merge and closeout. Keep it s
 ### 3. Independent implementation review
 
 - Hand over the full delivery baseline, exact `reviewCommit`, authorization source, and per-check evidence after the user confirms the reviewer. Do not merge or close before review completes (only pre-implementation Proposal/Plan review may be `Review: SKIPPED` with explicit consent).
-- The reviewer writes the verdict and latest round directly into the owning Proposal or Plan:
+- The reviewer writes the verdict and latest round directly into the Proposal or Plan under [Review record location](#review-record-location):
   - **Blocker**: fix and verify;
   - **Warning**: fix and verify, or obtain explicit user acceptance.
 - Once resolved, record `reviewResult.status=passed` while keeping the original verdict and fix notes traceable. Finalize the document header as `PASS` at approval or closeout.
@@ -57,6 +57,18 @@ Passing review does not mean the user accepts the change or that manual verifica
   - Finalize docs: keep final headers (real verdict or authorized skip) and remove detailed review rounds. Mark Plans `done` and move to `done/`; move a Proposal to `implemented/` only when its entire authorized scope has landed. Verify any follow-up doc commit carries no unreviewed code.
   - While the worktree still exists, record `done` and verify the doc and Graph snapshot are committed. Then safely remove temporary files, the worktree, and the branch; finally remove the completed node and commit the updated Graph. If cleanup fails, keep the `done` node and evidence and retry only the failed step.
   - Abandon an unfinished node only on explicit user request: commit its last real state and abandonment basis before removal, then commit the Graph. Never infer rejection or bypass unmet prerequisites.
+
+## Review record location
+
+| Review object and stage | Sole write-back location |
+| --- | --- |
+| Proposal design review before a delivery workspace is assigned | That Proposal on its owning repository's integration branch |
+| Project or ontology Proposal with an assigned delivery workspace (including design re-review, Direct implementation review, and re-review during acceptance) | The same Proposal in the actual delivery worktree and branch; for authorized non-isolated work, use the actual implementation branch |
+| Plan pre-implementation or implementation review | The corresponding Plan for this delivery in the space-root repository; a shared delivery still has one review |
+
+During implementation, the coordinator and reviewer maintain the Proposal and its review record at the location above and integrate it with the delivery; do not write back early to the same-named Proposal in the main checkout. A product umbrella Proposal does not carry implementation reviews in place of its project child Proposals. Do not duplicate Plan implementation review in its source Proposal. Flow Graph remains in the space-root repository.
+
+For registered deliveries, resolve the record using the Flow Graph's `source` / `planIds` and `worktree.relativePath` / `worktree.branch`, not `targetBranch` for a Proposal in implementation. For every review handoff (including re-review), the coordinator specifies the reviewed version, actual review workspace/branch, and the review record's workspace, branch and exact file path. A fixed snapshot is evidence, not a write-back location. The reviewer checks ownership, version and concurrent edits before writing personally; the coordinator commits on that record's owning branch. If the path or branch conflicts with this rule, the target has changed, write access is missing, or edits conflict, return the report and identify the incomplete write-back. The coordinator resolves the issue and the reviewer completes the write; do not update another checkout's copy.
 
 ## Git checkpoints for delivery records
 
