@@ -1,11 +1,14 @@
 # DSH Wopal Agents 插件重构与跨引擎维护能力
 
-Status: proposed
+Status: approved
 
 - **Class**: architecture
 - **Created**: 2026-12-17
 - **Review**: PASS — 2026-12-20
 - **Verification**: PENDING
+- **Approved**: 2026-12-20 — 愚佛
+- **Authorized scope**: 本体 DSH Wopal Agents 插件、三角色装配及会话授权、用户配置和模型路由、公共 DSH 双技能及本体装配、提案所列 AC-1 至 AC-10 的本体侧实施与验证；不授权修改 Ellamaka 宿主、跨仓升级 SOP、Native 引擎、Gateway、真实用户 Profile 或自动安装迁移，跨项目协作和实际用户安装另行授权。
+- **Delivery**: direct
 
 ## Problem
 
@@ -232,16 +235,3 @@ Agent 所在引擎与用户要求维护的 DSH 安装实例是独立维度。Nat
 ## References
 
 - [DeepSeek Harness 官方源码参考仓](../../../../../labs/ref-repos/deepseek-harness)：锁定 tag dsh-v0.3.0-rc.1 的 Cordis 工具/技能/Agent/Preset、MCP、Settings、ConfigEditor、PluginManager、HMR 文档与实现，以及官方 dsh-doc 和 dsh-upgrade-plugin 技能。
-
-## Review
-
-- **Verdict**: PASS
-
-第二轮聚焦复审（2026-12-20，基线 DSH `0.3.0-rc.1` / tag `dsh-v0.3.0-rc.1` / commit `bb6cdc38265d7e445b9ae6e18ff025cc918a9b87`）：上一轮全部 4 项 Warning 已关闭，未引入新的设计缺陷或阻断项。
-
-- **W-01（Closed）**：Home 与 overlay 覆盖判定已改用公开 `configEditor.entries()`、`@deepseek-ai/dsh-app-boot`（`loadProfileDirectory`、`loadOptionalPatches`、`PROFILE_PATCH_FILENAME`、`readProfilePatches`）及 `@deepseek-ai/cordis-plugin-include`（`applyEntryPatches`），均与 `dsh-v0.3.0-rc.1` 实际导出签名一致（`packages/boot/app-boot/src/index.ts:23,535`、`profile-context.ts:75`、`profile.ts:43,780`）；诊断状态、锁内复核、异常回传与 AC-6 覆盖完整。
-- **W-02（Closed）**：`dsh/plugins/hello-dsh-plugin` 历史演示目录的豁免范围、保持原样约束及不作为正式发布包/安装候选均已明确，并与 AC-1 对齐。
-- **W-03（Closed）**：空间类型装配单表述已收敛至当前实际存在的 `assembly/archetypes/coding.yaml`，不再虚构 `content.yaml`，并与 AC-4 对齐。
-- **W-04（Closed）**：`ctx.skills.registerProvider(control => provider)` 工厂回调保存 `SkillProviderControl.invalidate` 的注册、调用与生命周期契约与 `dsh-v0.3.0-rc.1` 实际签名一致（`packages/skill/skill/src/index.ts:411`），并与 AC-4 对齐。
-
-验证证据边界披露清晰：作者探针操作 ID 及临时目录路径仅作非归档背景说明，正式 AC-2/AC-3 仍须在允许真实 DSH 沙箱初始化的隔离测试环境中完成 PTC 执行验收；后续迁入 `implemented/` 时可一并移除临时目录路径引用。
