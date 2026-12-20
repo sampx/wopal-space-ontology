@@ -1,73 +1,94 @@
 # Code Delivery Guide
 
-Use this guide for work started from a Proposal or a Plan, including its workspace, review, integration and closeout. Explicitly authorized direct fixes, optimizations, or maintenance within settled design in ordinary projects or the ontology (including directly assigned ordinary-project Issues) use existing authorization, implementation and verification; no mandatory independent review, new Proposal, Plan or Flow Graph entry is required. The review requirements here apply to approved Proposals (`direct` or `plan`) and regular-project Issues the user explicitly chooses to handle with a Plan. Editing governed documents follows the same format and synchronization gates whether or not a review is arranged. Code is delivered when it has actually landed on the target mainline. The user decides approval, acceptance, integration, and closeout; Flow Graph records the facts. Releases and deployments follow the project's own design and engineering rules.
+This guide explains how to take work from start to merge and closeout. Keep it simple: **avoid unnecessary branches and busywork, respect safety boundaries, and stop to ask when a decision belongs to the user.**
 
-## Record the delivery and start work
+## Pick the right path first
 
-1. Check the source of authorization. For ordinary projects and the ontology, use an approved Proposal or an explicit request within settled design; ordinary projects may also use an authorized Issue within settled design. Use the following records for work started from a Proposal or a Plan. Ordinary fixes keep their authorization, evidence-backed verification, and synchronization without inventing a separate delivery arrangement. Work that uses a Plan waits for the Plan to pass review or be explicitly skipped, then for the user to approve the Plan. Create a `pending` node when the authorized work is added to the implementation queue, not when the draft is written. For existing work, reconcile its source and identity instead of creating another node.
-2. On creation, use the canonical Proposal or Issue locator (for a Plan, use its `Source`); an existing node's `source` is immutable. A Direct node has no `planIds`. All Plans linked to a node must be approved, belong to the same project, carry the same source, and share a workspace, implementation review, user acceptance, and delivery. A node represents one independent delivery. Groups organize work but do not satisfy prerequisites.
-3. Prepare the workspace after prerequisite deliveries are satisfied. The approved project proposal belongs in the baseline used for the worktree. Default to isolation: use `git-worktrees` for regular projects and the Git guidance in `ontology-evolution` to prepare an isolated tree from the registered space branch. If the user explicitly authorizes non-isolated work, record the real registered directory. Enter `implementing` when `targetBranch` and the actual `worktree` are on record. See the [command reference](commands.md) for fields and syntax. `--confirm` requests a write; it is not user authorization.
+| Situation | What to do |
+| --- | --- |
+| Small fix, optimization, or maintenance within settled design (including directly assigned Issues) | Proceed directly once authorized: edit, verify, commit. No mandatory independent review, Proposal, Plan, or Flow Graph node. |
+| Approved Proposal (`direct` or `plan`), or a regular-project Issue the user puts on a Plan | Follow the 5 steps below with independent implementation review and a Flow Graph node. |
+| **Blocking issue found during acceptance** (bug, UX flaw, missing scaffolding, broken dev script) | **Fix it in place in the current worktree** — do not spin up a second worktree (see [Fixing issues found during acceptance](#4-fixing-issues-found-during-acceptance)). |
+
+> Governed docs always follow format and sync gates regardless of review. Releases and deployments follow each project's own rules.
+
+## Main flow (Proposal / Plan work)
+
+### 1. Register and prepare a worktree
+
+- Verify authorization and prerequisites (a Plan must pass review or be explicitly skipped, then be approved by the user).
+- Create a `pending` node when queueing for implementation (never register drafts; reuse an existing node). Use the real Proposal or Issue locator as `source` (Plans use their `Source`), immutable once set. `direct` has no `planIds`; Plans on one node must be approved, same project, same source, sharing workspace, review, acceptance, and delivery.
+- Isolate by default (`git-worktrees` for regular projects; `ontology-evolution` Git guidance for the ontology from the registered space branch). Edit the main checkout directly only when explicitly authorized. Keep the approved project Proposal in the worktree baseline.
+- Record `targetBranch` and the actual `worktree`, then set `implementing`. See [Commands](commands.md) for syntax; `--confirm` is a write flag, not user authorization.
+
+### 2. Implement and verify
+
+- Implement, verify, and sync affected present-state docs and rules via `df-implement`. The coordinator checks edits and evidence before ticking tasks.
+- Commit what will be reviewed. Reuse passing results when content and environment still match; run only missing, affected, untrusted, or clean-candidate-required checks. Report actual commands and results — do not invent extra gates.
+- Record `reviewCommit` and set `validating` (use a null commit only when there is genuinely no change).
+
+### 3. Independent implementation review
+
+- Hand over the full delivery baseline, exact `reviewCommit`, authorization source, and per-check evidence after the user confirms the reviewer. Do not merge or close before review completes (only pre-implementation Proposal/Plan review may be `Review: SKIPPED` with explicit consent).
+- The reviewer writes the verdict and latest round directly into the owning Proposal or Plan:
+  - **Blocker**: fix and verify;
+  - **Warning**: fix and verify, or obtain explicit user acceptance.
+- Once resolved, record `reviewResult.status=passed` while keeping the original verdict and fix notes traceable. Finalize the document header as `PASS` at approval or closeout.
+
+### 4. Fixing issues found during acceptance
+
+Passing review does not mean the user accepts the change or that manual verification will be smooth. Finding problems during acceptance is normal. **Rule of thumb: never make the user juggle two worktrees.**
+
+- **Fix in place in the active worktree by default**: whether it is a product bug, UX problem, missing scaffolding, or a broken dev script (like `dev.sh`), fix it right where acceptance is happening in its own atomic commit (e.g. `fix(dev): ...`). Only **completely unrelated new work** gets a separate worktree.
+- **Scale re-review to actual impact — a new commit does not automatically void review**:
+  - **Dev script / scaffolding / tooling fix** (does not change reviewed product behavior, interfaces, or contracts): separate commit, verify only the fix itself; **prior review remains valid, no re-review and no need to alter `reviewCommit`**.
+  - **Bounded functional fix or small gap** (no design, key contract, or security boundary change): commit in the current worktree, rerun affected checks, explain the scope to the user; no automatic re-review if prior review still applies.
+  - **Design, key contract, or security boundary change**: stop and ask the user whether to update the Proposal and arrange targeted re-review.
+- Clear old `reviewResult` and `userAcceptance` in the same atomic Graph patch only when `reviewCommit`, `targetBranch`, the `planIds` set, or `worktree` path/branch/base actually changes, then restore what still applies after verification.
+- **Decide trunk history at merge time**: a standalone `fix(dev)` commit can either squash in with the branch or be cherry-picked onto trunk separately at the user's choice — during acceptance, there is always just one worktree.
+
+### 5. Integrate, verify, and close
+
+- **Default order**: review passes → user accepts (tracked separately from technical verification) → user authorizes merge → **squash merge by default** onto the target trunk (`main`, etc., or the registered ontology space branch). Preserving history, editing trunk directly, reusing a worktree, or using a PR requires an explicit choice; do not push by default.
+- **Verify what landed**: inspect the landed commit and content, then run the project's full local verification there. On failure, report that it landed but verification failed; do not archive, auto-revert, or merge again.
+- **Merge before acceptance** (only if explicitly requested): review passes → merge → full trunk verification → user acceptance. Do not mark `done` beforehand; because a merge produces a normal commit, ordinary sync does not distinguish accepted vs unaccepted commits, so ask before syncing. On rejection, preserve state and follow the user's call; after acceptance, land only closeout docs (never re-merge code).
+- **Closeout** (**only when the user explicitly confirms acceptance and closeout and all required checks pass**; review pass, merge consent, or a working app alone does not authorize closeout):
+  - Record `delivery` (`merged` with real `landedCommit`; `pr` with `prUrl`; `no-change` with no manufactured commit).
+  - Finalize docs: keep final headers (real verdict or authorized skip) and remove detailed review rounds. Mark Plans `done` and move to `done/`; move a Proposal to `implemented/` only when its entire authorized scope has landed. Verify any follow-up doc commit carries no unreviewed code.
+  - While the worktree still exists, record `done` and verify the doc and Graph snapshot are committed. Then safely remove temporary files, the worktree, and the branch; finally remove the completed node and commit the updated Graph. If cleanup fails, keep the `done` node and evidence and retry only the failed step.
+  - Abandon an unfinished node only on explicit user request: commit its last real state and abandonment basis before removal, then commit the Graph. Never infer rejection or bypass unmet prerequisites.
 
 ## Git checkpoints for delivery records
 
-The coordinator commits each verified milestone that has changes in authorized direct work, Plan work, or small fixes, without seeking separate consent for the local commit. When independent review is required, commit the candidate before asking the user to confirm the reviewer. A local commit saves a version; it does not authorize starting work, integration, push, installation, restart, or release. Commit approved Proposals on their owning integration branch, and Plans and `.wopal-space/flow-graph.json` in the Space root repository. Ignore only Graph lock and atomic-write files (`flow-graph.json.*`). CLI/SDK read and write Graph data, not Git.
+The coordinator commits each verified milestone locally without asking each time (a local commit saves progress; it does not authorize starting work, merging, pushing, installing, restarting, or releasing). Commit candidates before review handover. Proposals belong to their owning repo; Plans and `.wopal-space/flow-graph.json` belong to the space root. CLI/SDK read and write Graph data, not Git.
 
-| Checkpoint | Commit |
-|---|---|
-| Proposal or Plan approval | Approved document. |
-| Queue, start, rework | Approved source, actual Graph state, work identity and dependency changes. |
-| Implementation, handover, review | Verified implementation milestones (including Plan task batches); candidate code and docs; `validating` with actual `reviewCommit`; review, disposition and supplemental verification evidence. |
-| Acceptance, landed verification | Actual outcomes, evidence and versions, including failures. |
-| Closeout or abandonment | Final documents and Graph as specified below; commit again after node removal. |
+| Milestone | What to commit |
+| --- | --- |
+| Proposal / Plan approval | Approved document |
+| Queue, start, rework | Approved source, Graph status, branch/worktree identity |
+| Implementation, handover, review | Code/doc changes, `validating` + `reviewCommit`, review and fix evidence |
+| Acceptance, landed verification | Actual outcomes, evidence, and versions (failures included) |
+| Closeout or abandonment | Final docs and Graph; commit again after removing the node |
 
-- **Preserve evidence.** Before replacing or removing review details or clearing inapplicable conclusions, the coordinator verifies that the actual verdict, details, disposition and any skip authorization are retrievable from Git; otherwise commit them first. Check before re-review handover; reviewers do not commit on the coordinator's behalf. Verify the approved source is committed before queueing.
-- **Commit at milestones.** Not after every tool call or checkbox. Plan and Graph changes for one milestone may share a commit. Follow Git safety below; do not manufacture empty commits.
-- **Shared record.** The Graph is a whole file. Check CLI revision, disk, diff and staged content before committing; check the HEAD snapshot and current revision afterward. Coordinate unrelated changes, concurrent writes and conflicts; never include or overwrite others' work.
-- **Recover failures.** Repositories commit separately, not atomically. Preserve the actual state, report committed and unsaved records, and pause dependent steps after a commit failure. Reconcile Git, documents and Graph before repairing; never repeat successful operations or automatically resume execution from historical snapshots.
-
-## Implement and submit for review
-
-- Implement and verify under `df-implement`. The coordinator checks the change and its results before ticking tasks. Check every linked Plan's tasks, the agreed automated checks, the present-state docs, and applicable rules before reporting to the user that the candidate version is ready.
-- Commit the candidate before handover. Reuse results from before the commit when you can establish that its content matches the verified inputs, the environment still applies, and the project accepts that evidence. Run only missing, affected, or untrustworthy checks and checks explicitly required on a clean candidate. Report the actual project commands, coverage, and results; do not invent another delivery gate. Once the agreed checks are complete, record the actual `reviewCommit` and enter `validating`. Use a null commit reference only if there is genuinely no change.
-- **Work started from a Proposal or a Plan requires independent implementation review.** The coordinator reports the actual candidate and verification evidence, confirms the reviewer with the user and hands over the full delivery baseline, exact candidate, authorization source and evidence for each check. Keep `validating` until independent implementation review is complete; integration and closeout cannot proceed without it. Only pre-implementation Proposal or Plan review may be skipped with explicit user authorization. This gate does not block small direct fixes.
-- **Resolve review findings.** Retain the reviewer’s actual verdict. Fix and verify every Blocker; fix and verify each Warning or obtain explicit user acceptance. Once all findings are resolved this way and required verification passes, the coordinator records the review stage as passed (Graph `reviewResult.status=passed`) and finalizes the corresponding document header as `PASS` at approval or closeout. Preserve the original verdict and disposition basis in the review detail, Git history or delivery record. Only an entirely omitted pre-implementation review may be `Review: SKIPPED`.
-- The reviewer writes `Verification` and the latest detailed review in a proposal or Plan driving the work. A shared delivery gets one review and one acceptance. Follow the existing partial-scope convention for staged delivery. After review of this work, verify the affected behavior, evidence and direct impacts of bounded fixes, improvements and documentation-only closeout within the authorized scope; a still-applicable review remains valid without automatic re-review. For material changes to design, key contracts or security boundaries, or when prior review evidence no longer applies, explain the affected scope and confirm necessary targeted re-review with the user. If candidate version or delivery identity changes, clear old conclusions in the same patch as required by Graph; after checking applicability and verifying changes, record the conclusions supported by the original review and follow-up evidence. Omitting supplemental review does not skip implementation review required for Proposal- and Plan-driven work or waive unresolved Blockers. A small fix directly assigned by the user does not need a review round first. If review findings already require repair, dispose of them and verify the repair.
+- **Keep evidence retrievable**: before editing/removing review details or clearing stale verdicts, confirm the original verdict, disposition, and any skip consent are already in Git; reviewers do not commit on the coordinator's behalf.
+- **Keep commits clean**: do not commit on every tool call or create empty commits. The Graph is a single file — check `revision`, disk, diff, and staged content before committing, and check `HEAD` afterward. Coordinate concurrent edits or conflicts; never overwrite.
+- **Multi-repo failure recovery**: repos commit separately. If one fails, preserve state, report what committed vs what did not, pause dependent steps, and reconcile Git/docs/Graph before repairing; never replay succeeded steps or overwrite from old snapshots.
 
 ## Git safety
 
-These rules apply to regular projects and the ontology:
+1. **Check before writing**: confirm the target branch, workspace state, and no overlapping uncommitted edits. Stop and report if unsure — do not `stash`, `reset`, or overwrite.
+2. **Prohibited commands**: `git reset --hard`, `git clean -fd`, `git checkout -- .`, unauthorized `git stash`, `git push --force`, and history rewriting (ontology sparse-checkout rules live in `ontology-evolution`'s `references/ontology-git.md`).
+3. **Only stage owned files**: exclude unrelated cleanup, temp files, build output, and credentials (commit acceptance-blocking fixes separately as described above).
+4. **Verify after acting**: exit code 0 is not enough — inspect the ref, `git status`, and file contents after commits, merges, or switches.
+5. **Stop and ask the user**: merge conflicts, unexpected branch advances, discarding unmerged commits, deleting branches/worktrees, touching shared repos, or pushing. Never auto-pick a conflict side.
 
-1. **Check before writing.** Confirm the target ref, worktree, and index, and verify that no one else's uncommitted changes overlap your write set. If they do, stop and report. Do not stash, reset, or overwrite the work yourself.
-2. **Prohibited operations.** Do not use `git reset --hard`, `git clean -fd`, `git checkout -- .`, unauthorized `git stash`, `git push --force`, or history rewriting. The ontology's sparse checkout has additional rules in `ontology-evolution`'s `references/ontology-git.md`.
-3. **Keep the write set small.** Stage and commit only paths owned by this task. Exclude unrelated cleanup, temporary files, build output, and credentials.
-4. **Check the actual result.** After merging, committing, or switching, inspect the affected refs, `git status`, and file contents. A command succeeding is not enough.
-5. **Stop when a decision belongs to the user.** Report a conflict, an unexpected commit or branch advance, or any need to discard unmerged commits, delete a branch or worktree, write to a shared repository, or push. Do not choose a side in a conflict on your own.
-6. **Integration does not authorize distribution.** When merge-before-acceptance is authorized, the result is an ordinary Git commit. Sync examines branch history, not acceptance. Ordinary sync authorization does not cover unaccepted changes; ask the user explicitly before syncing them.
+Before ontology Git work, read `ontology-evolution`'s `references/ontology-git.md` for sparse scope, assembly references, and cleanup. Verify squash merges by landed content rather than ancestry, and do not delete the source branch just because a merge succeeded.
 
-Before ontology Git operations, read `ontology-evolution`'s `references/ontology-git.md` for sparse checkout, assembly references, validation views, and cleanup. Verify a squash by its landed content rather than source-commit ancestry. A successful merge does not authorize deleting the source branch.
+## One-time migration check (legacy spaces only)
 
-For regular projects, use native Git, `gh`, and `git-worktrees`. Isolate and squash by default. Working directly on the target, reusing a worktree, preserving history, or opening a PR requires an explicit choice. Do not push by default. If the target changes or a conflict occurs, verify the actual merge result and rerun checks on the affected scope.
+Apply only if a space still has `.wopal-space/plans/active-graph.json` (no migration script; commit ontology and space root separately):
 
-## Accept and integrate
-
-1. By default, complete independent implementation review, then ask the user to perform the agreed manual checks. Record technical verification and user acceptance separately. Once integration is authorized, integrate into the project's target mainline or the ontology's registered space branch. An unmerged PR may be kept as evidence of a pending merge; it cannot be marked `done` or unblock work that needs the code to land.
-2. The agent responsible for integration checks the actual landed commit and content, then runs the project's full local verification on that commit. If verification fails, report that the code landed but verification did not pass. Do not archive, revert automatically, or repeat the merge. If the target advanced unexpectedly or there is a conflict, check the affected changes and resolve the risk before proceeding.
-3. If the user explicitly wants integration before acceptance: pass independent implementation review, obtain authorization to integrate, run the full checks on the target branch, and then ask the user to accept the landed result. Do not record `done` or distribute it under ordinary sync authorization beforehand. If acceptance fails, keep the actual state and follow the user's decision on rework or reversal. After acceptance, land only the necessary documentation closeout; do not merge the same code again.
-4. If independent review and the user confirm the goal is met without a change, record `no-change`; do not manufacture a commit or proof of a merge. For landed changes, record `merged` and the actual `landedCommit`. Authorized work directly on the registered branch uses its real commit without inventing a merge.
-
-## Close with the user's authorization
-
-- **Move from `validating` to `done` only after all applicable checks pass and the user explicitly confirms acceptance and authorizes closeout.** Passing review, consent to merge, or a working environment is not consent to close.
-- For documentation-only closeout, check the difference from the review commit, effective decisions, evidence, and links. Keep both final header results (real verdicts, or the skip record with its retrievable basis) and remove detailed review records. Mark the Plan `done` and move it into the project's `done/` directory. Move a proposal to `implemented/` only after its entire authorized scope has been delivered. If a docs follow-up commit is needed, verify what actually lands. Do not include unreviewed or unverified code in it.
-- Confirm the landed result, finalized documents and evidence, and record `delivery` and `done` while the worktree still exists. Verify the full snapshot has been committed under the Git checkpoint rules before safely cleaning up the delivery’s temporary files, worktree and branch; finally remove the completed node and commit the updated Graph. If cleanup is blocked, keep the `done` node, unique work and evidence; retry only the cleanup step that failed.
-- For a failed Graph write or revision conflict, reread the record, Git, and the documents before repairing it. Do not merge twice. Abandon an unfinished node only on the user's explicit request. Commit its last actual state and authorization basis before removal, then commit the updated Graph. Do not infer proposal rejection or bypass unmet prerequisites.
-
-## Checks when enabling the workflow
-
-Each coordinator deals with their own space's `.wopal-space/plans/active-graph.json`. The Space coordinator handles the old Graph transition separately from ontology repository commits. Commit the ontology and Space root repositories separately; do not introduce a migration script.
-
-1. Inspect the old Graph, Plans, worktrees, refs, and delivery evidence. Before changing tracking, stop old write entry points that share the same ontology Git common directory.
-2. Check that the Space root's `.gitignore` does not ignore `.wopal-space/flow-graph.json` and ignores `.wopal-space/flow-graph.json.*`; locks and temporary files must be untracked. Correct existing ignore rules with that Space's authorization. Preserve and commit an existing Graph, or commit after its first legitimate write if absent; do not manufacture an empty record. Verify with `git ls-files` and `git check-ignore`.
-3. If the old Graph is empty and has no records to preserve, remove it from the space repository under explicit space Git authorization. Verify tracking and ignore status. No migration is needed.
-4. If there are records or work still in progress, first preserve the original and work outside Git, for example in the ignored `.wopal-space/backup/`. Stop the old tooling, then reconcile real authorization, tasks, workspace, Git versions, and evidence. Only carry verified progress and acceptance into the new records; remove the old Graph from tracking after reconciliation under the same authorization.
-5. If a step fails, preserve the state and evidence and report actual Git tracking and Graph status. Do not use the old entry to update the new state or touch another space's files.
+1. Inspect the old Graph, Plans, worktrees, and evidence, and stop old writers sharing the ontology Git common dir;
+2. Verify space-root `.gitignore` does not ignore `.wopal-space/flow-graph.json` and ignores only `flow-graph.json.*`;
+3. If the old Graph is empty, `git rm` it; if it has active records, back it up under ignored `.wopal-space/backup/`, carry only verified progress into the new Graph, then untrack the old file;
+4. If any step fails, keep state intact and never write new state through old tooling.
