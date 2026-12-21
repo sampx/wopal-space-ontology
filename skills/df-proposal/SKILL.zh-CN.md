@@ -103,7 +103,7 @@ DESIGN 是正式设计文档,提案是对设计的确立或变更。提案阶段
 | 开工前 | 头部 `Review`，文末 `## Review` | 评设计及验证办法；用户批准时移除详情，保留头部结果。 |
 | 实施后 | 头部 `Verification`，文末 `## Review and Verification` | 核对实际结果及验证证据；用户授权最终收尾时移除详情，保留头部结果。 |
 
-新建提案和 Plan 时两项都写 `PENDING`，键和值统一用英文，从创建到收尾保留。评审者将当前真实裁决 `PASS / REVISE / BLOCK — YYYY-MM-DD` 写入头部与详情，实施评审还写核查版本、验证结果及未验证项。仅开工前评审可由用户明确授权跳过，主控写 `Review: SKIPPED — YYYY-MM-DD` 并留下授权依据；走 Proposal 或 Plan 必须独立实施评审，`Verification` 不允许 `SKIPPED`。Blocker 必须解决并验证，Warning 修复或由用户接受，全部处置且必要验证通过后由主控在阶段关闭时将头部定为 `PASS`，不改写原评审意见。是否复审、换人由用户确认；详情每阶段只留最新一轮，部分交付在 Verdict 紧接下一行写 `- **Scope**: partial — <覆盖范围>`，整份提案 `Verification` 保持 `PENDING` 直至全范围通过。普通项目小修如附带编辑文档，不要求独立评审。已有字段只记录实际评审，`PENDING` 不表示免审，`SKIPPED` 只表示开工前 Review 获准跳过。
+新建提案和 Plan 时两项都写 `PENDING`，键和值统一用英文，从创建到收尾保留。评审者将当前真实裁决 `PASS / REVISE / BLOCK — YYYY-MM-DD` 写入头部与详情，实施评审还写核查版本、验证结果及未验证项。仅开工前评审可由用户明确授权跳过，主控写 `Review: SKIPPED — YYYY-MM-DD` 并留下授权依据；走 Proposal 或 Plan 必须独立实施评审，`Verification` 不允许 `SKIPPED`。Blocker 必须解决并验证，Warning 修复或由用户接受，全部处置且必要验证通过后由主控在阶段关闭时将头部定为 `PASS`，不改写原评审意见。是否复审、换人由用户确认；详情每阶段只留最新一轮，部分交付在 Verdict 紧接下一行写 `- **Scope**: partial — <覆盖范围>`，整份提案 `Verification` 保持 `PENDING` 直至全范围通过。无 Proposal 或 Issue 来源的普通项目小修如附带编辑文档，不要求独立评审；Issue Direct 的评审和证据按 `dev-flow` 管理。已有字段只记录实际评审，`PENDING` 不表示免审，`SKIPPED` 只表示开工前 Review 获准跳过。
 
 ### 状态只管设计决定
 
@@ -150,7 +150,7 @@ DESIGN 是正式设计文档,提案是对设计的确立或变更。提案阶段
 - `direct`：不拆 Plan；本体由 `dev-flow` 公共 SOP 编排，默认按 `ontology-evolution` 指导隔离，只有用户明确授权才在注册目录实施。普通项目使用其自身工作树规则。
 - `plan`：由 `dev-flow` 编排 Plan/Task；普通项目与本体均可在用户选择时使用 Plan；本体 Plan 只允许 Proposal 来源，不使用 Issue。
 
-按 `dev-flow` 的交付方式指引帮助用户选择，不替用户选路。批准时即在所属集成分支单独提交已批准 Proposal，使其成为后续交付基线；按 `dev-flow` 交付指南保全评审详情、登记及保存获准入队的 Graph。关联 Plan、提交、评审和验收证据以链接记录，不复制进度表。
+按 `dev-flow` 的交付方式指引帮助用户选择，不替用户选路。批准时即在所属集成分支单独提交已批准 Proposal，使其成为后续交付基线；按 `dev-flow` 交付指南保全评审详情、登记及保存 Graph；批准默认包含 Direct Proposal 的入队授权（明确暂缓除外）。完成批准与入队前，按 [正式交付检查](../dev-flow/SKILL.zh-CN.md#正式交付检查)核对本次记录。关联 Plan、提交、评审和验收证据以链接记录，不复制进度表。
 
 ### 验收前调整
 

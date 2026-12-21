@@ -97,7 +97,7 @@ The script can check that all three exist and are well-formed, but **a passing c
 
 - `PENDING`: no verdict applies to the current stage yet. New proposals start with `PENDING`, waiting for the user's reply stays `PENDING`, and an approved record awaiting review retains `Verification: PENDING`. This does not authorize a skip; only an explicitly authorized skip of pre-work `Review` may be `SKIPPED`.
 - `PASS / REVISE / BLOCK — YYYY-MM-DD`: written by the actual reviewer, with the verdict and basis in the matching detail; implementation review also states the version checked, verification results, and unverified items.
-- `SKIPPED — YYYY-MM-DD`: applies only to pre-implementation `Review` explicitly skipped by the user; the coordinator records the authorizing party, scope and basis. A Proposal or Plan requires independent implementation review; `Verification` accepts `PENDING` or a real verdict. A small fix the user directly assigns in a regular project needs no independent review, new proposal or review conclusion here.
+- `SKIPPED — YYYY-MM-DD`: applies only to pre-implementation `Review` explicitly skipped by the user; the coordinator records the authorizing party, scope and basis. A Proposal or Plan requires independent implementation review; `Verification` accepts `PENDING` or a real verdict. A source-free small fix the user directly assigns in a regular project needs no independent review, new proposal or review conclusion here.
 
 For a partial delivery add `- **Scope**: partial — <covered range>` directly after the `- **Verdict**:` line in the detail; it cannot establish a final `Verification: PASS` for the whole proposal, and the header `Verification` stays `PENDING` early. A detail's first line is one `- **Verdict**: PASS`, `REVISE`, or `BLOCK` value and nothing else; a failed verdict on an approved or implemented record needs its retained detail and cannot back a completed record. Header results stay after approval and closeout; user acceptance is a separate fact. Do not bulk-backfill old documents or infer actual conclusions from missing fields.
 
@@ -110,7 +110,7 @@ Archived: 2026-11-22
 
 `Archived` sits immediately below `Status: implemented` — the next line, not merely somewhere in the header — fixed at `YYYY-MM-DD`. It is the only content archiving may write.
 
-A Proposal or Plan makes independent implementation review and verification mandatory, even for small documentation or test edits. Small fixes, optimizations and Issue fixes directly assigned in a regular project within settled design follow the existing authority and receive verification; independent review and a new Proposal or Plan are not required for those tasks. Working on a skill document does not by itself make a task Proposal- or Plan-driven.
+A Proposal or Plan makes independent implementation review and verification mandatory, even for small documentation or test edits. Direct assignments within settled design without a Proposal or Issue source follow existing authority and receive verification; independent review and a new Proposal or Plan are not required. An authorized Issue Direct follows `dev-flow` formal delivery registration and review without creating a Proposal or Plan. Working on a skill document does not by itself make a task Proposal- or Plan-driven.
 
 ## 4. Body skeleton
 

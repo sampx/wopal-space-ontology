@@ -5,7 +5,7 @@ Status: approved
 - **Class**: process
 - **Created**: 2026-12-19
 - **Review**: PASS — 2026-12-19
-- **Verification**: PENDING
+- **Verification**: PASS — 2026-12-21
 - **Approved**: 2026-12-19 — 愚佛
 - **Authorized scope**: 按本提案完整范围实施本体统一检查脚本、测试及开发工作流规约同步（A1–A7），不修改 Ellamaka、SDK、CLI、Graph Schema/API 或装配方式。
 - **Delivery**: direct
@@ -114,3 +114,24 @@ python3 .wopal/skills/dev-flow/scripts/verify-flow.py <target>
 | A5 保存及异常 | 以实际临时 Git 仓库验证批准文件、Graph 未提交及提交后的变化；多仓库独立提交、并发 revision 变化、CLI 缺失/损坏/失败、文档/路径非法、分页不完整分别验证。返回码与首行结果符合契约，未知事实不报通过，不自动写入文件或 index。 |
 | A6 兼容与真实入口 | 保留并运行既有 Proposal/Plan 校验回归，确认共享解析取得正确字段且既有 CLI 输出、退出码、CI 契约不变；在隔离的注册测试空间或现有受控集成入口至少实际调用一次 CLI JSON 查询及检查器，验证真实字段、路径、Graph 快照和 Git 保存语义。用真实临时 Git 仓库核对普通项目非隔离工作树与未挂载隔离分支的文档来源，证明无需 --branch 查询即可核对相应事实，不混用其他分支内容。对实际不可用的 GitHub 查询用独立受控返回验证并注明未实测；不以自造 schema 当已验证接口。 |
 | A7 技能及体验 | 核对 Design Basis 所列变更规约及实际受影响的正式英文技能、同目录本地化评审版、参考、现行中文规则镜像及 DESIGN 一致性并运行适用文档/技能门禁。使用至少“批准时漏登记”和“Issue Direct 实施交接”两种输入检查实际 Agent 提示与动作，或在没有可用独立 Agent 的环境中由实施者和评审者按相同场景核对并注明未作 Agent 实测；不虚构已验证 Agent 服从率。用户体验提示简洁、下一步明确及统一进度展示，技术验证由 Agent 完成。 |
+
+## Review and Verification
+
+- **Verdict**: PASS
+- **Date**: 2026-12-21
+- **Candidate**: `cfccc587450c2ad4d712aea5387598c6f81d3e7d` (delivery_base `af378b76e6c5a22758a1a9cf9bcf5503c1fc6998`, branch `ontology/wopal-workspace/unify-flow-verification`; Round 2 targeted re-review after `46c77bdaf92e76e546020e9eab5e184e22ef75a4`)
+- **Reviewed scope**: 第二轮定点修复差异 `46c77bd..cfccc58`（4 files，+94/-22）及直接影响范围，逐项复核上轮 B-01 与 W-01–W-03 处置、回归测试、`docs/DESIGN-coding-workflow.md` 同步及只读边界。
+
+### Findings
+
+- 无新增 Blocker 或 Warning。上一轮全部 4 项发现已确认解决：
+  - **B-01（已解决）**：`plan_document.py` 新增 `plan_project_candidates()` 复用 `_locate_plan()`，`verify-flow.py` 通过 `plan_owner()` 结合 `wopal space projects list --json` 消歧归档 `done/` 路径归属（不凭文档声明猜测），单测及真实 CLI 联调均已覆盖。
+  - **W-01（已解决）**：`verify-flow.py` 对所有已解析正式交付来源无条件查询关联 Plan，Direct Proposal 路径与节点 UUID 均可检出冲突活跃 Plan。
+  - **W-02（已解决）**：先定型当前交付对象（优先当前活跃 Plan 并清除历史 `done` 节点）再执行 `--deferred` / `--authorized-direct` 冲突判断与 `proposal()` 快照检查。
+  - **W-03（已解决）**：无节点且已批准 Plan 与草稿并存时优先检查已批准 Plan 的提交与登记遗漏，仅在无已批准 Plan 时返回草稿 `WAIT`。
+
+### Verification
+
+- 本轮独立执行：`dev-flow` 完整单测与真实 Wopal CLI 隔离空间兼容性联调（`WOPAL_FLOW_TEST_CLI=<space>/projects/wopal-cli/bin/wopal` + Node `v24.21.0` 运行 `unittest discover -s skills/dev-flow/tests/python/unit`，92/92 项全部通过，含真实 `done/` Plan 与 Direct 冲突 Plan 联调）；真实 `wopal space projects list --json` 契约结构核实（`items[].id` 与 `total` 一致）；真实节点 `5f31a89f-fd2f-486c-8ba6-71c1a1339aa0` 只读实测（输出 `validating | WAIT`，exit 0）；`verify-proposals.py --require-review-fields`（PASS）；`verify-docset.py`（临时标准目录布局全量引用检查 PASS，13 文档 123 处本地引用零断链；工作树内 `--check-sync --base af378b76e6c5a22758a1a9cf9bcf5503c1fc6998` 同步项 `OK: code changes in 'skills/dev-flow' synced with DESIGN-coding-workflow.md`）。
+- 复用上轮有效证据（本轮未触及）：真实 GitHub Issue 只读查询联调（`issue:github.com/vllm-project/agentic-api#683`）、`df-proposal` 单元测试（139 项通过）、`verify-agents.py`（PASS）。
+- 未验证事项：独立 Agent 行为未实测（已按 A7 对“批准时漏登记”与“Issue Direct 实施交接”场景核对技能规约与脚本输出）。

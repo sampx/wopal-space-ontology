@@ -93,6 +93,8 @@ Roadmap 生成的 Issue 可在 `## Goal` 之前保留 `- **Product**` / `- **Pha
 | Issue 需要改变设计 | 返回 `df-proposal`；获批后按 Proposal 的 `Delivery` 进入 Direct 或 Plan |
 | 多个 Issue 实际是一份实施 | 先按上文合并整理，再建一个 Plan 或一次 Direct |
 
+明确授权实施的 Issue Direct 默认登记 Flow Graph 节点，不新建 Proposal 或 Plan；用户明确暂缓时不登记。按 [dev-flow 正式交付检查](../SKILL.zh-CN.md#正式交付检查)核对授权、登记、送审和收尾。Issue Direct 和其他正式交付一样须独立实施评审、验收及合入验证；评审报告和处置证据由主控按交付指南记入 Graph。
+
 同一个交付节点关联多个 Plan 时，这些 Plan 必须属于同一项目、具有相同的规范 `Source`（与节点 `source` 一致），并共享工作区、评审、用户验收和正式交付。不同 Issue 或 Proposal 的 Plan 分别建节点，不混入同一节点。Plan 文档自身保存 Task 定义与 `- [ ] Done` / `- [x] Done` 勾选进度；Issue 不复制 Task 进度，Plan 也不拥有节点状态。
 
 ## 交付后更新与失败处理

@@ -1,7 +1,7 @@
 # Ontology — Space Soul, Regulations and Capability Genome Toolkit
 
 > **Status**: Active
-> **Updated**: 2026-12-19
+> **Updated**: 2026-12-21
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
 
@@ -37,7 +37,7 @@ ontology 提供的已交付能力组：
 
 ontology 由装配定义与多类能力资产构成。下表把每个模块映射到它的载体目录（`Source Carrier`）与详细设计，`--check-sync` 据此把代码改动分配给对应的子设计。
 
-| 模块       | 职责                                                    | Source Carrier                | 详细设计                     |
+| 模块       | 职责                                                    | Source Carrier                | Sub-DESIGN                   |
 | ---------- | ------------------------------------------------------- | ----------------------------- | ---------------------------- |
 | 装配定义   | 类型装配单、空间骨架与模板，是空间初始化的唯一依据      | `assembly/`                   | `./DESIGN-assembly.md`       |
 | Agent 体系 | 四维核心角色的灵魂定义与权限基线                        | `agents/`                     | `./DESIGN-capabilities.md`   |
@@ -48,7 +48,7 @@ ontology 由装配定义与多类能力资产构成。下表把每个模块映�
 | 辅助脚本   | ontology 维护与开发辅助（仓库资产，不随空间装配物化）    | -                             | `./DESIGN-capabilities.md`   |
 | 分发与物化 | 来源输入、装配 worktree 物化与运行时加载衔接            | -                             | `./DESIGN-distribution.md`   |
 | 进化闭环   | 能力演化、同步与防污染审查                              | `skills/ontology-evolution/`  | `./DESIGN-evolution.md`      |
-| 开发工作流 | 决定记录、实施前评审与文档底座的协作契约                | `skills/dev-doc-master/`、`skills/df-proposal/`、`skills/dev-flow/`、`skills/df-proposal-review/`、`skills/df-implement/`、`skills/df-implement-review/`、`rules/coding-workflow.md`、`commands/cupdate-proposal.md` | `./DESIGN-coding-workflow.md` |
+| 开发工作流 | 决定记录、正式交付检查、实施评审与文档底座的协作契约                | `skills/dev-doc-master/`、`skills/df-proposal/`、`skills/dev-flow/`、`skills/df-proposal-review/`、`skills/df-implement/`、`skills/df-implement-review/`、`rules/coding-workflow.md`、`commands/cupdate-proposal.md` | `./DESIGN-coding-workflow.md` |
 
 装配定义与能力资产是两个层级的语义：装配定义回答「空间该长什么样、该装什么能力」，能力资产是「可被装配的武器本身」。装配定义本身不作为能力资产被装配单声明；其内容作为始终装配清单成员无条件物化进空间（清单与机制见 `./DESIGN-assembly.md` 的 Sparse Materialization Mechanics）。分发与物化模块的大部分实现位于 Ellamaka 与 Wopal CLI 仓库，本设计只描述其契约，因此没有本体侧的载体目录。
 

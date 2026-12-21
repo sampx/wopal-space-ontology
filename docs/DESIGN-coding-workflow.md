@@ -1,7 +1,7 @@
 # DESIGN — Coding Workflow
 
 > **Status**: Active
-> **Updated**: 2026-12-20
+> **Updated**: 2026-12-21
 > **Parent**: `./DESIGN.md`（ontology overall design: Module Architecture section）
 > **Parent Architecture**: `../../docs/products/wopal-space/DESIGN.md`
 > **Parent Product**: `../../docs/products/wopal-space/PRD.md`
@@ -16,12 +16,12 @@
 
 - **文档底座** `dev-doc-master`：产品 PRD、产品 DESIGN、项目/模块现状 DESIGN 的写作与确定性校验，是正文表达标准的**唯一**来源。
 - **决定记录** `df-proposal`：业务/项目 Proposal 的设计分析、分轮讨论、确定目标规格、批准记录、验收前授权调整维护、生命周期迁移、已实施决策的再变更分流，配套确定性校验器 `verify-proposals.py` 与薄命令 `/cupdate-proposal`（[统一 Proposal 与本体进化流程](./proposals/implemented/process/2026-12-01-unify-proposal-flow.md)）。
-- **统一开发入口** `dev-flow`：主 Agent 唯一的开发流程入口，按真实授权来源分流 Direct、Issue 与 Plan；拥有公共交付 SOP、Project-owned Issue 与 Plan 组织指南，以及只读 Plan 文档校验器 `verify-plan.py`（[统一开发工作流](./proposals/implemented/architecture/2026-12-01-refactor-dev-flow.md)）。
+- **统一开发入口** `dev-flow`：主 Agent 唯一的开发流程入口，按真实授权来源分流 Direct、Issue 与 Plan；拥有公共交付 SOP、Project-owned Issue 与 Plan 组织指南，以及只读 Plan 文档校验器 `verify-plan.py` 和统一交付检查器 `verify-flow.py`（[统一开发工作流](./proposals/implemented/architecture/2026-12-01-refactor-dev-flow.md)）。
 - **实施前评审** `df-proposal-review`：对 Plan、本体进化提案、业务 Proposal、设计文档的独立评审，三种模式分流。
 
 实施与实施后评审两个流程技能的**现状契约**（授权输入、隔离工作树入口、交付门禁、对抗式评审范围）也由本模块描述，并消费 `dev-flow` 的交付节点与进度契约：
 
-- **实施** `df-implement`：四类授权来源统一输入，普通项目和本体按各自的隔离入口实施。是否独立评审按交付路径区分：通过 Proposal 或 Plan 启动时必须独立实施评审和验证。普通项目与本体在既定设计内获明确授权的直接实施（含普通项目直接交办的 Issue）不强制评审；实施出口跑适用的机械门禁和受影响的验证，报告携带 `DESIGN Sync` 证据块。
+- **实施** `df-implement`：四类授权来源统一输入，普通项目和本体按各自的隔离入口实施。是否独立评审按交付路径区分：获批 Proposal 或获明确实施授权的普通项目 Issue（Direct 或 Plan）均须独立实施评审和验证。无 Proposal 或 Issue 来源、既定设计内获明确授权的小修不强制评审；实施出口跑适用的机械门禁和受影响的验证，报告携带 `DESIGN Sync` 证据块。
 - **实施后评审** `df-implement-review`：提供实施评审和全仓审计两种模式，独立检查代码正确性、代码规范性和交付质量。
 
 `Owned Here`：以上技能的流程契约、目录契约、校验规则与相互路由边界，以及 `dev-flow` 的授权分流、Plan 文档格式、Issue 归属和 Flow Graph 交付事实契约；`dev-flow` 没有 Plan 生命周期状态机，`df-implement` / `df-implement-review` 不含自有状态机，本模块只约束其输入输出契约与路由位置。
@@ -41,7 +41,7 @@
 |---|---|---|---|
 | `dev-doc-master` | 编写、更新、按模块拆分或校验 PRD、产品 DESIGN、项目/模块现状 DESIGN 及领域术语表 GLOSSARY | `/cupdate-prd`、`/cupdate-design` | `skills/dev-doc-master/scripts/verify-docset.py` |
 | `df-proposal` | 分析讨论设计、编写确定的目标规格、判断是否需要 Proposal、记录批准与 `Delivery`、迁移或归档已交付决策 | `/cupdate-proposal` | `skills/df-proposal/scripts/verify-proposals.py` |
-| `dev-flow` | 统一开发入口：按真实授权来源分流直接实施的小修、Proposal 与 Plan，组织 Plan 与 Issue，记录适用的 Flow Graph 交付事实，并运行只读 Plan 文档校验 | 无独立命令，由请求方直接加载 | `skills/dev-flow/scripts/verify-plan.py` |
+| `dev-flow` | 统一开发入口：按真实授权来源分流直接实施的小修、Proposal 与 Plan，组织 Plan 与 Issue，记录适用的 Flow Graph 交付事实，并运行只读文档与交付检查 | 无独立命令，由请求方直接加载 | `skills/dev-flow/scripts/verify-plan.py`、`skills/dev-flow/scripts/verify-flow.py` |
 | `df-proposal-review` | 实施前独立评审 Plan、本体进化提案、业务 Proposal、设计文档 | 无独立命令，由请求方直接加载 | 复用 `verify-plan.py`、`verify-proposals.py` 与 `verify-docset.py`，自身不带脚本 |
 | `df-implement` | 实施已批准 Proposal（`Delivery: direct`）、明确 Issue、既定设计内的明确用户请求或 Plan Task：实施代码、测试，维护 Proposal 并依次同步现状 DESIGN 与各层级规约 | 无独立命令，由请求方直接加载 | 复用上述校验器，自身不带脚本 |
 | `df-implement-review` | 独立评审和验证指定变更或完整交付，或审计指定仓库或目录的当前质量 | 无独立命令，由请求方直接加载 | 复用上述校验器，自身不带脚本 |
@@ -72,7 +72,7 @@ Coding 和 Content 默认装配这六个技能及共用的 `rules/testing.md`，
 评审技能没有自有状态机。它的现状契约：
 
 - **实施评审**：以用户实施要求或相关 Proposal、Plan、Issue、设计规约和工程守则为依据，检查指定未提交变更、提交、PR 或完整交付。多提交交付覆盖完整基线，与交付出口 `--check-sync --base` 范围一致；检查变更的直接影响，不将无关历史技术债列为交付缺陷。
-- **走 Proposal 或 Plan 的实施评审和验证**：实施完成且约定技术检查已跑完，主控报告候选版本、证据和缺项，请用户确认独立评审者后交接。必做独立实施评审，评审者写回实际结论，不代实施者修改成果。Blocker 必须解决并验证，Warning 修复或由用户明确接受。全部发现处置且必要验证通过后，主控记录评审阶段通过。普通项目与本体在既定设计内直接交办的工作不强制派审或记录该阶段。
+- **正式交付的实施评审和验证**：实施完成且约定技术检查已跑完，主控报告候选版本、证据和缺项，请用户确认独立评审者后交接。必做独立实施评审，评审者写回实际结论，不代实施者修改成果。Blocker 必须解决并验证，Warning 修复或由用户明确接受。全部发现处置且必要验证通过后，主控记录评审阶段通过。Issue Direct 的评审者直接返回独立报告，不虚构 Proposal、Plan 或本地评审字段；主控将实际结论及可追溯证据记入 Graph。无 Proposal 或 Issue 来源的小修不强制派审或记录该阶段。
 - **全仓审计**：以指定仓库或目录的当前代码、设计规约和工程守则为依据，检查现有缺陷、规范问题及技术债，不要求存在 diff 或 Proposal，不作交付通过裁决。
 - **三个维度**：代码正确性、代码规范性、交付质量。交付质量检查测试及验证证据、适用的 Proposal、DESIGN、术语表和工程守则；实施评审核实完整基线上的文档同步门禁及纯内部重构豁免。分别引用 `df-proposal`、`dev-doc-master`、`space-master` 和 `rules/testing.md` 的权威要求。
 - **严重度**：按技能中的三维度定级表判断实际影响和强制要求；一个问题只报告一次，取满足的最高级别。严重缺陷、强制标准违约及虚假验证为 Blocker，非关键缺陷和有实际维护影响的问题为 Warning，非缺陷的可选优化为建议。
@@ -183,7 +183,7 @@ Plan 文档由 Agent 直接编辑，CLI 只提供 `wopal space plan list/view` �
 
 ### Flow Graph Delivery Facts
 
-Flow Graph 位于 `<space>/.wopal-space/flow-graph.json`（schema `wopal-flow-graph/v1`），是空间根仓库纳入 Git 的交付记录，锁与原子写临时文件不纳入 Git。每个节点代表一次需独立实施评审的验收和正式交付，用于已登记实施的 Proposal 或 Plan；既定设计内直接交办的工作（含普通项目 Issue 修复）不登记本流程：状态只能 `pending → implementing → validating → done`，`validating` 可退回 `implementing`；`source`、`projectId`、`workflowMode` 创建后不可变，节点 ID 不复用。`source` 规范定位串为 `proposal:<projectId>:<name>`、`issue:<host>/<owner>/<repo>#<number>` 或普通 Direct 的 `request:<opaque-ref>`；`plan` 模式禁止 `request`，本体只允许 `proposal`。Plan 模式下 `planIds` 至少一项，同一节点关联的多个 Plan 必须同属一个项目、共享同一规范 `Source` 且共享工作区、评审、用户验收和正式交付；不同 Proposal 或 Issue 分别建节点。
+Flow Graph 位于 `<space>/.wopal-space/flow-graph.json`（schema `wopal-flow-graph/v1`），是空间根仓库纳入 Git 的交付记录，锁与原子写临时文件不纳入 Git。每个节点代表一次需独立实施评审的验收和正式交付。获批项目级或本体 Direct Proposal、获批 Plan、明确授权实施的普通项目 Issue Direct 默认登记 `pending`，无需二次入队授权；用户明确延期时等待。产品级父提案只协调子提案，不登记父节点；草稿、未经实施授权的 Issue、无 Proposal 或 Issue 来源的既定设计内小修不登记。Direct 不关联 Plan。节点状态只能 `pending → implementing → validating → done`，`validating` 可退回 `implementing`；`source`、`projectId`、`workflowMode` 创建后不可变，节点 ID 不复用。`source` 规范定位串为 `proposal:<projectId>:<name>`、`issue:<host>/<owner>/<repo>#<number>` 或普通 Direct 的 `request:<opaque-ref>`；`plan` 模式禁止 `request`，本体只允许 `proposal`。Plan 模式下 `planIds` 至少一项，同一节点关联的多个 Plan 必须同属一个项目、共享同一规范 `Source` 且共享工作区、评审、用户验收和正式交付；不同 Proposal 或 Issue 分别建节点。
 
 主控通过 `wopal space df status/create/update/remove` 读写，`--confirm` 是显式写入请求，不等于用户批准。`delivery` 只在 `done` 时存在，取 `merged`（含授权非隔离落地，带真实 `landedCommit`）、`pr`（带真实 `prUrl`）或 `no-change`（无 `landedCommit`）。交付范围或工作身份（`reviewCommit`、`targetBranch`、`planIds` 集合增删、`worktree` 的 `branch`/`baseCommit`/`relativePath`）变化时，旧 `reviewResult` 与 `userAcceptance` 必须在同一原子 patch 中一并清空并重新验证；仅顺序变化不失效。验收期间在当前 worktree 单独提交、且不改变已审功能或契约的脚手架/开发脚本小修，无需改动 `reviewCommit` 或清空已通过的评审结论，合入时随分支 squash 或单独摘取。主控在获批、入队、开工、返工、送审、评审、验收、交付及节点移除等关键里程碑保存实际记录：Proposal 归所属仓库，Plan 与 Graph 归空间根仓库。CLI/SDK 不执行 Git；主控按[交付指南](../skills/dev-flow/references/delivery.md#git-checkpoints-for-delivery-records)提交、核对版本及证据，并在移除节点前确认完整记录已进入 Git 历史。提交失败或并发冲突时保留现场，不重复已成功的操作。
 
@@ -191,13 +191,13 @@ Flow Graph 位于 `<space>/.wopal-space/flow-graph.json`（schema `wopal-flow-gr
 
 开工前核对现状设计、已确认决定、授权与真实代码。普通项目与本体目标完全落在既定设计内可按明确授权实施；新增、调整或推翻设计决定需 Proposal，按用户确认的安排处理评审并获批，交付后同步现状 DESIGN。不能证实时先调查。跨项目提案明确独立交付边界、无环依赖与集成验证归属，关键验收须有可行执行路径；默认由下游基于已交付依赖验证完整链路，必要的候选联调须明确实际加载与运行方式。
 
-通过获批 Proposal（`direct` 或 `plan`）或用户明确选择 Plan 的普通项目 Issue 启动的工作，必须独立实施评审和验证。普通项目与本体在既定设计内明确授权的优化、修复或维护（含普通项目直接交办的 Issue），按现有授权实施和验证，不强制评审，也不创建 Proposal、Plan 或 Flow Graph 节点。修改几条技能说明仍可能是同一个 Proposal 或 Plan 的交付，不能据此免除评审。用户另外安排的协作或评审按其安排执行。无论是否评审，受治理文档都遵守格式与同步门禁。
+通过获批 Proposal 或明确授权的普通项目 Issue 启动的正式交付（`direct` 或 `plan`），必须登记、独立实施评审和验证。普通项目与本体无 Proposal 或 Issue 来源且在既定设计内明确授权的小修，按现有授权实施和验证，不强制评审，也不创建 Proposal、Plan 或 Flow Graph 节点。修改几条技能说明仍可能是同一个 Proposal 或 Plan 的交付，不能据此免除评审。用户另外安排的协作或评审按其安排执行。无论是否评审，受治理文档都遵守格式与同步门禁。
 
 交付记录具备如实完成的条件、全范围交付及验证通过、用户明确授权收尾后，才迁入 `implemented/`，清楚标明替代和保留关系。用户明确确认对象及保留内容后才可吸收到现行记录；保全有效决定、理由、剩余代价和风险、入链以及含批准/验收证据和 Git 版本的交付追溯。冻结历史不改，删除须获授权。单节点退出不否决整项提案。
 
-走 Proposal 或 Plan 的默认顺序是独立实施评审、用户验收、经授权合入、在实际合入提交上跑完整本地验证。普通项目合入目标主干；本体合入注册空间分支。用户明确要求先合入时，先通过实施评审，再经授权合入并跑主干验证，最后用户验收。未合入的 PR 不算交付，不放行依赖。主干验证失败时保留合入结果，报告失败，由用户决定返工或回退，不重复合入。
+正式交付的默认顺序是独立实施评审、用户验收、经授权合入、在实际合入提交上跑完整本地验证。普通项目合入目标主干；本体合入注册空间分支。用户明确要求先合入时，先通过实施评审，再经授权合入并跑主干验证，最后用户验收。未合入的 PR 不算交付，不放行依赖。主干验证失败时保留合入结果，报告失败，由用户决定返工或回退，不重复合入。
 
-Flow Graph 的实施评审阶段结果仅支持 `passed` 或 `failed`。已登记的 Proposal 或 Plan 工作进入 `done` 仍须完成独立评审、处置发现并记录通过，不接受 `SKIPPED`。既定设计内直接交办的工作不登记此类节点。
+Flow Graph 的实施评审阶段结果仅支持 `passed` 或 `failed`。已登记的正式交付进入 `done` 仍须完成独立评审、处置发现并记录通过，不接受 `SKIPPED`。无 Proposal 或 Issue 来源的既定设计内小修不登记此类节点。
 
 主控在收尾前核对已评版本到最终交付的差异、决定、证据和链接，跑适用门禁。评审后的小范围调整核验受影响合同、证据与直接影响，无需自动复审。实质改变关键合同、安全边界或使评审证据失效时，由用户确认必要的针对性复审。版本或工作身份变化时按 Graph 规则清空不再对应的结论，检查后记录仍适用的实际结论。完成文档收尾并将含 `delivery`、`done` 的完整 Graph 快照提交后，再安全清理工作区和分支，最后移除节点并提交更新；清理失败保留 `done` 节点和现场。Graph 写失败时先核对 Git、文档和记录，只补记、不重复合入。
 
@@ -271,6 +271,29 @@ python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan 路径> [--project <
 
 读取前核对实际文件路径是否越界。路径若可能是父项目的归档目录，也可能属于以 `done` 结尾的项目，调用方须用 `--project` 提供已核实的项目 ID；校验器不凭正文决定项目归属，也不查询项目注册信息。检查 Plan 文件名与 `.wopal-space/plans/<project>/`（含 `done/`）布局、`wopal-plan/v1` 头部与元数据唯一性、`Project ID` 与独立确定的项目一致、`Source` 合法性（本体禁止 Issue 来源、禁止跨项目 Proposal 与 `proposal:product:`/`request:` 来源）、Task ID 唯一性、每个 Task 单一 Done 标记与作者模板残留（HTML 注释、模板占位符）；围栏代码块中的伪标记被跳过。错误码 `PLAN_FORMAT_INVALID`、`PLAN_LEGACY_FORMAT_UNSUPPORTED`、`PLAN_FORMAT_UNSUPPORTED`、`PLAN_SCOPE_INVALID`、`PLAN_PATH_ESCAPE`、`PLAN_NOT_FOUND` 与 CLI 查询一致，文本残留报 `PLAN_DOCUMENT_INVALID`。退出码 0 通过、1 文档失败、2 用法错误。`--require-review-fields` 用于新写或按当前格式更新的 Plan，要求 `Status`（`proposed / approved / done`）、`Review` 和 `Verification`（错误仍归入 `PLAN_DOCUMENT_INVALID`）；仅 `Review` 可取 `SKIPPED`，完成态不接受 `BLOCK` / `REVISE` 结论，详情首行只允许一个明确裁决，已批准记录出现失败裁决必须保留对应详情，Plan 不套用提案的局部 `Scope` 规则。兼容检查不要求补旧稿，但已有字段和阶段详情仍受校验。校验器只做机械格式检查，不判断设计依据、TDD 选择或 Task 质量，后者在用户确认安排评审时由 `df-proposal-review` 的 Plan 模式负责。
 
+### `verify-flow.py`
+
+统一交付检查入口，从空间根目录调用，检查一项正式交付：
+
+```bash
+python3 .wopal/skills/dev-flow/scripts/verify-flow.py <target> [--project <projectId>] [--authorized-direct] [--deferred] [--requires <nodeId>]...
+```
+
+`target` 是 Proposal/Plan 路径、规范 Issue 定位串或节点 UUID。Issue 对应多个项目时显式传 `--project`；`--authorized-direct` 和 `--deferred` 分别传递已确认的 Issue Direct 实施授权和延期决定，不产生授权。`--requires` 可重复指定已约定的依赖节点。多条交付匹配时用节点 UUID 消歧。普通项目的归档 Plan 路径存在归属歧义时，复用 Plan 校验器的路径候选与 `wopal space projects list --json` 确定唯一注册项目，不依据文档自身声明猜测归属。
+
+检查器复用 Proposal 和 Plan 校验器的结构化文档事实及现有 `wopal space proposal/plan/issue` 查询和 `df status --json`。核对来源、项目、模式、Plan 关联与任务进度、依赖是否已真实交付、批准记录及 Graph 是否进入所属仓库 Git、工作区归属/分支/基线和送审候选及实际评审与验收记录。已挂载工作树读取实际文档；未挂载的分支用 Git ref 核对提交中的文档事实并提示恢复工作区。所有正式来源均查询关联 Plan，包括 Direct。当前在办 Plan 优先于历史 done 节点，确定当前交付后再检查其授权、暂缓和提案快照；已批准但未登记的 Plan 优先于同来源草稿报告缺项。已移除的节点按实际来源和 Git 证据核对；未合入 PR 不放行依赖。Issue Direct 以独立评审报告和 Graph 的评审结论及证据为准。候选变化提示重新确认旧证据的适用性，不自动判定复审通过或失效。
+
+结果首行为 `<target> | <state> | <result>`，其余为缺项与下一步提示：
+
+| 结果 | 退出码 | 含义 |
+|---|---|---|
+| `OK` | 0 | 当前可核对记录无遗漏，按提示继续 |
+| `WAIT` | 0 | 正常等待授权、依赖、评审、验收或下一阶段安排 |
+| `INCOMPLETE` | 1 | 确定有缺失记录或事实冲突，补齐后重查 |
+| `UNKNOWN` | 2 | 身份、查询、格式、版本或所需事实不能可靠确定，先核实 |
+
+每次读取一次完整 Graph 快照，结束前复核相关文件和 Git ref；发现变化要求重读。缺失 Graph 可表示尚未首次登记，损坏或查询失败不能当作空 Graph。检查只读、不新增持久状态、不执行建议、不替代用户授权、技术验证或独立评审。主控在报告批准/授权、交付记录变更、实施交接和阶段完成前执行，修正本次遗漏并重查；移除节点前核对已保存的 `done` 快照，移除后核对实际来源及 Graph。无来源临时小修无需调用。
+
 ### `verify-docset.py`
 
 文档集的确定性门禁；`--check-sync` 在显式开启时执行代码同步检查。可选 GLOSSARY 纳入通用结构与链接检查，存在时须在所属主 DESIGN 或 PRD 的 Companion Documents 头部登记真实目标。覆盖子文档 `Parent` 链接、孤立子文档、绝对路径、相对链接可达、末尾节重复、模板占位符、非空章节、过程态词汇、`Updated` 日期、头部字段闭集、`Status` 取值，以及可选的代码到 DESIGN 同步映射。
@@ -304,7 +327,7 @@ python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan 路径> [--project <
 5. **部分不冒充全部**：批准范围未全部交付时不得迁入 `implemented/`，也不得在正文声称已完成。
 6. **装配引用必须解析**：装配单引用的能力缺失会让空间装配 fail closed。
 7. **评审不做二次审批**：审阅已批准 Proposal 派生的 Plan 只核查实施方案与范围忠实度，不重开设计决策。
-8. **确认评审安排再行动**：走 Proposal 或 Plan 时，用户确认开工前是否评审及正式评审者、复审者。主控核对结论对应的版本；开工前用户授权跳过时记录真实依据。Proposal 或 Plan 的实施评审必做，用户直接交办的小修不另造评审安排，批准、合入和验收仍由用户决定。
+8. **确认评审安排再行动**：走 Proposal 或 Plan 时，用户确认开工前是否评审及正式评审者、复审者。主控核对结论对应的版本；开工前用户授权跳过时记录真实依据。正式交付的实施评审必做，Issue Direct 使用独立报告和 Graph 记录；无 Proposal 或 Issue 来源的小修不另造评审安排，批准、合入和验收仍由用户决定。
 
 失败与恢复：
 
@@ -322,8 +345,8 @@ python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan 路径> [--project <
 
 已知边界：
 
-- 校验器不做历史比对，因此跨提交的状态回退与归档篡改在脚本层面不可见。
+- 文档格式校验器不做历史比对，因此跨提交的状态回退与归档篡改在格式校验层面不可见。统一交付检查只核对当前交付相关 Git 事实，不进行历史审计。
 - 是否值得写 Proposal 属语义判断，脚本不参与。
 - Plan 创建与优化由 Agent 按 `dev-flow` 指南推理完成，CLI 只提供只读查询；`verify-plan.py` 只校验文档格式，不判断设计依据、TDD 选择或任务拆分质量。
 
-本模块的六个技能、三个校验器入口与装配位置见上文的技能入口表与 `Source Carrier` 行；技能、命令、规则体系的整体形态见 [`./DESIGN-capabilities.md`](./DESIGN-capabilities.md)，本体能力进化状态机与代码开发流程的分流见 [`./DESIGN-evolution.md`](./DESIGN-evolution.md)。
+本模块的六个技能、四个校验器入口与装配位置见上文的技能入口表与 `Source Carrier` 行；技能、命令、规则体系的整体形态见 [`./DESIGN-capabilities.md`](./DESIGN-capabilities.md)，本体能力进化状态机与代码开发流程的分流见 [`./DESIGN-evolution.md`](./DESIGN-evolution.md)。

@@ -97,7 +97,7 @@ Status: proposed
 
 - `PENDING`：还没有当前阶段适用的结论；新稿和等待用户回复时保持 `PENDING`，批准时实施项尚无结论也保持 `PENDING`。这只记录实际状态，不表示允许跳过评审；`SKIPPED` 只能用于用户明确授权跳过的开工前评审。
 - `PASS / REVISE / BLOCK — YYYY-MM-DD`：实际评审者写入，并在对应详情写明结论和依据；实施评审还要写明核对的版本、验证结果及未验证项。
-- `SKIPPED — YYYY-MM-DD`：仅用于用户明确授权跳过的开工前 `Review`，记录授权对象、范围和依据。走 Proposal 或 Plan 必须独立实施评审，`Verification` 只取 `PENDING` 或真实裁决。普通项目直接交办的小修不要求评审，也不需要为它新建提案或记录一项评审结论。
+- `SKIPPED — YYYY-MM-DD`：仅用于用户明确授权跳过的开工前 `Review`，记录授权对象、范围和依据。走 Proposal 或 Plan 必须独立实施评审，`Verification` 只取 `PENDING` 或真实裁决。普通项目无 Proposal 或 Issue 来源的直接交办小修不要求评审，也不需要为它新建提案或记录一项评审结论。
 
 部分交付在详情的 `- **Verdict**:` 行紧接下一行标注 `- **Scope**: partial — <覆盖范围>`，不能作为整份提案的最终 `Verification: PASS`；头部 `Verification` 提前只保持 `PENDING`。详情首行只写一个 `- **Verdict**: PASS`、`REVISE` 或 `BLOCK`，不写其他内容；已批准或已实施记录出现失败裁决时必须保留对应详情，也不能据此把已完成记录当成通过。头部结果在批准和收尾后保留，用户验收是另一项事实。旧文档不批量补填，也不根据缺栏推断实际结论。
 
@@ -110,7 +110,7 @@ Archived: 2026-11-22
 
 `Archived` 紧贴 `Status: implemented` 的下一行，格式固定 `YYYY-MM-DD`。这是归档时唯一允许写入的内容。
 
-走 Proposal 或 Plan 的工作必须独立实施评审和验证，改几行说明、文档或测试也不例外。普通项目在既定设计内由用户直接交办的小修小改、优化及直接委托修复的 Issue，按实际授权实施、验证和同步即可，不要求独立评审、提案或 Plan。
+走 Proposal 或 Plan 的工作必须独立实施评审和验证，改几行说明、文档或测试也不例外。无 Proposal 或 Issue 来源的普通项目既定设计内直接交办，按实际授权实施、验证和同步即可，不要求独立评审、提案或 Plan。获授权的 Issue Direct 按 `dev-flow` 正式交付规则评审和登记，不造 Proposal 或 Plan。
 
 ## 4. 正文骨架
 

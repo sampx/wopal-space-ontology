@@ -93,6 +93,8 @@ Roadmap-generated Issues may keep `- **Product**` / `- **Phase**` metadata lines
 | Issue requires a design change | Return to `df-proposal`; after approval follow the Proposal's `Delivery` into Direct or Plan |
 | Several Issues are actually one implementation | Merge cleanup first, then one Plan or one Direct implementation |
 
+Register an explicitly authorized Issue Direct by default, without creating a Proposal or Plan; wait if the user explicitly defers. Apply the [dev-flow formal delivery check](../SKILL.md#formal-delivery-check) to authorization, registration, handoff and closeout. Issue Direct requires the same independent implementation review, acceptance and landed verification as other formal deliveries; record the report and disposition evidence in Graph under the delivery guide.
+
 When one delivery node links multiple Plans, those Plans must belong to the same project, carry the same canonical `Source` (matching the node `source`), and share workspace, review, user acceptance, and formal delivery. Plans from different Issues or Proposals get separate nodes, never mixed in one node. The Plan document itself holds Task definitions and `- [ ] Done` / `- [x] Done` progress; the Issue does not copy Task progress, and a Plan does not own node status.
 
 ## Post-delivery updates and failure handling

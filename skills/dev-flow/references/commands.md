@@ -10,6 +10,7 @@ Use read-only queries, CLI delivery records, the skill's Plan validator, and nat
 | Issue read-only query | `wopal space issue list\|view` |
 | Plan read-only query | `wopal space plan list\|view` |
 | Proposal read-only query | `wopal space proposal list\|view` |
+| Formal delivery check | `python3 .wopal/skills/dev-flow/scripts/verify-flow.py <target> [--project <id>] [--authorized-direct] [--deferred] [--requires <nodeId>]...` |
 | Mechanical Plan validation | `python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan path> [--project <id>] [--require-review-fields]` |
 | Issue writes | Agent calls native `gh` (explicit `--repo`) per `references/issue-guide.md` |
 | Git and worktrees | Native Git and `git-worktrees` (ordinary projects); `ontology-evolution` guidance and `ontology-worktree.sh` (ontology) |
@@ -56,6 +57,14 @@ wopal space proposal view 2026-12-16-demo --project .wopal --json
 ```
 
 Example arguments are illustrative; actual projects, planName, proposalName, and states depend on the current Space. Query results list only non-`done` nodes in `activeDeliveries`, and report a missing or corrupted Graph separately through `graphStatus`.
+
+## Formal delivery check
+
+Run from the space root. The target is a Proposal/Plan path (space-relative or absolute), canonical Issue locator or delivery-node UUID. Use a UUID when multiple deliveries cannot be uniquely resolved.
+
+- `--project` is only for an Issue locator; specify it when the Issue has multiple registered project associations. Supply `--authorized-direct` only for an explicitly authorized Issue Direct; it is not proof of authorization.
+- `--deferred` identifies an explicitly deferred or abandoned unregistered delivery; reconcile an existing node instead of automatically removing it. Repeat `--requires <nodeId>` only for agreed prerequisites still in Graph.
+- The first line is `<target> | <state> | <result>`: `OK` and `WAIT` exit 0, `INCOMPLETE` exits 1, `UNKNOWN` exits 2. OK means no observable omission in the checked records; WAIT is normal waiting. Correct definite omissions and recheck, or establish unknown facts first. The check never writes or executes suggestions.
 
 ## Plan document validation
 

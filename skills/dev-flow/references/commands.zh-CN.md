@@ -10,6 +10,7 @@
 | Issue 只读查询 | `wopal space issue list\|view` |
 | Plan 只读查询 | `wopal space plan list\|view` |
 | Proposal 只读查询 | `wopal space proposal list\|view` |
+| 正式交付检查 | `python3 .wopal/skills/dev-flow/scripts/verify-flow.py <目标> [--project <id>] [--authorized-direct] [--deferred] [--requires <nodeId>]...` |
 | Plan 机械校验 | `python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan 路径> [--project <id>] [--require-review-fields]` |
 | Issue 写入 | Agent 按 `issue-guide.zh-CN.md` 用原生 `gh`（显式 `--repo`） |
 | Git 与工作树 | 原生 Git、`git-worktrees`（普通项目）；`ontology-evolution` 指导与 `ontology-worktree.sh`（本体） |
@@ -56,6 +57,14 @@ wopal space proposal view 2026-12-16-demo --project .wopal --json
 ```
 
 示例参数仅示意；实际可用项目、planName、proposalName 与状态以当前 Space 为准。查询返回的 `activeDeliveries` 只列出未 `done` 的节点，`graphStatus` 单独报告 Graph 缺失或损坏。
+
+## 正式交付检查
+
+从空间根执行；目标为 Proposal/Plan 文件路径（空间相对或绝对）、规范 Issue 定位串或交付节点 UUID。若多个交付无法唯一定位，改用节点 UUID。
+
+- `--project` 只用于 Issue 定位串，多项目关联时必须指定。仅在已有明确 Issue Direct 实施授权时传 `--authorized-direct`；这不是授权凭证。
+- `--deferred` 表示用户明确暂缓或放弃未登记的交付；已有节点时核对安排，不自动撤销。`--requires <nodeId>` 可重复，只传约定且仍在 Graph 的前置节点。
+- 首行是 `<目标> | <状态> | <结果>`：`OK` 与 `WAIT` 退出 0，`INCOMPLETE` 退出 1，`UNKNOWN` 退出 2。OK 只表示本次可检查记录没有遗漏；WAIT 是正常等待。INCOMPLETE 修复明确缺项后复查；UNKNOWN 先核实必要事实。没有自动写入或执行建议。
 
 ## Plan 文档校验
 

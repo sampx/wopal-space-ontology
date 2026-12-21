@@ -6,34 +6,35 @@ This guide explains how to take work from start to merge and closeout. Keep it s
 
 | Situation | What to do |
 | --- | --- |
-| Small fix, optimization, or maintenance within settled design (including directly assigned Issues) | Proceed directly once authorized: edit, verify, commit. No mandatory independent review, Proposal, Plan, or Flow Graph node. |
-| Approved Proposal (`direct` or `plan`), or a regular-project Issue the user puts on a Plan | Follow the 5 steps below with independent implementation review and a Flow Graph node. |
+| Small fix, optimization, or maintenance within settled design without a Proposal or Issue source | Proceed directly once authorized: edit, verify, commit. No mandatory independent review, Proposal, Plan, or Flow Graph node. |
+| Approved Proposal or explicitly authorized ordinary-project Issue (`direct` or `plan`) | Follow the 5 steps below with independent implementation review and a Flow Graph node. |
 | **Blocking issue found during acceptance** (bug, UX flaw, missing scaffolding, broken dev script) | **Fix it in place in the current worktree** — do not spin up a second worktree (see [Fixing issues found during acceptance](#4-fixing-issues-found-during-acceptance)). |
 
 > Governed docs always follow format and sync gates regardless of review. Releases and deployments follow each project's own rules.
 
-## Main flow (Proposal / Plan work)
+## Main flow (formal delivery)
 
 ### 1. Register and prepare a worktree
 
-- Verify authorization and prerequisites (a Plan must pass review or be explicitly skipped, then be approved by the user).
-- Create a `pending` node when queueing for implementation (never register drafts; reuse an existing node). Use the real Proposal or Issue locator as `source` (Plans use their `Source`), immutable once set. `direct` has no `planIds`; Plans on one node must be approved, same project, same source, sharing workspace, review, acceptance, and delivery.
-- Isolate by default (`git-worktrees` for regular projects; `ontology-evolution` Git guidance for the ontology from the registered space branch). Edit the main checkout directly only when explicitly authorized. Keep the approved project Proposal in the worktree baseline.
+- Verify actual authorization and prerequisites (a Plan must pass review or be explicitly skipped, then be approved by the user). Direct delivery has no Plan; an Issue cannot authorize a design change.
+- Create a `pending` node by default after Direct Proposal approval, Plan approval or explicit Issue Direct authorization; wait if the user explicitly defers. Never register drafts or unapproved Issues; reconcile and reuse an existing node. Apply the [formal delivery check](../SKILL.md#formal-delivery-check) to delivery records. Use the real Proposal or Issue locator as `source` (Plans use their `Source`), immutable once set. `direct` has no `planIds`; Plans on one node must be approved, same project, same source, sharing workspace, review, acceptance, and delivery. One node represents one independent delivery; groups do not satisfy prerequisites.
+- Prepare the workspace after prerequisite deliveries are satisfied. Isolate by default (`git-worktrees` for regular projects; `ontology-evolution` Git guidance for the ontology from the registered space branch). Edit the main checkout directly only when explicitly authorized. Keep the approved project Proposal in the worktree baseline.
 - Record `targetBranch` and the actual `worktree`, then set `implementing`. See [Commands](commands.md) for syntax; `--confirm` is a write flag, not user authorization.
 
 ### 2. Implement and verify
 
-- Implement, verify, and sync affected present-state docs and rules via `df-implement`. The coordinator checks edits and evidence before ticking tasks.
+- Implement, verify, and sync affected present-state docs and rules via `df-implement`. The coordinator checks edits and evidence before ticking tasks; check all linked Plans, agreed automated checks, present-state docs and applicable rules before handover.
 - Commit what will be reviewed. Reuse passing results when content and environment still match; run only missing, affected, untrusted, or clean-candidate-required checks. Report actual commands and results — do not invent extra gates.
 - Record `reviewCommit` and set `validating` (use a null commit only when there is genuinely no change).
 
 ### 3. Independent implementation review
 
 - Hand over the full delivery baseline, exact `reviewCommit`, authorization source, and per-check evidence after the user confirms the reviewer. Do not merge or close before review completes (only pre-implementation Proposal/Plan review may be `Review: SKIPPED` with explicit consent).
-- The reviewer writes the verdict and latest round directly into the Proposal or Plan under [Review record location](#review-record-location):
+- The reviewer writes the verdict and latest round directly into the Proposal or Plan under [Review record location](#review-record-location). For Issue Direct, the reviewer returns the actual independent report; the coordinator records the disposed outcome and retrievable evidence in Graph `reviewResult` (reference in `note`), without inventing a Proposal, Plan or review field. Shared deliveries get one review and acceptance; staged deliveries follow partial-scope rules.
+- Resolve findings:
   - **Blocker**: fix and verify;
   - **Warning**: fix and verify, or obtain explicit user acceptance.
-- Once resolved, record `reviewResult.status=passed` while keeping the original verdict and fix notes traceable. Finalize the document header as `PASS` at approval or closeout.
+- Once resolved and necessary verification passes, record `reviewResult.status=passed` while keeping the original verdict and fix notes traceable. Finalize the document header as `PASS` at approval or closeout.
 
 ### 4. Fixing issues found during acceptance
 
@@ -44,7 +45,7 @@ Passing review does not mean the user accepts the change or that manual verifica
   - **Dev script / scaffolding / tooling fix** (does not change reviewed product behavior, interfaces, or contracts): separate commit, verify only the fix itself; **prior review remains valid, no re-review and no need to alter `reviewCommit`**.
   - **Bounded functional fix or small gap** (no design, key contract, or security boundary change): commit in the current worktree, rerun affected checks, explain the scope to the user; no automatic re-review if prior review still applies.
   - **Design, key contract, or security boundary change**: stop and ask the user whether to update the Proposal and arrange targeted re-review.
-- Clear old `reviewResult` and `userAcceptance` in the same atomic Graph patch only when `reviewCommit`, `targetBranch`, the `planIds` set, or `worktree` path/branch/base actually changes, then restore what still applies after verification.
+- Clear old `reviewResult` and `userAcceptance` in the same atomic Graph patch only when `reviewCommit`, `targetBranch`, the `planIds` set, or `worktree` path/branch/base actually changes, then restore what still applies after verification. Record the original review version and supplemental evidence. Documentation-only closeout within accepted scope needs no automatic re-review; this does not waive the required formal review or unresolved findings.
 - **Decide trunk history at merge time**: a standalone `fix(dev)` commit can either squash in with the branch or be cherry-picked onto trunk separately at the user's choice — during acceptance, there is always just one worktree.
 
 ### 5. Integrate, verify, and close
@@ -65,10 +66,11 @@ Passing review does not mean the user accepts the change or that manual verifica
 | Proposal design review before a delivery workspace is assigned | That Proposal on its owning repository's integration branch |
 | Project or ontology Proposal with an assigned delivery workspace (including design re-review, Direct implementation review, and re-review during acceptance) | The same Proposal in the actual delivery worktree and branch; for authorized non-isolated work, use the actual implementation branch |
 | Plan pre-implementation or implementation review | The corresponding Plan for this delivery in the space-root repository; a shared delivery still has one review |
+| Issue Direct implementation review | Actual independent report, with conclusion and evidence reference recorded by the coordinator in Graph; no invented document |
 
 During implementation, the coordinator and reviewer maintain the Proposal and its review record at the location above and integrate it with the delivery; do not write back early to the same-named Proposal in the main checkout. A product umbrella Proposal does not carry implementation reviews in place of its project child Proposals. Do not duplicate Plan implementation review in its source Proposal. Flow Graph remains in the space-root repository.
 
-For registered deliveries, resolve the record using the Flow Graph's `source` / `planIds` and `worktree.relativePath` / `worktree.branch`, not `targetBranch` for a Proposal in implementation. For every review handoff (including re-review), the coordinator specifies the reviewed version, actual review workspace/branch, and the review record's workspace, branch and exact file path. A fixed snapshot is evidence, not a write-back location. The reviewer checks ownership, version and concurrent edits before writing personally; the coordinator commits on that record's owning branch. If the path or branch conflicts with this rule, the target has changed, write access is missing, or edits conflict, return the report and identify the incomplete write-back. The coordinator resolves the issue and the reviewer completes the write; do not update another checkout's copy.
+For registered document-driven deliveries, resolve the record using the Flow Graph's `source` / `planIds` and `worktree.relativePath` / `worktree.branch`, not `targetBranch` for a Proposal in implementation. For every review handoff (including re-review), the coordinator specifies the reviewed version, actual review workspace/branch, and the review record's workspace, branch and exact file path. A fixed snapshot is evidence, not a write-back location. The reviewer checks ownership, version and concurrent edits before writing personally; the coordinator commits on that record's owning branch. If the path or branch conflicts with this rule, the target has changed, write access is missing, or edits conflict, return the report and identify the incomplete write-back. The coordinator resolves the issue and the reviewer completes the write; do not update another checkout's copy.
 
 ## Git checkpoints for delivery records
 
@@ -82,7 +84,7 @@ The coordinator commits each verified milestone locally without asking each time
 | Acceptance, landed verification | Actual outcomes, evidence, and versions (failures included) |
 | Closeout or abandonment | Final docs and Graph; commit again after removing the node |
 
-- **Keep evidence retrievable**: before editing/removing review details or clearing stale verdicts, confirm the original verdict, disposition, and any skip consent are already in Git; reviewers do not commit on the coordinator's behalf.
+- **Keep evidence retrievable**: before editing/removing review details or clearing stale verdicts, confirm the original verdict, disposition, and any skip consent are already in Git; reviewers do not commit on the coordinator's behalf. Verify the approved source is committed before queueing.
 - **Keep commits clean**: do not commit on every tool call or create empty commits. The Graph is a single file — check `revision`, disk, diff, and staged content before committing, and check `HEAD` afterward. Coordinate concurrent edits or conflicts; never overwrite.
 - **Multi-repo failure recovery**: repos commit separately. If one fails, preserve state, report what committed vs what did not, pause dependent steps, and reconcile Git/docs/Graph before repairing; never replay succeeded steps or overwrite from old snapshots.
 

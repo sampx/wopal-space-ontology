@@ -301,6 +301,12 @@ def _locate_plan(path: Path) -> tuple[Path, list[tuple[str, Path]]]:
     return base, candidates
 
 
+def plan_project_candidates(path: str | Path) -> tuple[str, ...]:
+    """Return lexical owner candidates; the caller verifies actual project identity."""
+    _, candidates = _locate_plan(Path(path))
+    return tuple(project_id for project_id, _ in candidates)
+
+
 def _select_project(
     candidates: list[tuple[str, Path]], expected_project: str | None
 ) -> tuple[str, Path]:
@@ -740,7 +746,7 @@ def check_review_fields(content: str, require_fields: bool = False) -> list[str]
 
 
 def validate_plan_file(path: str | Path, expected_project: str | None = None,
-                      require_review_fields: bool = False) -> dict:
+                      require_review_fields: bool = False, *, flow_fields: bool = False) -> dict:
     """Validate a Plan file in place (read-only) and return its parsed form."""
     plan_path = Path(path)
     try:
@@ -782,4 +788,11 @@ def validate_plan_file(path: str | Path, expected_project: str | None = None,
             "PLAN_DOCUMENT_INVALID",
             f"{len(issues)} issue(s) in {plan_path}\n" + "\n".join(issues),
         )
+    if flow_fields:
+        parsed["flow"] = {
+            field.lower(): hits[0][1] if hits else None
+            for field, hits in _scan_review_meta(content).items()
+        }
+        parsed["flow"]["verification_verdict"] = _parse_field_value(
+            parsed["flow"]["verification"] or "")[1]
     return parsed

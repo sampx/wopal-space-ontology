@@ -1002,9 +1002,10 @@ def _archived_date_is_adjacent(text: str, status_line: int | None) -> bool:
 
 
 def inspect_file(path: Path, lifecycle: str, class_dir: str, report: Report,
-                 candidate: Path | None, require_fields_for: set[Path] | None = None) -> None:
+                 candidate: Path | None, require_fields_for: set[Path] | None = None,
+                 *, document: str | None = None, check_links: bool = True) -> dict:
     report.scanned.add(path.resolve())
-    text = path.read_text(encoding="utf-8")
+    text = path.read_text(encoding="utf-8") if document is None else document
     header = text[: _header_boundary(text)]
 
     status_hits = _all_lines_of(header, _STATUS_RE)
@@ -1079,6 +1080,14 @@ def inspect_file(path: Path, lifecycle: str, class_dir: str, report: Report,
             created_line,
         )
 
+    facts = {
+        "status": normalized,
+        **{key: _line_of(header, pattern)[1] for key, pattern in (
+            ("review", _REVIEW_FIELD_RE), ("verification", _VERIFICATION_FIELD_RE),
+            ("approved", _APPROVED_RE), ("authorized_scope", _SCOPE_RE),
+            ("delivery", _DELIVERY_RE),
+        )},
+    }
     if lifecycle == "archived":
         if not _archived_date_is_adjacent(text, status_line):
             report.add(
@@ -1089,7 +1098,7 @@ def inspect_file(path: Path, lifecycle: str, class_dir: str, report: Report,
                 "archived record needs 'Archived: YYYY-MM-DD' on the line "
                 "directly below 'Status: implemented'",
             )
-        return
+        return facts
 
     _check_skeleton(path, text, lifecycle, report)
     _check_authorization(path, header, normalized, report)
@@ -1098,7 +1107,35 @@ def inspect_file(path: Path, lifecycle: str, class_dir: str, report: Report,
         path, header, text, lifecycle, normalized, report,
         bool(require_fields_for and path.resolve() in require_fields_for),
     )
-    _check_links(path, text, report, candidate)
+    if check_links:
+        _check_links(path, text, report, candidate)
+    return facts
+
+
+def validate_proposal_file(path: Path, *, document: str | None = None) -> dict:
+    """Validate one proposal and return the same header facts used by the gate.
+
+    For a historical Git document, validate its text and layout, not links
+    against a different live checkout. The caller owns snapshot identity.
+    """
+    lifecycle, class_dir = path.parent.parent.name, path.parent.name
+    match = _FILENAME_RE.match(path.name)
+    if (lifecycle not in ALLOWED_STATUS_BY_LIFECYCLE or class_dir not in CLASSES
+            or match is None or not _is_real_date(match.group(1))):
+        raise ValueError("Invalid proposal layout")
+    report = Report()
+    text = path.read_text(encoding="utf-8") if document is None else document
+    facts = inspect_file(path, lifecycle, class_dir, report, None,
+                         document=text, check_links=document is None)
+    if report.issues:
+        raise ValueError("Proposal invalid: " + ", ".join(
+            sorted({issue["code"] for issue in report.issues})))
+    detail = next((section for section in _all_sections(text)
+                   if section["name"] == REVIEW_SECTION_APPROVED), None)
+    facts["verification_verdict"] = (_detail_verdict(detail) if detail else
+                                    _parse_review_value(facts["verification"] or "")[1])
+    facts["verification_partial"] = bool(detail and _has_partial_scope(detail))
+    return facts
 
 
 def inspect_lifecycle_dir(root: Path, lifecycle: str, report: Report,
