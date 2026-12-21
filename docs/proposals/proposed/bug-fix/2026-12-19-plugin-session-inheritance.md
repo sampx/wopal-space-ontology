@@ -4,7 +4,7 @@ Status: approved
 
 - **Class**: bug-fix
 - **Created**: 2026-12-19
-- **Review**: SKIPPED — 2026-12-19
+- **Review**: PASS — 2026-12-19
 - **Verification**: PENDING
 - **Approved**: 2026-12-19 — 愚佛（Sam）
 - **Authorized scope**: 本体 Native Wopal Plugin 已有会话通知、恢复、续接及两处压缩触发的参数传递、SDK 错误处理和既有异步启动清理、回归与设计规约同步；排除 Ellamaka 源码、Gateway、DSH、装配变更、新能力、版本协商及任务生命周期重构。
