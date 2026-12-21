@@ -30,7 +30,7 @@ Status: proposed
 
 ## Acceptance criteria
 
-<!-- 每项重要变更写清验什么、怎么验、谁验、怎样算通过。可自动做的由 Agent 完成，另列需要用户亲自体验的少量项目。评审者将开工前裁决写入头部 Review 和 ## Review；实施评审裁决写入 Verification 和 ## Review and Verification。只有开工前 Review 可经用户授权记 SKIPPED — YYYY-MM-DD 并留下依据；没有当前阶段结论时保持 PENDING。 -->
+<!-- 每项重要变更写清验什么、怎么验、谁验、怎样算通过，以及长期验证场景的层级、归属和复用/更新/新增安排；一次性核验说明理由。可自动做的由 Agent 完成，另列需要用户亲自体验的少量项目。评审者将开工前裁决写入头部 Review 和 ## Review；实施评审裁决写入 Verification 和 ## Review and Verification。只有开工前 Review 可经用户授权记 SKIPPED — YYYY-MM-DD 并留下依据；没有当前阶段结论时保持 PENDING。 -->
 
 <!-- 覆盖重要设计契约及受影响的既有不变量，第三方可判断达成或未达成。 -->
 

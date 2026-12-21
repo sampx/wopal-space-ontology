@@ -44,7 +44,7 @@ An unapproved draft may identify open decisions; a material unresolved choice pr
 
 Use the user's preferred language and clear, concise, affirmative target-state prose. Replace superseded statements, maintain coherent scope, design basis, target contracts, acceptance and material rationale/residual risks, and avoid appended process history or invented alternatives.
 
-Check the verification approach item by item: what to check, how, who runs it, and what counts as passing. When coverage is insufficient, the method is impractical, or automatable work is assigned to the user, explain what should change. Do not pass a proposal while a critical check is unresolved. For cross-project work, apply rubric P4 to dependency direction, acceptance ownership, and executable paths in isolated workspaces.
+Check the verification approach item by item: what to check, how, who runs it, and what counts as passing. Apply df-proposal verification design to check that important lasting contracts have planned repeatable test assets, appropriate layers, and ownership; do not force new cases where existing coverage is sufficient or the check is one-off. When coverage is insufficient, the method is impractical, or automatable work is assigned to the user, explain what should change. Do not pass a proposal while a critical check is unresolved. For cross-project work, apply rubric P4 to dependency direction, acceptance ownership, and executable paths in isolated workspaces.
 
 ## Plan: four checks
 

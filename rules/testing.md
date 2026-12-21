@@ -46,6 +46,8 @@ keywords:
 - Pure refactors keep existing behavior and regression tests green. If the legacy area lacks a safety net, add characterization/regression coverage for current behavior before refactoring; do not manufacture a fake RED for unchanged behavior.
 - Do not stack multiple tests that prove the same behavior only through different implementation paths. Consolidate same-shaped input/output cases with a data-driven or parameterized form when practical.
 
+- **Accumulate reusable verification**: protect durable business contracts and important regression risks with repeatable project tests; reuse, update, or add the relevant scenarios and maintain their executable entry points and applicable scoped selection mappings in the feature delivery. Real-environment contracts that routine tests cannot prove may be retained as separately invoked targeted cases, without requiring routine CI. Do not require permanent cases for one-off diagnostics, exploration, environment checks, or human-only acceptance; do not duplicate sufficient existing coverage. Temporary scripts may support exploration, but a passing run log cannot replace required durable cases. Version test sources and necessary fixtures in the owning project; keep per-run evidence in isolated temporary locations.
+
 ## Lowest-Cost Sufficient Layer
 
 - Choose the lowest-cost layer that provides sufficient evidence for **the boundary that must be proved**; do not enforce fixed percentages or specific tools across layers. Layers with no corresponding capability or risk may be marked inapplicable rather than forcing filler tests.

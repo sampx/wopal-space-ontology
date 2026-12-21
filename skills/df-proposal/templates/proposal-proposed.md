@@ -30,7 +30,7 @@ Status: proposed
 
 ## Acceptance criteria
 
-<!-- For each important change, say what to check, how, who runs the check, and what counts as passing. Agents run automatable checks; list the few checks that the user needs to do personally. The reviewer records the pre-implementation verdict under Review and in ## Review, and the implementation verdict under Verification and in ## Review and Verification. Only explicitly authorized pre-implementation Review may be SKIPPED — YYYY-MM-DD with a retrievable basis; otherwise keep PENDING until the stage has a verdict. -->
+<!-- For each important change, say what to check, how, who runs the check, what counts as passing, and the layer, ownership, and reuse/update/addition of lasting verification scenarios; explain one-off checks. Agents run automatable checks; list the few checks that the user needs to do personally. The reviewer records the pre-implementation verdict under Review and in ## Review, and the implementation verdict under Verification and in ## Review and Verification. Only explicitly authorized pre-implementation Review may be SKIPPED — YYYY-MM-DD with a retrievable basis; otherwise keep PENDING until the stage has a verdict. -->
 
 <!-- Cover important design contracts and affected existing invariants; a third party can judge met or unmet. -->
 
