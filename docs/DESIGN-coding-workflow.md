@@ -273,7 +273,7 @@ python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan 路径> [--project <
 
 ### `verify-flow.py`
 
-统一交付检查入口，从空间根目录调用，检查一项正式交付：
+统一交付检查入口，从空间根目录调用，检查一项正式交付（[统一开发工作流检查与 Issue 交付登记](./proposals/implemented/process/2026-12-19-unify-flow-verification.md)）：
 
 ```bash
 python3 .wopal/skills/dev-flow/scripts/verify-flow.py <target> [--project <projectId>] [--authorized-direct] [--deferred] [--requires <nodeId>]...

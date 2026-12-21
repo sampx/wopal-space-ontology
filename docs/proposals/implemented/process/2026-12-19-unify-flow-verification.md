@@ -1,6 +1,6 @@
 # 统一开发工作流检查与 Issue 交付登记
 
-Status: approved
+Status: implemented
 
 - **Class**: process
 - **Created**: 2026-12-19
@@ -12,18 +12,18 @@ Status: approved
 
 ## Problem
 
-当前 Agent 分别维护 Proposal、Plan、Flow Graph 和 Git 记录，文档校验与 Graph 结构校验各自通过，并不能证明交付步骤已完整执行。实际两份 Workbench 可靠性优化及 Wopal Plugin 会话参数继承提案获批并提交后遗漏 Graph 登记，直到用户指出才补登。这使实施者缺少交付身份及前置依赖记录。当前 Issue Direct 不纳入 Graph，用户无法在同一视图追踪这类正式交付。
+此前 Agent 分别维护 Proposal、Plan、Flow Graph 和 Git 记录，文档校验与 Graph 结构校验各自通过，并不能证明交付步骤已完整执行。实际两份 Workbench 可靠性优化及 Wopal Plugin 会话参数继承提案获批并提交后遗漏 Graph 登记，直到用户指出才补登。这使实施者缺少交付身份及前置依赖记录。原有 Issue Direct 不纳入 Graph，用户无法在同一视图追踪这类正式交付。
 
-目标是在不恢复工作流引擎的前提下，让主控在正常开发流程中通过统一、轻量、确定性的检查发现遗漏，得到简洁的下一步提示，并使 Proposal、Plan、Issue 正式交付的进度具有统一记录。
+因此在不恢复工作流引擎的前提下，主控通过在正常开发流程中统一、轻量、确定性的检查发现遗漏，得到简洁的下一步提示，并使 Proposal、Plan、Issue 正式交付的进度具有统一记录。
 
 ## Design Basis
 
 - [本体设计](../../../DESIGN.md)、[开发工作流设计](../../../DESIGN-coding-workflow.md)：本体拥有技能、操作规约与文档校验；主控组织交付，用户决定授权，Graph 记录实际交付事实。
 - [统一 Proposal 与本体进化流程](../../implemented/process/2026-12-01-unify-proposal-flow.md)：继续采用独立的提案生命周期与本体交付规约，不把实施进度写进提案。
 - [Ellamaka 统一开发流程与公共 SDK](../../../../../projects/ellamaka/docs/proposals/implemented/architecture/2026-12-02-unify-development-flow.md)：继续使用既有只读 Proposal/Plan/Issue 查询和 Graph 操作；Graph 支持以 Issue 为来源的 Direct 节点，完成态要求评审及验收通过。本次改变技能层对 Issue Direct 的交付规则，不改变服务契约。
-- 本次明确改变 `skills/dev-flow/SKILL.md`、`skills/dev-flow/references/delivery.md`、`skills/df-implement/SKILL.md`、`skills/df-implement-review/SKILL.md`、`rules/coding-workflow.md` 及 `docs/DESIGN-coding-workflow.md` 中普通项目 Issue Direct 不登记 Graph、不强制独立实施评审的现行规则；同步受影响的同目录技能中文评审版及现行中文规则镜像。无 Proposal/Issue 的既定设计内直接交办仍保留轻量路径。
+- 本决策替代 `skills/dev-flow/SKILL.md`、`skills/dev-flow/references/delivery.md`、`skills/df-implement/SKILL.md`、`skills/df-implement-review/SKILL.md`、`rules/coding-workflow.md` 及 `docs/DESIGN-coding-workflow.md` 中普通项目 Issue Direct 不登记 Graph、不强制独立实施评审的旧规则；同步受影响的同目录技能中文评审版及现行中文规则镜像。无 Proposal/Issue 的既定设计内直接交办仍保留轻量路径。
 
-## Proposal
+## Decision
 
 ### 统一交付入口
 
@@ -99,39 +99,11 @@ python3 .wopal/skills/dev-flow/scripts/verify-flow.py <target>
 
 ### 交付边界
 
-本提案仅交付本体技能、配套脚本、测试、规约和文档。复用现有 Python、CLI 与 Git，不修改 Ellamaka、SDK、CLI、Flow Graph Schema/API 或装配方式，不引入依赖包、配置项、持久化新字段、审批环节、后台服务、工作流引擎或跨仓事务。脚本不能保证 Agent 一定调用，也不能证明用户授权和实际技术验证，公共完成条件及独立实施评审仍是必要约束。当前提案按现行规则实施和结项；在隔离环境验证新规则，不用新能力追溯改写当前或其他在途交付的记录。
+本提案仅交付本体技能、配套脚本、测试、规约和文档。复用现有 Python、CLI 与 Git，不修改 Ellamaka、SDK、CLI、Flow Graph Schema/API 或装配方式，不引入依赖包、配置项、持久化新字段、审批环节、后台服务、工作流引擎或跨仓事务。历史交付不因该规则追溯改写。
 
-## Acceptance criteria
 
-实施者复用现有 Python 测试入口，在临时空间、文档、Git 仓库及受控 CLI 返回中验证；不写真实空间 Graph、不创建真实 GitHub Issue、不使用收费模型。独立评审者核对契约、可观察结果与证据。
+## Consequences
 
-| 场景 | 验证及通过条件 |
-| --- | --- |
-| A1 四条正式路径 | Proposal Direct、Proposal Plan、Issue Direct、Issue Plan 各验证尚未具备授权、具备授权、实际已登记的行为；获批 Direct 与获批 Plan 默认入队，Issue Direct 仅在明确授权实施后入队，未授权 Issue 和无来源小修不误报。Issue Direct 无额外 Proposal/Plan 且实施评审、验收、合入和收尾约束与其他正式路径一致。 |
-| A2 复现漏登记 | 已批准并已提交的 Direct 提案无节点，输出 INCOMPLETE、具体缺项及动作；补登未提交提示 Graph 保存；提交后同一命令不再报告遗漏。Plan 批准但未关联、明确暂缓、产品级提案、已终止安排分别验证，不重复建节点。历史 done Plan 与当前 proposed/approved Plan 并存时，提示当前在办 Plan，不误判为应收尾。 |
-| A3 关联及依赖 | 同名不同项目、不同仓库同号 Issue、多项目共享仓库、多关联 Plan、错误项目/Source/模式、歧义节点、草稿误登记、缺失指定依赖边分别测试；共享仓库查询成功但返回多个 projectIds 时，未指定 --project 输出 UNKNOWN 并提示指定项目，指定后按该项目核对。现有上游 pending/validating 时下游 WAIT，上游真实 done 或正常移除后不再等待该边。不得因缺失数据假装依赖已满足。 |
-| A4 交付阶段 | 模拟 pending、implementing、validating、done 与正常移除；覆盖普通项目非隔离交付（relativePath === projectId）、已挂载隔离交付、未挂载但有可核实本地 ref 的隔离分支、真实工作树/分支不匹配、候选缺失、尚未评审/失败/通过、未验收、验收失败、返工及部分交付。非隔离及未挂载分支不因 CLI 的 --branch 限制误报 UNKNOWN；不把 ref 内容等同于当前工作树。历史 done Plan 与在办 Plan 并存时提示在办交付。提示与实际记录一致，不越权推进、不误报实施中正常脏工作树，不将已移除节点、普通 closed Issue 或未合入 PR 当成交付证据。 |
-| A5 保存及异常 | 以实际临时 Git 仓库验证批准文件、Graph 未提交及提交后的变化；多仓库独立提交、并发 revision 变化、CLI 缺失/损坏/失败、文档/路径非法、分页不完整分别验证。返回码与首行结果符合契约，未知事实不报通过，不自动写入文件或 index。 |
-| A6 兼容与真实入口 | 保留并运行既有 Proposal/Plan 校验回归，确认共享解析取得正确字段且既有 CLI 输出、退出码、CI 契约不变；在隔离的注册测试空间或现有受控集成入口至少实际调用一次 CLI JSON 查询及检查器，验证真实字段、路径、Graph 快照和 Git 保存语义。用真实临时 Git 仓库核对普通项目非隔离工作树与未挂载隔离分支的文档来源，证明无需 --branch 查询即可核对相应事实，不混用其他分支内容。对实际不可用的 GitHub 查询用独立受控返回验证并注明未实测；不以自造 schema 当已验证接口。 |
-| A7 技能及体验 | 核对 Design Basis 所列变更规约及实际受影响的正式英文技能、同目录本地化评审版、参考、现行中文规则镜像及 DESIGN 一致性并运行适用文档/技能门禁。使用至少“批准时漏登记”和“Issue Direct 实施交接”两种输入检查实际 Agent 提示与动作，或在没有可用独立 Agent 的环境中由实施者和评审者按相同场景核对并注明未作 Agent 实测；不虚构已验证 Agent 服从率。用户体验提示简洁、下一步明确及统一进度展示，技术验证由 Agent 完成。 |
-
-## Review and Verification
-
-- **Verdict**: PASS
-- **Date**: 2026-12-21
-- **Candidate**: `cfccc587450c2ad4d712aea5387598c6f81d3e7d` (delivery_base `af378b76e6c5a22758a1a9cf9bcf5503c1fc6998`, branch `ontology/wopal-workspace/unify-flow-verification`; Round 2 targeted re-review after `46c77bdaf92e76e546020e9eab5e184e22ef75a4`)
-- **Reviewed scope**: 第二轮定点修复差异 `46c77bd..cfccc58`（4 files，+94/-22）及直接影响范围，逐项复核上轮 B-01 与 W-01–W-03 处置、回归测试、`docs/DESIGN-coding-workflow.md` 同步及只读边界。
-
-### Findings
-
-- 无新增 Blocker 或 Warning。上一轮全部 4 项发现已确认解决：
-  - **B-01（已解决）**：`plan_document.py` 新增 `plan_project_candidates()` 复用 `_locate_plan()`，`verify-flow.py` 通过 `plan_owner()` 结合 `wopal space projects list --json` 消歧归档 `done/` 路径归属（不凭文档声明猜测），单测及真实 CLI 联调均已覆盖。
-  - **W-01（已解决）**：`verify-flow.py` 对所有已解析正式交付来源无条件查询关联 Plan，Direct Proposal 路径与节点 UUID 均可检出冲突活跃 Plan。
-  - **W-02（已解决）**：先定型当前交付对象（优先当前活跃 Plan 并清除历史 `done` 节点）再执行 `--deferred` / `--authorized-direct` 冲突判断与 `proposal()` 快照检查。
-  - **W-03（已解决）**：无节点且已批准 Plan 与草稿并存时优先检查已批准 Plan 的提交与登记遗漏，仅在无已批准 Plan 时返回草稿 `WAIT`。
-
-### Verification
-
-- 本轮独立执行：`dev-flow` 完整单测与真实 Wopal CLI 隔离空间兼容性联调（`WOPAL_FLOW_TEST_CLI=<space>/projects/wopal-cli/bin/wopal` + Node `v24.21.0` 运行 `unittest discover -s skills/dev-flow/tests/python/unit`，92/92 项全部通过，含真实 `done/` Plan 与 Direct 冲突 Plan 联调）；真实 `wopal space projects list --json` 契约结构核实（`items[].id` 与 `total` 一致）；真实节点 `5f31a89f-fd2f-486c-8ba6-71c1a1339aa0` 只读实测（输出 `validating | WAIT`，exit 0）；`verify-proposals.py --require-review-fields`（PASS）；`verify-docset.py`（临时标准目录布局全量引用检查 PASS，13 文档 123 处本地引用零断链；工作树内 `--check-sync --base af378b76e6c5a22758a1a9cf9bcf5503c1fc6998` 同步项 `OK: code changes in 'skills/dev-flow' synced with DESIGN-coding-workflow.md`）。
-- 复用上轮有效证据（本轮未触及）：真实 GitHub Issue 只读查询联调（`issue:github.com/vllm-project/agentic-api#683`）、`df-proposal` 单元测试（139 项通过）、`verify-agents.py`（PASS）。
-- 未验证事项：独立 Agent 行为未实测（已按 A7 对“批准时漏登记”与“Issue Direct 实施交接”场景核对技能规约与脚本输出）。
+- 检查依赖可用的只读 CLI、Git、当前文档及完整 Graph 快照；查询失败、身份歧义或记录变化时须核实事实后重查，不保证跨仓原子性。未挂载分支的提交内容不能证明实际工作树存在。
+- 脚本不能保证 Agent 一定调用，也不能证明用户授权、独立评审或实际技术验证；主控仍承担核对、记录和协调职责，用户保留决策权。Agent 行为未作独立实测。
+- 无来源小修继续走轻量路径；正式 Issue Direct 需要登记、独立评审及收尾。不得以此追溯批量补登历史交付。
