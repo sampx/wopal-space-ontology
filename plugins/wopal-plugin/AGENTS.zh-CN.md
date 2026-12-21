@@ -112,12 +112,13 @@ Wopal 专用 ellamaka 运行时插件 — 规则注入、任务委派、记忆�
 - `memory_manage`：纯记忆操作 — list/stats/search/add/update/delete/injected；记忆 store 可用时注册
 - `context_manage`：会话上下文 — status/dump/compact，以及蒸馏动作 distill/confirm/cancel；蒸馏要求 context 能力（`context.enabled`）
 
-### `promptAsync` Session Model Discipline
+### Target Session Execution Parameter Discipline
 
-- 任何 `promptAsync` 向某个 session 发送消息时，必须显式使用**目标 session 当前可信模型**作为 `body.model`，禁止依赖默认模型
-- 向主会话发送 → 使用主会话当前模型；向子会话发送 → 使用该子会话当前模型
-- 若目标 session 当前模型未知，必须先从 session state 或 runtime API 获取；仍获取不到时才允许安全降级，并记录 debug/warn 日志说明原因
-- 禁止把发送方 session、当前执行 agent、默认 provider/model 的模型配置用于目标 session
+- 向已有会话发送通知、恢复或继续消息时，`promptAsync` 路由目标 session ID，省略 `agent`、`model`、`variant`，由 Runtime 在接受消息时解析目标会话参数；保留原有 parts、noReply 和 synthetic 语义。
+- 新建子任务的首次消息显式使用委派的 agent 和既有工具限制；只有明确改变执行选择时才传入相应参数。
+- 禁止从发送方、历史事件缓存、任务初始 agent 或额外查询复制目标执行参数；缓存仅用于展示、上下文和 token 统计，不作为执行选择事实源。
+- 主会话在 idle 后、子会话在立即触发点调用 `summarize`，body 使用 `{ auto: false }`，省略成对的 providerID/modelID；由 Runtime 解析，缓存模型仅可标为最近观测信息。
+- 两类 SDK 调用均使用外层 `throwOnError: true`，保留原失败回滚和非阻塞任务启动；204 表示消息接受，不表示任务结束。不得新增盲重试或换模型回退。
 
 ### Adding New Features
 

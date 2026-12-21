@@ -5,7 +5,7 @@ Status: approved
 - **Class**: bug-fix
 - **Created**: 2026-12-19
 - **Review**: PASS — 2026-12-19
-- **Verification**: PENDING
+- **Verification**: PASS — 2026-12-21
 - **Approved**: 2026-12-19 — 愚佛（Sam）
 - **Authorized scope**: 本体 Native Wopal Plugin 已有会话通知、恢复、续接及两处压缩触发的参数传递、SDK 错误处理和既有异步启动清理、回归与设计规约同步；排除 Ellamaka 源码、Gateway、DSH、装配变更、新能力、版本协商及任务生命周期重构。
 - **Delivery**: direct
@@ -69,3 +69,16 @@ Ellamaka 提案完整独立交付并结项后，本提案才开工；以其实�
 | P05 模块回归及交付 | 按插件 AGENTS.md 的既有 typecheck:fix、typecheck、test:run、headless boot 及 rules 一致性门禁验证；检查中英规则及 DESIGN 同步 | 相关原测试通过，无新增启动错误；P04 完整插件链路验证通过后才报告完整修复，缺失证据如实列出 |
 
 真实模型只在必要时使用已确认免费本地路由的 spark-auto，包括可能的子任务、摘要和标题调用；不支持的档位由受控测试验证。未经确认的路由不得调用，禁止使用收费模型补齐。使用现有测试/开发入口及独立测试会话，不影响用户实际任务。用户只需最终体验，技术验证由 Agent 完成。
+
+## Review and Verification
+
+- **Verdict**: PASS
+- **Implementation Review (2026-12-21)**: 0 Blocker / 0 Warning
+- **Reviewed scope**: Direct delivery (`e87faeda-ccc6-4aaf-a2c9-fae770970fb6`), worktree `.worktrees/ontology-plugin-session-inherit` (`ontology/wopal-workspace/plugin-session-inherit`), `delivery_base` `c60664a25edf191eb4e55413b632b472c08d9432` → `review_commit` `4d46376cdb0d7a920fed457edb179686522fbc6b`.
+- **Dimensions**:
+  - Code correctness: passed — all 6 existing-session `promptAsync` call sites omit `agent`/`model`/`variant` and set outer `throwOnError: true`; new child launch keeps explicit `input.agent`, tool restrictions, non-blocking Promise registration, and pre-/post-registration rollback; both `summarize` call sites (`idle-compact-handler.ts`, `context-manage-actions.ts`) send `{ auto: false }` with `throwOnError: true`, clear compacting flags on failure, and label cached models as `Last observed model`; `types.ts` syncs paired optional summarize model and `throwOnError`; no out-of-scope changes.
+  - Code quality: passed — unused `src/session-model.ts` removed with zero remaining references; follows module `AGENTS.md` logging, typing, and boundary constraints.
+  - Delivery quality: passed — `docs/DESIGN-wopal-plugin.md` and bilingual `plugins/wopal-plugin/AGENTS.md` / `AGENTS.zh-CN.md` synchronized; P01–P05 evidence (unit tests 76 files / 1059 tests, controlled Runtime/SDK/plugin chain, real free dev Gateway `spark-auto` 12/12 matched requests & persisted session snapshots, headless boot, docset/proposal gates) verified.
+- **Verification methods**:
+  - Reviewer-executed: full `.wopal` vs candidate worktree file/unified diff audit across all 22 changed files plus removed `session-model.ts`, full `promptAsync`/`summarize`/`session-model` call-site audit, `verify-agents.py` on worktree `AGENTS.md` and `plugins/wopal-plugin/AGENTS.md` (PASS), and raw evidence inspection in `.wopal-space/.tmp/plugin-inheritance.FFWkMd/`.
+  - Verified & reused (sandbox PATH lacks `bun`/`wopal` and external ontology gitdir): `typecheck` / `test:run` (76 files / 1059 tests), upstream T01–T03 + SDK compat (17 pass), controlled P04 chain, real dev Gateway `spark-auto` (`127.0.0.1:54484`, 12/12 matched request IDs), headless boot (`OK`, no plugin warning/error), and `docset-resolved.log` / `proposal.log`.

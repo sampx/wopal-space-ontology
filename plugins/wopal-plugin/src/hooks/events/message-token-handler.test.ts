@@ -83,6 +83,8 @@ describe("consumeContextWarning", () => {
     // Set pending warning
     sessionStore.upsert("ses_main", (s) => {
       s.pendingContextWarningPct = 75
+      s.providerID = "stale-provider"
+      s.modelID = "stale-model"
     })
 
     const result = await consumeContextWarning(ctx, "ses_main")
@@ -90,6 +92,7 @@ describe("consumeContextWarning", () => {
     expect(result).toBe(true)
     expect(promptAsync).toHaveBeenCalledWith({
       path: { id: "ses_main" },
+      throwOnError: true,
       body: {
         noReply: false,
         parts: [{
@@ -136,6 +139,20 @@ describe("consumeContextWarning", () => {
 
     expect(result).toBe(false)
     expect(promptAsync).not.toHaveBeenCalled()
+  })
+
+  it("rolls back SDK HTTP error results via throwOnError", async () => {
+    const error = { name: "BadRequest", data: { message: "HTTP 400" } }
+    const promptAsync = vi.fn(async (args: { throwOnError?: boolean }) => {
+      if (args.throwOnError) throw error
+      return { error }
+    })
+    const { ctx, sessionStore } = createMockContext({ promptAsync })
+    sessionStore.upsert("ses_main", (s) => { s.pendingContextWarningPct = 75 })
+    expect(await consumeContextWarning(ctx, "ses_main")).toBe(false)
+    expect(sessionStore.get("ses_main")?.pendingContextWarningPct).toBe(75)
+    expect(sessionStore.get("ses_main")?.contextWarningSending).toBeUndefined()
+    expect(sessionStore.get("ses_main")?.contextWarningsSent ?? 0).toBe(0)
   })
 
   it("rolls back on promptAsync failure", async () => {

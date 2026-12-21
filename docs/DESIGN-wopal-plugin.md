@@ -45,6 +45,14 @@ Skill overlay 的 SDK 请求失败时，插件使用返回的 HTTP status 和请
 - `experimental.chat.messages.transform`：引擎在每个正常 model step 的 retained history 确定后调用既有消息 transform。wopal-plugin 只在数组尾部追加当前请求需要的 transient synthetic context，不回写历史、不修改 system prompt；动态 Skill catalog 使用这条现有链路。
 - `experimental.permission.rules`：可选的通用 runtime permission overlay hook。引擎在一次 `ctx.ask()` 求值前传入 `{ sessionID, agent, permission, patterns }`，插件可向 `output.rules` 追加临时 permission rules；引擎按 `agent.permission → session.permission → plugin runtime rules` 的顺序合并后交给现有 Permission evaluator。该 hook 不写 `session.permission`、不进入 project-wide approved pool、不会改变 Permission Service 的持久状态。wopal-plugin 本轮仅在 `permission === "skill"` 时使用它，使 Session Skill Overlay 中已激活的 Skill 可以通过原生 `skill(name)` 加载。
 
+### Target Session Execution Parameters
+
+插件拥有消息内容、目标会话路由及任务控制；Ellamaka Runtime 拥有会话执行参数的解析和持久接受契约。向已有父/子会话发任务进度、结束/异常通知、上下文提醒、压缩恢复、问题转发或普通/interrupt 回复时，`promptAsync` 仅指定目标 session ID 及既有非执行选择参数（parts、noReply、synthetic 等），省略 agent/model/variant。Runtime 按接受时的目标会话快照解析；插件不从发送方、SessionStore 历史事件、任务初始角色或额外查询复制执行选择。事件缓存保留展示和上下文/token 统计用途。首次新建子任务仍显式使用委派 agent 及既有工具限制，不继承父会话角色/模型。既有 transform 在原请求中追加内容，不新建消息或覆盖执行参数。
+
+主会话延迟压缩在 idle 时调用 `summarize`，子任务立即触发；两处 body 均为 `{ auto: false }`，省略成对可选的 providerID/modelID，由 Runtime 在请求接受时解析目标会话模型及档位。状态展示的缓存模型仅是最近观测值，不代表压缩执行模型。保留原有触发、去重、压缩及恢复标记。
+
+`promptAsync` 和 `summarize` 都使用 SDK 外层 `throwOnError: true`，HTTP 拒绝和传输异常进入原有失败与回滚路径，不向其他会话或模型回退、不盲重试。首次子任务启动保持非阻塞：取得 Promise 后登记 running 并返回，204 仅代表消息接受；登记前同步失败或非 Promise 中止新会话并归还并发槽，登记后的拒绝按既有状态检查、分类和清理处理，不重复清理已结束任务。Runtime 与插件按配套契约交付，不增加版本门禁或兼容回退层。
+
 ### Dependency Declaration
 
 插件将 `@wopal/ellamaka-plugin` 与 `@wopal/ellamaka-sdk` 声明为精确版本的直接依赖，两者使用与当前引擎兼容的正式发布版本。npm SDK 契约版本独立于 CLI/Desktop 产品版本。声明后：

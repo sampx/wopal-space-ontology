@@ -34,6 +34,7 @@ export interface TaskLauncherDeps {
           parts: Array<{ type: string; text: string }>;
           tools?: Record<string, boolean>;
         };
+        throwOnError?: boolean;
       }) => PromiseLike<unknown> | unknown;
       abort?: (args: { path: { id: string } }) => Promise<unknown>;
     };
@@ -149,20 +150,29 @@ export async function launchTask(
     debugLog.debug(`[launch] failed: session.promptAsync is unavailable`);
     await abortSession(sessionID);
     // launch failed, no task retained
-    return { ok: false, status: "failed", error };
+    return releaseAndReturnError(error);
   }
 
-  const promptResult = client.session.promptAsync({
-    path: { id: sessionID },
-    body: {
-      agent: input.agent,
-      parts: [{ type: "text", text: input.prompt }],
-      tools: {
-        wopal_task: false, // Disable nested task launching
-        wopal_skill_grant: false, // Main Wopal owns runtime Skill grants
+  let promptResult: unknown;
+  try {
+    promptResult = client.session.promptAsync({
+      path: { id: sessionID },
+      throwOnError: true,
+      body: {
+        agent: input.agent,
+        parts: [{ type: "text", text: input.prompt }],
+        tools: {
+          wopal_task: false, // Disable nested task launching
+          wopal_skill_grant: false, // Main Wopal owns runtime Skill grants
+        },
       },
-    },
-  });
+    });
+  } catch (err) {
+    const error = `Background task launch failed: ${toErrorMessage(err)}`;
+    debugLog.debug({ err }, "[launch] promptAsync failed before registration");
+    await abortSession(sessionID);
+    return releaseAndReturnError(error);
+  }
 
   if (!isPromiseLike(promptResult)) {
     const error =
@@ -170,7 +180,7 @@ export async function launchTask(
     debugLog.debug(`[launch] failed: promptAsync did not return a promise`);
     await abortSession(sessionID);
     // launch failed, no task retained
-    return { ok: false, status: "failed", error };
+    return releaseAndReturnError(error);
   }
 
   // Success: create running task

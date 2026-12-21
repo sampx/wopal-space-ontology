@@ -43,6 +43,17 @@ describe("OpenCodeSession", () => {
     });
   });
 
+  it("accepts inherited execution parameters and outer error option", async () => {
+    const promptAsync = async (args: Parameters<OpenCodeSession["promptAsync"]>[0]) => args;
+    const summarize = async (args: Parameters<NonNullable<OpenCodeSession["summarize"]>>[0]) => args;
+    expect(await promptAsync({
+      path: { id: "ses_target" }, body: { parts: [] }, throwOnError: true,
+    })).toEqual({ path: { id: "ses_target" }, body: { parts: [] }, throwOnError: true });
+    expect(await summarize({
+      path: { id: "ses_target" }, body: { auto: false }, throwOnError: true,
+    })).toEqual({ path: { id: "ses_target" }, body: { auto: false }, throwOnError: true });
+  });
+
   it("accepts summarize with optional query parameter", async () => {
     let capturedArgs: unknown = null;
 

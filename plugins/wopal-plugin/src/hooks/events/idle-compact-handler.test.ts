@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import {
   handleSessionCompacted,
+  handleSessionIdle,
   type IdleCompactHandlerContext,
 } from "./idle-compact-handler.js"
 import { SessionStore } from "../../session-store.js"
@@ -85,6 +86,8 @@ describe("handleSessionCompacted — recovery message", () => {
     sessionStore.upsert(testSessionID, (s) => {
       s.compactingTrigger = "plugin"
       s.needsAutoContinue = true
+      s.providerID = "stale-provider"
+      s.modelID = "stale-model"
     })
 
     await handleSessionCompacted(ctx, testSessionID)
@@ -92,6 +95,7 @@ describe("handleSessionCompacted — recovery message", () => {
     // Recovery message sent
     expect(promptAsync).toHaveBeenCalled()
     const callArgs = promptAsync.mock.calls[0][0]
+    expect(callArgs).toEqual({ path: { id: testSessionID }, throwOnError: true, body: { noReply: false, parts: [expect.objectContaining({ type: "text" })] } })
     // Must NOT contain compaction summary
     expect(callArgs.body.parts[0].text).not.toContain("## Compaction Summary")
     expect(callArgs.body.parts[0].text).not.toContain("Refactor compaction handler")
@@ -134,6 +138,7 @@ describe("handleSessionCompacted — recovery message", () => {
 
     const { ctx, sessionStore, promptAsync } = createMockContext({ taskManager })
 
+    sessionStore.upsert("parent-session-id", (s) => { s.providerID = "stale-provider"; s.modelID = "stale-model" })
     sessionStore.setCompactionSummary("child-session-id", compactionText)
     sessionStore.upsert("child-session-id", (s) => {
       s.compactingTrigger = "plugin"
@@ -144,7 +149,7 @@ describe("handleSessionCompacted — recovery message", () => {
 
     expect(promptAsync).toHaveBeenCalled()
     const callArgs = promptAsync.mock.calls[0][0]
-    expect(callArgs.path.id).toBe("parent-session-id")
+    expect(callArgs).toEqual({ path: { id: "parent-session-id" }, throwOnError: true, body: { noReply: false, parts: [expect.objectContaining({ type: "text" })] } })
     expect(callArgs.body.parts[0].text).toContain("[WOPAL TASK COMPACTED]")
     // Must NOT contain compaction summary text
     expect(callArgs.body.parts[0].text).not.toContain("Compaction Summary:")
@@ -390,5 +395,35 @@ describe("handleSessionCompacted — negative timing", () => {
     // Cache exists, pending next consumption
     const state = sessionStore.get(testSessionID)
     expect(state?.compactionSummaryText).toBe(compactionText)
+  })
+})
+
+describe("deferred compact inherits at idle", () => {
+  it.each([false, true])("uses target and rolls back rejection=%s", async (reject) => {
+    const { ctx, sessionStore } = createMockContext()
+    const summarize = vi.fn(async (args: { throwOnError?: boolean }) => {
+      if (!reject) return { data: true }
+      const error = { name: "BadRequest", data: { message: "invalid request" } }
+      if (args.throwOnError) throw error
+      return { error }
+    })
+    ctx.client.session!.summarize = summarize
+    sessionStore.upsert("main", (s) => {
+      s.pendingCompactTrigger = "plugin"
+      s.providerID = "stale-provider"
+      s.modelID = "stale-model"
+    })
+    await handleSessionIdle(ctx, "main")
+    expect(summarize).toHaveBeenCalledWith({
+      path: { id: "main" }, body: { auto: false }, throwOnError: true,
+    })
+    expect(sessionStore.get("main")?.pendingCompactTrigger).toBeUndefined()
+    expect(sessionStore.get("main")?.isCompacting).toBe(!reject)
+    if (reject) {
+      expect(sessionStore.get("main")?.compactingSince).toBeUndefined()
+      expect(sessionStore.get("main")?.compactingTrigger).toBeUndefined()
+    }
+    await handleSessionIdle(ctx, "main")
+    expect(summarize).toHaveBeenCalledTimes(1)
   })
 })

@@ -220,9 +220,19 @@ describe("task-launcher", () => {
       expect(result.ok).toBe(false);
       expect(result.status).toBe("failed");
       expect(result.error).toContain("did not return a promise");
+      expect(concurrency.getCount("test")).toBe(0);
       expect(abortSessionSpy).toHaveBeenCalledWith("child-123");
       // launch 失败时 task 不保留
       expect(tasks.has("wopal-task-child-123")).toBe(false);
+    });
+
+    it("rolls back synchronous prompt failure without retaining a task", async () => {
+      deps.client = { session: { create: vi.fn().mockResolvedValue({ id: "child-123" }), promptAsync: vi.fn(() => { throw new Error("sync failure"); }) } };
+      const result = await launchTask(deps, { description: "task", agent: "fae", prompt: "test", parentSessionID: "parent-123" });
+      expect(result).toMatchObject({ ok: false, status: "failed", error: expect.stringContaining("sync failure") });
+      expect(tasks.size).toBe(0);
+      expect(concurrency.getCount("test")).toBe(0);
+      expect(abortSessionSpy).toHaveBeenCalledWith("child-123");
     });
 
     it("persists creation-time skill grants before the first child prompt", async () => {
@@ -365,6 +375,31 @@ describe("task-launcher", () => {
       // concurrency should be released
       expect(concurrency.getCount("test")).toBe(0);
       expect(abortSessionSpy).toHaveBeenCalledWith("child-123");
+    });
+
+    it("classifies HTTP 400 rejection and releases the slot without waiting for acceptance", async () => {
+      let respond!: () => void;
+      const promptAsync = vi.fn((args: { throwOnError?: boolean }) =>
+        new Promise((resolve, reject) => {
+          respond = () => {
+            const error = { name: "BadRequest", data: { message: "HTTP 400" } };
+            if (args.throwOnError) reject(error);
+            else resolve({ error });
+          };
+        }),
+      );
+      deps.client = { session: { create: vi.fn().mockResolvedValue({ id: "child-123" }), promptAsync } };
+      const result = await launchTask(deps, { description: "task", agent: "fae", prompt: "test", parentSessionID: "parent-123" });
+      expect(result).toMatchObject({ ok: true, status: "running" });
+      expect(promptAsync).toHaveBeenCalledWith({
+        path: { id: "child-123" }, throwOnError: true,
+        body: { agent: "fae", parts: [{ type: "text", text: "test" }], tools: { wopal_task: false, wopal_skill_grant: false } },
+      });
+      expect(concurrency.getCount("test")).toBe(1);
+      respond();
+      await vi.waitFor(() => expect(abortSessionSpy).toHaveBeenCalledTimes(1));
+      expect(tasks.get("wopal-task-child-123")?.status).toBe("error");
+      expect(concurrency.getCount("test")).toBe(0);
     });
 
     it("should skip cleanup when promptAsync rejects after task status changed from running", async () => {

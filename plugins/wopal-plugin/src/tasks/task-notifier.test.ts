@@ -27,6 +27,10 @@ function storeWithChildModel(overrides?: {
   tokens?: { input: number; output: number; cache?: { read?: number; write?: number }; updatedAt: number }
 }): SessionStore {
   const store = createSessionStore()
+  store.upsert("parent-456", (state) => {
+    state.providerID = "stale-provider"
+    state.modelID = "stale-model"
+  })
   store.upsert("session-123", (state) => {
     state.providerID = overrides?.providerID ?? "deepseek"
     state.modelID = overrides?.modelID ?? "deepseek-chat"
@@ -79,7 +83,7 @@ describe("task-notifier", () => {
       }
 
       await sendProgressNotification(
-        { client, debugLog: mockLogger },
+        { client, debugLog: mockLogger, sessionStore: storeWithChildModel() },
         task,
         42,
         65,
@@ -88,6 +92,7 @@ describe("task-notifier", () => {
 
       expect(mockPromptAsync).toHaveBeenCalledOnce()
       const callArg = mockPromptAsync.mock.calls[0][0]
+      expect(callArg).toEqual({ path: { id: "parent-456" }, throwOnError: true, body: { noReply: false, parts: [expect.objectContaining({ type: "text" })] } })
       const notificationText = callArg.body.parts[0].text
 
       // Verify required fields
@@ -302,8 +307,9 @@ describe("task-notifier", () => {
         prompt: "test",
       }
 
-      await notifyParent({ client, debugLog: mockLogger }, task)
+      await notifyParent({ client, debugLog: mockLogger, sessionStore: storeWithChildModel() }, task)
 
+      expect(mockPromptAsync).toHaveBeenCalledWith({ path: { id: "parent-456" }, throwOnError: true, body: { noReply: false, parts: [expect.objectContaining({ type: "text" })] } })
       const notificationText = mockPromptAsync.mock.calls[0][0].body.parts[0].text
       expect(notificationText).toContain("[WOPAL TASK ERR]")
       expect(notificationText).toContain("Agent not found")
@@ -398,7 +404,13 @@ describe("task-notifier", () => {
         task,
       )
 
-      const notificationText = mockPromptAsync.mock.calls[0][0].body.parts[0].text
+      const call = mockPromptAsync.mock.calls[0][0]
+      expect(call).toEqual({
+        path: { id: "parent-456" },
+        throwOnError: true,
+        body: { noReply: false, parts: [expect.objectContaining({ type: "text" })] },
+      })
+      const notificationText = call.body.parts[0].text
       expect(notificationText).toContain("**Model:** deepseek/deepseek-chat")
       expect(notificationText).toContain("**Context:** 80% used")
     })
@@ -540,6 +552,7 @@ describe("task-notifier", () => {
       expect(result).toBe(true)
       expect(mockPromptAsync).toHaveBeenCalledWith({
         path: { id: "parent-123" },
+        throwOnError: true,
         body: {
           noReply: false,
           parts: [{ type: "text", text: "Test notification" }],

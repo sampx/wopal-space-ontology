@@ -2,7 +2,6 @@ import type { WopalTask, OpenCodeClient, SessionMessage } from "../types.js"
 import type { LoggerInstance } from "../logger.js"
 import type { SessionStore } from "../session-store.js"
 import { formatSessionID } from "../logger.js"
-import { getSessionModelOverride } from "../session-model.js"
 import type { ProgressNotifyTrigger } from "./task-monitor.js"
 import { toErrorMessage } from "./utils.js"
 import { CONTEXT_WARN_THRESHOLD } from "./task-monitor.js"
@@ -169,11 +168,10 @@ export async function sendNotification(
   }
 
   try {
-    const modelOverride = getSessionModelOverride(deps.sessionStore?.get(parentSessionID))
     await client.session.promptAsync({
+      throwOnError: true,
       path: { id: parentSessionID },
       body: {
-        ...(modelOverride ? { model: modelOverride } : {}),
         noReply: noReply ?? false,
         parts: [{ type: "text", text }],
       },

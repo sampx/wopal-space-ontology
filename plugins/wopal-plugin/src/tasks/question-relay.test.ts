@@ -69,6 +69,7 @@ describe("handleQuestionAsked", () => {
     expect(mockClient.session.promptAsync).toHaveBeenCalled()
 
     const promptCall = mockClient.session.promptAsync.mock.calls[0][0]
+    expect(promptCall).toEqual({ path: { id: "parent-session-789" }, throwOnError: true, body: { noReply: true, parts: [expect.objectContaining({ type: "text", synthetic: true })] } })
     const notification = promptCall.body.parts[0].text
     expect(notification).toContain("[WOPAL TASK QUESTION]")
   })

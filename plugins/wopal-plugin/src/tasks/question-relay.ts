@@ -103,6 +103,7 @@ This question requires your attention. The background task is waiting.
 
   try {
     await client.session.promptAsync({
+      throwOnError: true,
       path: { id: task.parentSessionID },
       body: {
         noReply: true,

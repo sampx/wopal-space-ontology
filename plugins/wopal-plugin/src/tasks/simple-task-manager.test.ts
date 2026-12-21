@@ -94,6 +94,7 @@ describe("SimpleTaskManager", () => {
       });
       expect(mockClient.session.promptAsync).toHaveBeenCalledWith({
         path: { id: "ses_child-session-1" },
+        throwOnError: true,
         body: {
           agent: "general",
           parts: [{ type: "text", text: "Do something" }],

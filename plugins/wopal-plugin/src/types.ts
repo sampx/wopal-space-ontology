@@ -166,10 +166,12 @@ export interface OpenCodeSession {
     body: {
       agent?: string;
       model?: { providerID: string; modelID: string };
+      variant?: string;
       parts: unknown[];
       noReply?: boolean;
       tools?: Record<string, boolean>;
     };
+    throwOnError?: boolean;
   }): Promise<unknown>;
   abort(args: { path: { id: string } }): Promise<unknown>;
   update(args: {
@@ -181,7 +183,11 @@ export interface OpenCodeSession {
   status(): Promise<unknown>;
   summarize?(args: {
     path: { id: string };
-    body: { providerID: string; modelID: string };
+    body: { auto?: boolean } & (
+      | { providerID: string; modelID: string }
+      | { providerID?: never; modelID?: never }
+    );
+    throwOnError?: boolean;
     query?: { directory?: string };
   }): Promise<unknown>;
 }

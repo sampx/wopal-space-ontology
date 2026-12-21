@@ -481,6 +481,7 @@ describe("OpenCodeRulesRuntime event handling", () => {
       // Verify promptAsync was called with recovery message
       expect(mockPromptAsync).toHaveBeenCalledWith({
         path: { id: "main-session" },
+        throwOnError: true,
         body: {
           noReply: false,
           parts: [{
@@ -554,6 +555,7 @@ describe("OpenCodeRulesRuntime event handling", () => {
       // Verify promptAsync was called to parent session with [WOPAL TASK COMPACTED]
       expect(mockPromptAsync).toHaveBeenCalledWith({
         path: { id: "parent-session" },
+        throwOnError: true,
         body: {
           noReply: false,
           parts: [{
@@ -1082,6 +1084,7 @@ describe("OpenCodeRulesRuntime event handling", () => {
       // Should notify parent session
       expect(mockPromptAsync).toHaveBeenCalledWith({
         path: { id: "parent-1" },
+        throwOnError: true,
         body: {
           noReply: true,
           parts: [{

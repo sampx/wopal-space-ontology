@@ -171,9 +171,9 @@ Decision guide:
           }
 
           await client.session.promptAsync({
+            throwOnError: true,
             path: { id: task.sessionID },
             body: {
-              agent: task.agent,
               parts: [{ type: "text", text: message }],
             },
           })
@@ -223,9 +223,9 @@ Decision guide:
           }
 
         await client.session.promptAsync({
+          throwOnError: true,
           path: { id: task.sessionID },
           body: {
-            agent: task.agent,
             parts: [{ type: "text", text: message }],
           },
         })

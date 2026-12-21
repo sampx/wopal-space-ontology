@@ -13,7 +13,6 @@ import type { SimpleTaskManager } from "../../tasks/simple-task-manager.js"
 import { formatSessionID } from "../../logger.js"
 import { trackActivity } from "../../tasks/progress.js"
 import { getSessionModelInfo } from "../../tools/output-helpers.js"
-import { getSessionModelOverride } from "../../session-model.js"
 
 interface EventPart {
   type?: string
@@ -156,12 +155,11 @@ Context usage: ${pct}%. Consider compacting with context_manage(action="compact"
       return false
     }
 
-    const modelOverride = getSessionModelOverride(ctx.sessionStore.get(sessionID))
 
     await ctx.client.session.promptAsync({
+      throwOnError: true,
       path: { id: sessionID },
       body: {
-        ...(modelOverride ? { model: modelOverride } : {}),
         noReply: false,
         parts: [{ type: "text", text: warningText }],
       },

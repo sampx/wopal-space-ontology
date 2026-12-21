@@ -218,6 +218,8 @@ describe("wopal_task_reply", () => {
     expect(mockClient.session.promptAsync).toHaveBeenCalledWith(
       expect.objectContaining({
         path: { id: task.sessionID },
+        throwOnError: true,
+        body: { parts: [{ type: "text", text: "Continue with option A" }] },
       }),
     )
     expect(task.status).toBe("running")
@@ -394,7 +396,8 @@ describe("wopal_task_reply", () => {
     expect(mockClient.session.promptAsync).toHaveBeenCalledWith(
       expect.objectContaining({
         path: { id: runningTask.sessionID },
-        body: { agent: runningTask.agent, parts: [{ type: "text", text: "Change direction" }] },
+        throwOnError: true,
+        body: { parts: [{ type: "text", text: "Change direction" }] },
       }),
     )
     expect(runningTask.status).toBe("running")

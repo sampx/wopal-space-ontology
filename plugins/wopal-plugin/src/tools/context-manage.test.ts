@@ -541,9 +541,36 @@ describe('context_manage: handleCompact', () => {
     expect(compactSessionStore.get('ses_task123')?.isCompacting).toBe(true);
     expect(compactMockSummarize).toHaveBeenCalledWith({
       path: { id: 'ses_task123' },
-      body: { providerID: 'test-provider', modelID: 'test-model' },
+      body: { auto: false },
+      throwOnError: true,
     });
     expect(result).toContain('Context: 30%');
+  });
+
+  it.each(['http', 'network'])('rolls back immediate compact after %s failure', async (failure) => {
+    compactSessionStore.upsert('ses_task123', (state) => {
+      state.providerID = 'stale-provider';
+      state.modelID = 'stale-model';
+    });
+    compactMockSummarize.mockImplementationOnce(async (args) => {
+      if (failure === 'network') throw new Error('network failure');
+      const error = { name: 'BadRequest', data: { message: 'HTTP 400' } };
+      if (args.throwOnError) throw error;
+      return { error };
+    });
+    const tool = createContextManageTool(compactClient, new Map(), new Map(), new Map(), new Map(), compactTestDir);
+    const result = await getExecute(tool)(
+      { action: 'compact', session_id: 'wopal-task-task123' },
+      { sessionID: 'ses_main', sessionStore: compactSessionStore },
+    );
+    expect(result).toContain('Failed to compact');
+    expect(compactMockSummarize).toHaveBeenCalledWith({
+      path: { id: 'ses_task123' }, body: { auto: false }, throwOnError: true,
+    });
+    const state = compactSessionStore.get('ses_task123');
+    expect(state?.isCompacting).toBe(false);
+    expect(state?.compactingSince).toBeUndefined();
+    expect(state?.compactingTrigger).toBeUndefined();
   });
 
   it('C3: returns error when session does not exist in sessionStore', async () => {
@@ -680,7 +707,8 @@ describe('context_manage: handleCompact', () => {
 
     expect(compactMockSummarize).toHaveBeenCalledWith({
       path: { id: 'ses_task123' },
-      body: { providerID: '', modelID: '' },
+      body: { auto: false },
+      throwOnError: true,
     });
   });
 
@@ -713,7 +741,8 @@ describe('context_manage: handleCompact', () => {
 
     expect(clientWithGet.session.summarize).toHaveBeenCalledWith({
       path: { id: 'ses_child_raw' },
-      body: { providerID: 'test-provider', modelID: 'test-model' },
+      body: { auto: false },
+      throwOnError: true,
     });
   });
 });
@@ -994,7 +1023,8 @@ describe('context_manage: distillation actions', () => {
 
     expect(compactMockSummarize).toHaveBeenCalledWith({
       path: { id: 'ses_gatemsg' },
-      body: { providerID: 'test-provider', modelID: 'test-model' },
+      body: { auto: false },
+      throwOnError: true,
     });
     expect(result).not.toContain('Parent agent will receive');
     expect(result).toContain('Context capability is disabled');

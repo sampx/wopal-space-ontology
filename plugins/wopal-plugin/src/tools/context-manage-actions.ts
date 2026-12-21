@@ -253,7 +253,7 @@ export async function handleCompact(
     return [
       `Compacting session ${formatSessionID(sessionID, false)}...`,
       contextInfo,
-      `Model: ${providerID || "?"}/${modelID || "?"}`,
+      `Last observed model: ${providerID || "?"}/${modelID || "?"}`,
       "Main-session compaction scheduled. It will start automatically when the current turn becomes idle.",
       contextEnabled
         ? "Main session will receive auto-recovery message when compaction completes."
@@ -265,7 +265,8 @@ export async function handleCompact(
   try {
     await client.session.summarize({
       path: { id: sessionID },
-      body: { providerID, modelID },
+      body: { auto: false },
+      throwOnError: true,
     })
   } catch (error) {
     sessionStore.upsert(sessionID, (next) => {
@@ -280,7 +281,7 @@ export async function handleCompact(
   return [
     `Compacting session ${formatSessionID(sessionID, isTask)}...`,
     contextInfo,
-    `Model: ${providerID || "?"}/${modelID || "?"}`,
+    `Last observed model: ${providerID || "?"}/${modelID || "?"}`,
     "Compaction triggered. The session will be summarized and become IDLE.",
     contextEnabled
       ? "Parent agent will receive [WOPAL TASK COMPACTED] notification when done."

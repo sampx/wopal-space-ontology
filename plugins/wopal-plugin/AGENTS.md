@@ -112,12 +112,13 @@ Use module-level loggers (`src/logger.ts`); `console.log` is forbidden.
 - `memory_manage`: pure memory operations — list/stats/search/add/update/delete/injected; registered when the memory store is available
 - `context_manage`: session context — status/dump/compact, plus distillation actions distill/confirm/cancel; distillation requires the context capability (`context.enabled`)
 
-### `promptAsync` Session Model Discipline
+### Target Session Execution Parameter Discipline
 
-- Any `promptAsync` call that sends a message to a session must explicitly use the **target session's current trusted model** as `body.model`; never rely on the default model
-- Sending to the main session → use the main session's current model; sending to a child session → use that child session's current model
-- If the target session's current model is unknown, first resolve it from session state or the runtime API; only degrade safely when it still cannot be resolved, and log the reason at debug/warn level
-- Never use the sender session, current executing agent, or default provider/model configuration as a substitute for the target session's model
+- For notifications, recovery or continuation in an existing session, route `promptAsync` to the target session ID and omit `agent`, `model` and `variant`; the Runtime resolves the target parameters at acceptance. Preserve existing parts, noReply and synthetic semantics.
+- The first message of a new child task explicitly uses the delegated agent and existing tool restrictions; pass execution parameters only when explicitly choosing or changing them.
+- Never copy execution parameters from the sender, historical event cache, initial task agent or an extra lookup. The cache is for display, context and token statistics, not execution selection.
+- Call `summarize` after idle for the main session and immediately for child sessions, with body `{ auto: false }` and both providerID/modelID omitted. The Runtime resolves them; cached models may only be labelled as last observed.
+- Both SDK calls use the outer `throwOnError: true`; preserve existing failure rollback and nonblocking task launch. HTTP 204 means acceptance, not task completion. Do not add blind retries or model fallback.
 
 ### Adding New Features
 
