@@ -37,11 +37,11 @@ Whenever the decision, a core default, or a boundary changes, or the user must r
 Action:
 
 1. Create `proposed/<class>/yyyy-mm-dd-<slug>.md`; the coordinator confirms with the user whether to review and who reviews, then after review passes or the user explicitly skips it, the user approves it.
-2. Its `## Problem` must say which earlier proposal it adjusts, with a relative link to it.
+2. Explain why the change is needed in `## Problem`. In `## Design Basis`, link each earlier Proposal relatively and identify the specific clauses to replace or retire and those that still apply. Describe the intended change, not an accomplished one.
 3. **Do not modify the old `implemented/` proposal before the new scope is fully delivered.** The old proposal still represents an in-force historical decision; editing it early makes readers believe the change already shipped.
 4. When the new proposal is fully delivered and moves into `implemented/<class>/`, **cross-link both ways in the same delivery**:
    - The new one states which decisions of the old one it partly supersedes and which remain valid;
-   - The old one states the superseded passage as current and links to the new one.
+   - The old one marks the superseded clauses and links to the new one, without rewriting the original decision into its opposite.
 5. Leave the non-superseded parts of the old proposal intact — they are still in force.
 
 **Two things are forbidden:**
@@ -51,9 +51,9 @@ Action:
 
 ### 2.3 Full replacement / capability removal — complete supersession
 
-The old decision no longer holds as a whole, and a new one replaces it.
+A record retires only when every current clause has been replaced or retired. If any clause still applies or its retirement cannot be verified, keep the record in `implemented/`.
 
-Action: create a proposal (as in 2.2), then dispose of the old one **at delivery time**, not in a later cleanup. Two options:
+Create a Proposal as in 2.2. **During document closeout, after full delivery, verification, and user acceptance of the replacement and before recording Flow `done`**, check each earlier Proposal named in `## Design Basis` against what landed, including which clauses were replaced and where the current rules now live. Keep and cross-link partial supersessions as in 2.2. When all current clauses in an earlier Proposal have been replaced or retired, identify the record and explain why it no longer governs, then recommend archiving it to the user. Proceed according to authorization:
 
 **A. Absorb, then delete**
 
@@ -64,19 +64,19 @@ Precondition: the new proposal already preserves everything still unique in the 
 - Known costs and remaining gaps;
 - The verification method and any observation conditions it needs.
 
-Then repair every inbound link and delete the old file.
+After obtaining separate authorization to delete, repair every inbound link and delete the old file.
 
 **B. Move to `archived/<class>/` and freeze**
 
-Precondition: the old proposal still has independent historical value (it is the source of a long-lived constraint, or external documents cite it) but no longer guides daily work.
+Precondition: the earlier Proposal has historical value but no longer governs any current design contract, and the user explicitly authorizes archiving that specific record. Closeout, consolidation, approval of the replacement, and an archive instruction in the Proposal text do not authorize archiving.
 
 Then add `Archived: YYYY-MM-DD` per the archive flow, freeze the body, and repair or delete inbound links from active documents.
 
-If the old record is retained outside the archive, mark the superseded claims explicitly and link to the governing decision.
+Without authorization to archive or delete, leave the record in `implemented/`, mark it superseded or retired, link to current authority, and report the archive recommendation as not executed. Once those document updates are complete, waiting for an archive decision alone does not block Flow `done`. Repair current references so readers do not mistake the old decision for current authority.
 
 ### Consolidation into an active record after acceptance
 
-The default is a separate new `implemented/` record with accurate supersession and survival links. After full implementation, independent implementation review and user acceptance, the controller may propose absorbing it into an active record; the user must explicitly confirm the target and retained content. Apply the final closeout check in `lifecycle.md` to preserve decisions, rationale, residual risks and costs, version evidence, and inbound links. Deletion needs separate authorization; otherwise retain or archive without claiming superseded decisions still apply.
+The default is a separate new `implemented/` record with accurate supersession and survival links. After full implementation, independent implementation review and user acceptance, the controller may propose absorbing it into an active record; the user must explicitly confirm the target and retained content. Apply the final closeout check in `lifecycle.md` to preserve decisions, rationale, residual risks and costs, version evidence, and inbound links. Confirm archiving or deletion separately under the rules above; do not infer either from consolidation approval.
 
 ## 3. After archiving
 
@@ -104,7 +104,7 @@ Found an implemented/ proposal covering the same topic
         │      └─ yes → create proposed/ proposal ──full delivery──▶ cross-link both ways
         │
         └─ The whole decision fails, a new one replaces it?
-               └─ yes → create proposed/ proposal ──full delivery──▶ absorb+delete or archive+freeze
+               └─ yes → create proposed/ proposal ──delivered and accepted──▶ recommend archive; execute only if authorized
 ```
 
 ## 5. Common misjudgements
@@ -115,5 +115,5 @@ Found an implemented/ proposal covering the same topic
 | "The new proposal is not finished, but I will make the old one consistent first" | The old proposal still represents the in-force decision; undelivered work must not rewrite history early | Cross-link both ways when the new scope is fully delivered |
 | "I will move the old proposal back to proposed and re-approve it" | The historical decision leaves the closed record | Create a new proposal; keep or archive the old one |
 | "It is archived, but I will fix the stale path while I am here" | Frozen records accept no content change | Leave it; the new proposal carries the current state |
-| "The old proposal is useless, just delete it" | Deletion requires its unique rationale to be carried over first | Absorb, then delete |
-| "Both proposals are in implemented, readers can work it out" | Readers have no basis for choosing | Cross-link both ways, or absorb and delete |
+| "The old proposal is useless, just delete it" | Deletion requires separate authorization and preservation of unique rationale | Preserve unique content, repair links, then delete only if authorized |
+| "Both proposals are in implemented, readers can work it out" | Readers have no basis for choosing | Mark superseded and surviving clauses and link to current authority |
