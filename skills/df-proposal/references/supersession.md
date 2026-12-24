@@ -36,7 +36,7 @@ Whenever the decision, a core default, or a boundary changes, or the user must r
 
 Action:
 
-1. Create `proposed/<class>/yyyy-mm-dd-<slug>.md`; the coordinator confirms with the user whether to review and who reviews, then after review passes or the user explicitly skips it, the user approves it.
+1. Create `proposed/<class>/yyyy-mm-dd-<slug>.md`; pre-implementation review is optional at the user's discretion, and the user approves the Proposal.
 2. Explain why the change is needed in `## Problem`. In `## Design Basis`, link each earlier Proposal relatively and identify the specific clauses to replace or retire and those that still apply. Describe the intended change, not an accomplished one.
 3. **Do not modify the old `implemented/` proposal before the new scope is fully delivered.** The old proposal still represents an in-force historical decision; editing it early makes readers believe the change already shipped.
 4. When the new proposal is fully delivered and moves into `implemented/<class>/`, **cross-link both ways in the same delivery**:

@@ -110,7 +110,7 @@ Line anchors locate code; they are not contracts. Probe the anchor and read a fe
 3. For each decision, find the governing statement in the authorities and compare.
 4. Classify divergence: **Acknowledged** (stated and justified → not a finding), **Deferred** (explicitly out of scope with a reason → not a finding), **Silent** (→ finding).
 
-For Proposal-driven Plans, the current authorized Proposal governs the target; present-state DESIGN describes the system before the change. An authorized new target differing from current DESIGN is expected. Issue-derived Plans cite the authorized Issue scope. Legacy Plans retain their contract; new Plans follow `wopal-plan/v1` (Parse contract: `Format`, `Project ID`, `Source`, `Design Source` metadata, `### Task <id>: <title>`, `- [ ] Done` / `- [x] Done`, plus the persistent `Review` and `Verification` fields). Plans cannot autonomously override genuine safety/engineering rules; necessary rule maintenance follows implementation and DESIGN sync.
+For Proposal-driven Plans, the current authorized Proposal governs the target; present-state DESIGN describes the system before the change. An authorized new target differing from current DESIGN is expected. Issue-derived Plans cite the authorized Issue scope. Legacy Plans retain their contract; new Plans follow `wopal-plan/v1` (Parse contract: `Format`, `Project ID`, `Source`, `Design Source` metadata, `### Task <id>: <title>`, `- [ ] Done` / `- [x] Done`, plus `Status`, `Verification`, and optional `Review`). Plans cannot autonomously override genuine safety/engineering rules; necessary rule maintenance follows implementation and DESIGN sync.
 
 ---
 
@@ -209,9 +209,9 @@ Approval trail:
 
 | Signal | Reading |
 |---|---|
-| `Status: approved`, plus `Approved` with a date and a person | plausible authorization; still confirm the conversation, never the file alone |
-| `Authorized scope` names concrete inclusions **and** exclusions | usable scope |
-| `Authorized scope` says "everything", repeats the title, or names a topic with no edge | scope absent → WARNING, or BLOCKER when a Task depends on the missing edge |
+| `Status: approved`, plus `Approved` (date and person) and `Delivery` | plausible authorization; still confirm the conversation, never the file alone |
+| `## Proposal` states concrete inclusions **and** exclusions | usable scope |
+| `## Proposal` has no boundary (says "everything" or leaves edges open) | scope absent → WARNING, or BLOCKER when a Task depends on the missing edge |
 | Substantive adjustment after approval lacks user authorization | unapproved new scope → BLOCKER; explicit user authorization not yet integrated into current Proposal → WARNING |
 | `Status: approved` with no approval block | the verifier catches the shape; report it as unauthorized content, not a formatting nit |
 
@@ -260,8 +260,8 @@ Same ladder as §5, applied to the decision:
 
 The decision is closed; this review is about execution. Check:
 
-- **Scope fidelity** — every Task maps to a slice of the authorized scope, and no Task exceeds it.
-- **Coverage** — every part of the authorized scope has a Task; nothing is quietly dropped.
+- **Scope fidelity** — every Task maps to a slice of the approved Proposal's scope, and no Task exceeds it.
+- **Coverage** — every part of the approved scope has a Task; nothing is quietly dropped.
 - **Ordering and handoff** — normal Plan-mode Q1/Q3 concerns, unchanged.
 - **No second approval** — a Task that merely chooses a different internal approach, uses another library, or splits the work differently is not a finding, as long as the approved design decisions, behavior and governing constraints hold.
 
@@ -383,7 +383,7 @@ Deliberately absent: **size/count thresholds**. Task count, file count, wave cou
 | Business Proposal edits an `implemented/` record in place to change a default | BLOCKER (P3 — decision rewritten) |
 | Business Proposal claims the approved scope is complete while a Task-level AC shows a subset | BLOCKER (P4 — partial presented as complete) |
 | Plan derived from an approved Proposal splits work differently than the Proposal sketched, same behavior and boundary | no finding (no second design approval) |
-| Plan derived from an approved Proposal includes a Task outside the authorized scope | BLOCKER (scope exceedance) |
+| Plan derived from an approved Proposal includes a Task outside the approved scope | BLOCKER (scope exceedance) |
 | Business Proposal has `Status: approved` and a well-formed approval block; the conversation granting it was not available to the reviewer | `Unverified`, not a finding |
 | Design doc's goal is "improve developer experience" with no observable outcome | BLOCKER (D3 — undecidable goal) |
 | Proposal explicitly requires mandatory triggers buried in the skill body rather than description | BLOCKER (mandatory capability standard) |

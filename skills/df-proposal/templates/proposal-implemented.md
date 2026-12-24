@@ -5,11 +5,9 @@ Status: implemented
 - **Class**: <feature | bug-fix | simplification | architecture | process | testing>
 - **Created**: <YYYY-MM-DD>
 - **Approved**: <YYYY-MM-DD> — <approver>
-- **Authorized scope**: <approved scope including explicit exclusions>
 - **Delivery**: <direct | plan>
-- **Review**: <PASS — YYYY-MM-DD | SKIPPED — YYYY-MM-DD>
 - **Verification**: PASS — <YYYY-MM-DD>
-<!-- Keep final passing stage outcomes and any authorized pre-implementation Review skip with its retrievable basis. Remove detailed review records at user-authorized closeout; retain retrievable original verdicts, dispositions and acceptance evidence. Do not invent historical verdicts. -->
+<!-- Keep `- **Review**: PASS — <YYYY-MM-DD>` only when a pre-implementation review actually ran; omit it otherwise. Remove detailed review sections at user-authorized closeout; retain retrievable verdicts, dispositions, and acceptance evidence. -->
 
 <!-- On migration, rename Proposal to Decision; retain design basis, original decisions, and necessary rationale. Consequences records only material residual risks and costs that still constrain future work: no acceptance logs, test or gate results, or restated delivery. -->
 

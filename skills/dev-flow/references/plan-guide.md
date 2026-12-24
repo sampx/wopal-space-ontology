@@ -2,11 +2,11 @@
 
 A Plan organizes one delivery in one project. Reviewers and implementers use it to understand the authorized goal, the work, and how to check the result. Say what the tasks must achieve and which boundaries they must respect. Leave the details of the implementation to the implementer.
 
-## Create, review, and approve
+## Create, optionally review, and approve
 
-1. **Start from an authorized source.** Write a Plan from an approved proposal with `Delivery: plan`, or a settled-design project Issue for which the user explicitly asked to use a Plan. An ontology Plan comes only from an ontology proposal. Use the approved goal and verification approach; add the tasks, their order, and who does what without rewriting the design. New Plans start with `- **Review**: PENDING` and `- **Verification**: PENDING` and keep both lines through closeout.
-2. **Check the format, then confirm review.** Start with `Status: proposed` and run the read-only Python check for the applicable format (`verify-plan.py <Plan path> [--project <id>] --require-review-fields`). The coordinator then asks the user whether to review and who should review; the user may arrange it or authorize the coordinator to hand it to a named reviewer. Without a reply, wait; never send it automatically or treat silence as consent to skip. When arranged, `df-proposal-review` checks that the tasks cover the goal, their order works, and verification is sufficient. The reviewer writes `Review` in the header and the latest details in `## Review`; they do not approve the Plan for the user. When the user explicitly skips review, the coordinator writes `Review: SKIPPED — YYYY-MM-DD` and records the authorizing party, scope, and basis.
-3. **Queue the Plan after user approval.** After review passes or the user explicitly skips it, the user still has to approve the Plan. After user approval, preserve the review details under the [Git checkpoint rules](delivery.md#git-checkpoints-for-delivery-records), then record `Status: approved`, remove the detailed `## Review`, finalize `Review` as `PASS` after findings are resolved or preserve `SKIPPED` when authorized, and commit the approved Plan; register authorized implementation work in Flow Graph and commit it at this point, not when the document is created. For a change after approval, the user confirms whether to review again, who reviews, or whether to return the Plan to its earlier state; do not return or swap reviewers automatically. An explicit return pauses work that relies on that approval.
+1. **Start from an authorized source.** Write a Plan from an approved proposal with `Delivery: plan`, or a settled-design project Issue for which the user explicitly asked to use a Plan. An ontology Plan comes only from an ontology proposal. Use the approved goal and verification approach; add the tasks, their order, and who does what without rewriting the design. New Plans start with `- **Status**: proposed` and `- **Verification**: PENDING`; omit `- **Review**` unless a pre-implementation review runs.
+2. **Check the format; pre-work review is optional.** Run `verify-plan.py <Plan path> [--project <id>] --require-review-fields`. The user decides whether to run pre-implementation Plan review and who reviews (never send automatically). When arranged, `df-proposal-review` checks task coverage, ordering, and verification, and writes `- **Review**: PASS | REVISE | BLOCK — YYYY-MM-DD` and `## Review`; they do not approve the Plan for the user. If the user approves directly without review, leave `- **Review**` omitted.
+3. **Queue the Plan after user approval.** After user approval: if a pre-implementation review ran, resolve findings, preserve `## Review` in Git under the [Git checkpoint rules](delivery.md#git-checkpoints-for-delivery-records), remove `## Review`, and keep `Review: PASS — YYYY-MM-DD`. Set `Status: approved`, commit the approved Plan, and register it in Flow Graph (and commit the Graph). Subsequent user-directed edits never downgrade a passed `Review` or auto-return `Status` to `proposed`; only an explicit user return pauses work relying on that approval.
    Apply the [dev-flow formal delivery check](../SKILL.md#formal-delivery-check) before reporting approval and registration complete.
 4. **Review the result and close.** Verify each task and report the actual candidate and evidence when the delivery is ready. Follow the [code delivery guide](delivery.md) for independent implementation review, disposition of findings, acceptance and integration. Work started from a Proposal or a Plan requires this review, even when it only makes small edits to skill guidance, docs or tests. Direct assignments within settled design without a Proposal or Issue source follow implementation and verification under `dev-flow` without a Plan or mandatory independent review. Issue Direct has no Plan but requires formal delivery review. Editing existing documentation incidentally does not put that work on a Proposal or Plan path. The reviewer writes `Verification` and the current detail; a Plan shares its delivery review, and partial scope belongs in the staged proposal detail. After all conditions pass and the user authorizes closeout, record Plan `Status: done`, move it to the project’s `done/`, finalize `Verification: PASS`, remove details, and complete the Graph record and cleanup.
 
@@ -26,7 +26,6 @@ The CLI query parser and the Python validator use the same conventions for share
 - **Source**: <locator>
 - **Design Source**: <ref>
 - **Status**: proposed
-- **Review**: PENDING
 - **Verification**: PENDING
 
 ## Goal
@@ -46,15 +45,13 @@ Header rules:
   - `proposal:product:...` and `request:...` are forbidden as Plan sources.
 - `- **Design Source**: <ref>` is optional; it may be omitted or carry a design-basis note, and the parser does not require the disk target to exist.
 
-Additional header fields for the skill's document check:
+Additional header fields checked by `verify-plan.py`:
 
-- `Status` is required on newly written Plans and is `proposed`, `approved`, or `done`. Existing documents remain readable through the current queries; do not bulk-backfill old documents or infer actual verdicts from missing fields.
-- `Review` and `Verification` stay from creation through closeout, with English keys and values; new templates write `PENDING` for both. Values are:
-  - `PENDING`: no verdict applies to the current stage yet; waiting for the user's reply also remains `PENDING`;
-  - `PASS / REVISE / BLOCK — YYYY-MM-DD`: written by the actual reviewer, with the verdict and basis in the end `## Review` or `## Review and Verification` detail;
-  - `SKIPPED — YYYY-MM-DD`: only for explicitly authorized pre-implementation `Review`, with authorizing party, scope and basis; work started from a Proposal or a Plan requires independent implementation review, and `Verification` cannot be `SKIPPED`.
-  Keep only the latest detailed round for the current stage; approval removes the `## Review` detail and final closeout removes `## Review and Verification`, keeping the final header results and retrievable disposition and pre-implementation skip basis. `Verification` is not user acceptance. A review detail's first line is one `- **Verdict**: PASS|REVISE|BLOCK` value; a failed verdict on an approved Plan cannot stand without its retained detail. A Plan is one delivery; a staged proposal delivery records `- **Scope**: partial — <covered range>` directly after `- **Verdict**:` in the proposal's `## Review and Verification` detail, not in a Plan, and keeps the whole proposal's `Verification` as `PENDING` until full delivery.
-- The CLI exposes only the fields it already supports. Run the Python format check within the skill; it does not ask the CLI or Graph to establish authorization. Run `--require-review-fields` before review to check the new fields and their consistency with retained details; work without review is still checked for the applicable format. A passing script does not prove the design is right, approved, or authorized to skip.
+- `Status` is required on newly written Plans (`proposed`, `approved`, or `done`).
+- `Review` is **optional**: omit it completely when no pre-implementation review occurred (do not write `PENDING` or `SKIPPED`). When reviewed, the reviewer writes `PASS / REVISE / BLOCK — YYYY-MM-DD` and `## Review`; approval removes `## Review` and retains `PASS — YYYY-MM-DD`. Subsequent edits never overwrite or downgrade a passed `Review`.
+- `Verification` is **required** on newly written Plans: starts as `PENDING`, updated by the reviewer to `PASS / REVISE / BLOCK — YYYY-MM-DD` with `## Review and Verification`, and finalized to `PASS — YYYY-MM-DD` on `done` (removing `## Review and Verification`). Cannot be skipped; `Verification` is not user acceptance.
+- Keep only the latest detail section per stage, starting with a single `- **Verdict**: PASS|REVISE|BLOCK` line. Unresolved `REVISE`/`BLOCK` on `proposed`/`approved` requires its retained detail and cannot stand on `done`. A Plan is one delivery; partial-scope records (`- **Scope**: partial — <covered range>`) belong in a staged Proposal's `## Review and Verification`, not in a Plan.
+- Run `--require-review-fields` on new or updated Plans to validate `Status`, `Verification`, optional `Review`, and detail consistency (legacy documents remain compatible under default scans without backfilling). A passing script proves format only, never approval or design correctness.
 
 Task and checkbox rules:
 
@@ -99,7 +96,7 @@ A Plan does not own user-acceptance lifecycle; it writes verification clearly en
 - A criterion must be able to catch a bad implementation. Entries that pass no matter what ("feature works", "build passes") are decoration.
 - Automatable tests, lint, typecheck, static checks, and script assertions belong to verification; user-observed acceptance happens at the delivery node, not as a per-Plan acceptance gate.
 - Put overall cross-Task gates under `## Verification`; Task-level verification goes in `Verify`, without repeating it in every Task.
-- The Plan keeps task progress and the two review fields, whose values may be `PENDING`, a real verdict, or a user-authorized skip. Flow Graph is the record for user acceptance and delivery-node status.
+- The Plan keeps task progress, `Verification`, and optional `Review` (present only when pre-implementation review ran). Flow Graph is the record for user acceptance and delivery-node status.
 
 ## How to split Tasks
 
@@ -201,5 +198,5 @@ The Task already carries `Design Source`, Behavior, Pre-read, any task-local Int
 
 ## Mechanical validation and quality review
 
-- Read-only Plan document validation entry: `python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan path> [--project <id>] [--require-review-fields]`; for a path that could be either a project ending in `done` or a parent project’s archive, pass `--project` with the actual project ID already resolved by the caller. `--require-review-fields` checks that the new Plan's `Review` and `Verification` fields are present, unique, valid, and consistent with retained details. It checks `wopal-plan/v1` format, metadata uniqueness, Project ID and Source validity, Task ID uniqueness, and Done checkbox syntax; queries and validation agree on shared fields.
+- Read-only Plan document validation entry: `python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan path> [--project <id>] [--require-review-fields]`; for a path that could be either a project ending in `done` or a parent project’s archive, pass `--project` with the actual project ID already resolved by the caller. `--require-review-fields` checks `Status`, `Verification`, optional `Review` (when present), and consistency with retained details, alongside `wopal-plan/v1` format, metadata uniqueness, Project ID and Source validity, Task ID uniqueness, and Done checkbox syntax.
 - The validator performs mechanical checks only; it does not judge Design Source quality, TDD choice, Behavior wording, Interface/Constraints, or parallel write sets. When the user arranges a pre-implementation Plan review, the reviewer uses `df-proposal-review` in Plan mode; it does not re-approve design decisions of an approved Proposal. Without user confirmation there is no review and no automatic handover.

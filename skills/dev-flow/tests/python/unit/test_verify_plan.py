@@ -519,9 +519,16 @@ class TestReviewFields(_TempPlanCase):
                                        expected_project, require_review_fields)
         return error.message
 
-    def test_new_template_plan_passes_strict(self):
-        path = self._write(self._header("proposed", "PENDING", "PENDING"))
+    def test_new_template_plan_without_review_passes_strict(self):
+        path = self._write(self._header("proposed", None, "PENDING"))
         self.validate(path, require_review_fields=True)
+
+    def test_strict_rejects_review_pending_and_skipped_while_default_tolerates_legacy(self):
+        for value in ("PENDING", "SKIPPED — 2026-12-16"):
+            with self.subTest(value=value):
+                path = self._write(self._header("proposed", value, "PENDING"))
+                self.validate(path)
+                self.assert_rejected(path, require_review_fields=True)
 
     def test_legacy_plan_passes_default_but_fails_strict(self):
         path = self._write(self._header(None, None, None))
@@ -529,21 +536,21 @@ class TestReviewFields(_TempPlanCase):
         self.assert_plan_error(path, "PLAN_DOCUMENT_INVALID", require_review_fields=True)
 
     def test_existing_invalid_field_fails_even_without_strict(self):
-        path = self._write(self._header("proposed", "PENDING", "maybe"))
+        path = self._write(self._header("proposed", None, "maybe"))
         self.assert_rejected(path)
 
     def test_duplicate_review_field_rejected(self):
-        header = self._header("proposed", "PENDING", "PENDING") + "- **Review**: PENDING\n"
+        header = self._header("proposed", "PASS — 2026-12-16", "PENDING") + "- **Review**: PASS — 2026-12-17\n"
         self.assert_rejected(self._write(header))
 
     def test_invalid_status_value_rejected(self):
-        path = self._write(self._header("reviewing", "PENDING", "PENDING"))
+        path = self._write(self._header("reviewing", None, "PENDING"))
         self.assert_rejected(path)
         message = self.assert_rejected(path, require_review_fields=True)
         self.assertIn("Invalid 'Status' value 'reviewing'", message)
 
     def test_strict_requires_status(self):
-        path = self._write(self._header(None, "PENDING", "PENDING"))
+        path = self._write(self._header(None, None, "PENDING"))
         self.validate(path)
         self.assert_plan_error(path, "PLAN_DOCUMENT_INVALID", require_review_fields=True)
 
@@ -554,28 +561,40 @@ class TestReviewFields(_TempPlanCase):
                 content = _sample(header=self._header("proposed", value, "PENDING"))
                 self.assertIn("Invalid 'Review' value", "\n".join(check_review_fields(content)))
 
-    def test_skipped_field_passes_and_mismatched_detail_rejected(self):
+    def test_legacy_skipped_mismatched_detail_rejected(self):
         detail = "\n## Review\n\n- **Verdict**: PASS\n"
         path = self._write(self._header("proposed", "SKIPPED — 2026-12-16", "PENDING"), detail)
         self.assert_rejected(path)
         path = self._write(self._header("proposed", "SKIPPED — 2026-12-16", "PENDING"))
-        self.validate(path, require_review_fields=True)
+        self.validate(path)
 
-    def test_proposed_review_requires_matching_detail(self):
+    def test_proposed_review_detail_and_pass_preservation(self):
         detail = "\n## Review\n\n- **Verdict**: PASS\n"
         path = self._write(self._header("proposed", "PASS — 2026-12-16", "PENDING"), detail)
         self.validate(path, require_review_fields=True)
+        # PASS without detail passes (e.g., returned from approved).
         path = self._write(self._header("proposed", "PASS — 2026-12-16", "PENDING"))
+        self.validate(path, require_review_fields=True)
+        # Unresolved REVISE/BLOCK requires retained detail.
+        path = self._write(self._header("proposed", "REVISE — 2026-12-16", "PENDING"))
         self.assert_rejected(path)
+        # Mismatched header vs detail fails.
         detail = "\n## Review\n\n- **Verdict**: REVISE\n"
         path = self._write(self._header("proposed", "PASS — 2026-12-16", "PENDING"), detail)
         self.assert_rejected(path)
+        # Detail without Review header fails under strict mode.
+        detail = "\n## Review\n\n- **Verdict**: PASS\n"
+        path = self._write(self._header("proposed", None, "PENDING"), detail)
+        self.assert_rejected(path, require_review_fields=True)
 
     def test_proposed_verification_must_be_pending(self):
-        path = self._write(self._header("proposed", "PENDING", "PASS — 2026-12-16"))
+        path = self._write(self._header("proposed", None, "PASS — 2026-12-16"))
         self.assert_rejected(path)
 
-    def test_approved_allows_review_section_temporarily_and_verification_detail(self):
+    def test_approved_allows_omitted_review_and_temporary_review_section(self):
+        # Approved directly without pre-work review passes strict.
+        path = self._write(self._header("approved", None, "PENDING"))
+        self.validate(path, require_review_fields=True)
         detail = ("\n## Review\n\n- **Verdict**: PASS\n"
                   "\n## Review and Verification\n\n- **Verdict**: PASS\n")
         path = self._write(self._header("approved", "PASS — 2026-12-16", "PASS — 2026-12-16"), detail)
@@ -602,22 +621,27 @@ class TestReviewFields(_TempPlanCase):
         self.validate(path)
 
     def test_approved_verification_cannot_be_skipped(self):
-        path = self._write(self._header("approved", "SKIPPED — 2026-12-16", "SKIPPED — 2026-12-16"))
+        path = self._write(self._header("approved", None, "SKIPPED — 2026-12-16"))
         message = self.assert_rejected(path)
         self.assertIn("Invalid 'Verification' value 'SKIPPED — 2026-12-16'", message)
         detail = "\n## Review and Verification\n\n- **Verdict**: PASS\n"
-        path = self._write(self._header("approved", "SKIPPED — 2026-12-16", "SKIPPED — 2026-12-16"), detail)
+        path = self._write(self._header("approved", None, "SKIPPED — 2026-12-16"), detail)
         self.assert_rejected(path)
 
-    def test_done_requires_implementation_review_but_allows_pre_review_skip(self):
-        for verification in ("SKIPPED — 2026-12-16", "PASS — 2026-12-16"):
-            with self.subTest(verification=verification):
-                path = _plan_file(self.tmp, "app", "feat-done-review", _sample(
-                    header=self._header("done", "SKIPPED — 2026-12-16", verification)), done=True)
-                if verification.startswith("SKIPPED"):
-                    self.assert_rejected(path, "projects/app", True)
-                else:
-                    self.validate(path, "projects/app", True)
+    def test_done_requires_implementation_review_allows_omitted_review_and_legacy_skip(self):
+        # New format: omitted Review + PASS Verification passes strict.
+        path = _plan_file(self.tmp, "app", "feat-done-no-review", _sample(
+            header=self._header("done", None, "PASS — 2026-12-16")), done=True)
+        self.validate(path, "projects/app", True)
+        # Legacy done Plan with Review: SKIPPED passes default scan, fails strict.
+        path = _plan_file(self.tmp, "app", "feat-done-legacy-skip", _sample(
+            header=self._header("done", "SKIPPED — 2026-12-16", "PASS — 2026-12-16")), done=True)
+        self.validate(path, "projects/app", False)
+        self.assert_rejected(path, "projects/app", True)
+        # Verification: SKIPPED always fails.
+        path = _plan_file(self.tmp, "app", "feat-done-bad-verification", _sample(
+            header=self._header("done", None, "SKIPPED — 2026-12-16")), done=True)
+        self.assert_rejected(path, "projects/app", False)
 
     def test_warning_disposition_finalizes_review_as_pass(self):
         path = self._write(self._header("approved", "PASS — 2026-12-16", "REVISE — 2026-12-16"),
@@ -688,7 +712,7 @@ class TestReviewFields(_TempPlanCase):
         self.assertIn("Verification header 'PASS' does not match", message)
 
     def test_cli_accepts_strict_flags_and_rejects_duplicate_usage(self):
-        path = self._write(self._header("proposed", "PENDING", "PENDING"))
+        path = self._write(self._header("proposed", None, "PENDING"))
         ok = self.run_cli(path, "--require-review-fields", "--project", "projects/app")
         self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
         bad = self.run_cli(path, "--require-review-fields", "--require-review-fields")
@@ -697,7 +721,7 @@ class TestReviewFields(_TempPlanCase):
         self.assertIn("Usage:", bad.stderr)
 
     def test_shared_parse_still_ignores_new_fields(self):
-        path = self._write(self._header("proposed", "PENDING", "PENDING"))
+        path = self._write(self._header("proposed", None, "PENDING"))
         parsed = parse_plan_document(path.read_text(), "projects/app")
         self.assertNotIn("review", parsed)
         self.assertEqual(parsed["title"], "Demo Plan")

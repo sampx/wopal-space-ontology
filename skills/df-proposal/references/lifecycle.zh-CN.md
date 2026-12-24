@@ -77,29 +77,26 @@ Status: proposed
 
 ### 批准字段
 
-`Status: approved` 的文件必须有下面三条，缺一条就是未授权：
+`Status: approved` 的文件必须有下面两条，缺一条就是未授权：
 
 ```markdown
 - **Approved**: 2026-11-22 — <批准人>
-- **Authorized scope**: <批准范围，含明确排除项>
 - **Delivery**: direct
 ```
 
-- `Approved`：日期 + 批准人，写作 `YYYY-MM-DD — <批准人>`，写清是谁拍的板。像日期但不是真实日历日期的值，或者没有署名的批准，都过不了检查。
-- `Authorized scope`：一句话，能回答"批准了什么、没批准什么"。写"全部"而没有边界，等于没有范围。
-- `Delivery`：只能取 `direct` 或 `plan`，且必须是用户的选择。
+- `Approved`：日期 + 批准人，写作 `YYYY-MM-DD — <批准人>`。非真实日历日期或缺少署名均不通过校验。
+- `Delivery`：只能取 `direct` 或 `plan`，且必须由用户选择。
 
-脚本能校验这三条存在且格式正确，但**校验通过不等于有人真的批准过**。批准是用户的决定，记录是 Agent 的工作：用户拍板后由 Agent 写入这三行，Agent 不能替用户做批准这个决定。
+批准范围与明确排除项直接写在 `## Proposal`（迁移后为 `## Decision`），头部不再重复。脚本只检验字段存在与格式正确，**校验通过不等于有人真的批准过**——批准是用户的决定，Agent 只在获得明确确认后录入。
 
-### 两类评审字段
+### 评审与验证字段
 
-`- **Review**: ...` 记开工前评审；`- **Verification**: ...` 记实施结果的评审和验证。两项从创建到收尾都保留，键和值统一用英文：
+`- **Review**: ...`（可选）记录开工前评审；`- **Verification**: ...`（新提案必填）记录实施后的独立评审与验证。键和值统一用英文：
 
-- `PENDING`：还没有当前阶段适用的结论；新稿和等待用户回复时保持 `PENDING`，批准时实施项尚无结论也保持 `PENDING`。这只记录实际状态，不表示允许跳过评审；`SKIPPED` 只能用于用户明确授权跳过的开工前评审。
-- `PASS / REVISE / BLOCK — YYYY-MM-DD`：实际评审者写入，并在对应详情写明结论和依据；实施评审还要写明核对的版本、验证结果及未验证项。
-- `SKIPPED — YYYY-MM-DD`：仅用于用户明确授权跳过的开工前 `Review`，记录授权对象、范围和依据。走 Proposal 或 Plan 必须独立实施评审，`Verification` 只取 `PENDING` 或真实裁决。普通项目无 Proposal 或 Issue 来源的直接交办小修不要求评审，也不需要为它新建提案或记录一项评审结论。
+- **`Review`（可选）**：没做开工前评审就不写 `- **Review**` 行——不写 `PENDING` 或 `SKIPPED`。安排评审时由评审者写 `PASS / REVISE / BLOCK — YYYY-MM-DD` 并在文末写 `## Review`；批准时删除 `## Review`，保留头部 `Review: PASS — YYYY-MM-DD`。后续按用户意愿修订提案时，绝不抹除或降级已通过的 `Review`；是否复审完全由用户决定，仅在新一轮评审实际执行后由新评审者覆盖。
+- **`Verification`（正式提案/Plan 交付必填）**：新稿与待验证的已批准记录写 `PENDING`。由评审者写入 `PASS / REVISE / BLOCK — YYYY-MM-DD` 及 `## Review and Verification`（含受检版本、实际验证结果和未验证项）。最终收尾删除详情并定为 `PASS — YYYY-MM-DD`。不可跳过。
 
-部分交付在详情的 `- **Verdict**:` 行紧接下一行标注 `- **Scope**: partial — <覆盖范围>`，不能作为整份提案的最终 `Verification: PASS`；头部 `Verification` 提前只保持 `PENDING`。详情首行只写一个 `- **Verdict**: PASS`、`REVISE` 或 `BLOCK`，不写其他内容；已批准或已实施记录出现失败裁决时必须保留对应详情，也不能据此把已完成记录当成通过。头部结果在批准和收尾后保留，用户验收是另一项事实。旧文档不批量补填，也不根据缺栏推断实际结论。
+部分交付在 `## Review and Verification` 的 `- **Verdict**:` 紧接下一行标注 `- **Scope**: partial — <覆盖范围>`，整份提案全范围交付前头部 `Verification` 保持 `PENDING`。详情首行只允许一个 `- **Verdict**: PASS`、`REVISE` 或 `BLOCK`；`proposed`/`approved` 上未处置的 `REVISE` 或 `BLOCK` 必须保留详情，且不能出现在 `implemented/` 记录上。头部结果在批准与收尾后保留，用户验收单独记录。历史旧文档不批量补填（默认目录扫描兼容历史 `Review: PENDING` / `Review: SKIPPED` 及旧头部字段）。
 
 ### 归档字段
 
@@ -135,14 +132,14 @@ Archived: 2026-11-22
 
 ### 临时评审记录
 
-开工前独立评审由主控先请用户确认要不要评审、由谁评审；没有回复就等待，不自动送审，也不视为同意跳过。安排评审时，评审者本人只在本次指定的业务 Proposal 里写自己的记录；实施者不自评，主控不代填。记录放在文末（有 `## References` 时放在其前），对应章节只保留一份，第一行只写一个 `- **Verdict**: PASS`、`REVISE` 或 `BLOCK`；部分交付把 `- **Scope**: partial — <覆盖范围>` 写在紧接的下一行，随后写本轮意见和证据。不记评审人、日期或轮次历史。记录不改变 `Status`，也不代替批准或验收。方案评审结论同时写进文件头的 `Review` 行；实施评审更新 `Verification` 和自己的章节，不覆盖 `Review`。证据位置使用仓库相对路径，写回后执行本技能的提案校验；阶段结束移除对应详情。用户在批准后明确安排设计复审时，允许暂时保留本轮 `## Review`，完成复审安排后删除详情。
+开工前评审完全可选、由用户决定，未经确认不自动送审。安排评审时，由评审者本人只在本次指定的业务 Proposal 中写回记录（实施者不自评，主控不代填）。记录放在文末（有 `## References` 时放在其前），每阶段只保留一份，首行只写一个 `- **Verdict**: PASS`、`REVISE` 或 `BLOCK`（部分交付紧接下一行写 `- **Scope**: partial — <覆盖范围>`），随后写意见和证据，不记评审人、日期或轮次历史。证据使用仓库相对路径，写回后执行 `verify-proposals.py` 校验。
 
-- `Status: proposed`：方案评审者写 `## Review`，结论只适用于实际审过的方案。实质修改后，旧结论不能用作当前方案通过的证据；是否复审由用户确认，复审后由评审者覆盖记录和头部结论行。用户明确授权跳过开工前评审时，由主控写头部 `Review: SKIPPED — YYYY-MM-DD` 并记录授权对象、范围和依据，不写 `## Review` 详情，仍须用户批准提案。
-- `Status: approved`：评审者写 `## Review and Verification`，记录所核查的交付版本、实际验证、发现和未验证项。获批提案必须独立实施评审；主控报告候选版本和证据并由用户确认评审者后交接。评审后的发现处置、候选变更和针对性复审按 `dev-flow` 的交付规则执行；已评审交付中小调整免复审不改变已完成评审的事实。
+- `Status: proposed`：用户安排开工前评审时，评审者写头部 `Review: PASS | REVISE | BLOCK — YYYY-MM-DD` 及 `## Review`；未安排则两者都不写。
+- `Status: approved`：正式提案交付必做独立实施评审，评审者写 `Verification` 与 `## Review and Verification`（不覆盖 `Review`），记清受检版本、实际检查、发现和未验证项。若用户在批准后安排设计复审，允许临时保留一轮 `## Review` 排在 `## Review and Verification` 之前，复审结束后删除。
 
-开工前评审发现均处置且必要验证通过后，主控在批准时将 `Review` 定为 `PASS`，或保留明确授权的 `SKIPPED`，同时删除文末 `## Review` 详情并保留可查依据。批准后可按用户确认的安排在原状态复审，复审和换人由用户确认；只有用户明确要求才退回 `proposed`。
+发现均处置且必要验证通过后，批准时删除 `## Review`（有评审则保留 `Review: PASS — YYYY-MM-DD`），收尾时删除 `## Review and Verification` 并记 `Verification: PASS — YYYY-MM-DD`。后续按用户意愿修订不降级已通过的 `Review`，也不自动退回 `proposed`。
 
-每轮正式评审由用户确认的评审者本人写回，主控与评审者按 [dev-flow 评审记录归属](../../dev-flow/references/delivery.zh-CN.md#评审记录归属)确定并核对正式提案所在的工作区、分支、路径及受检版本。写回前同时核对提案阶段；目标不符或无法写回时按该规则处理，不代填。
+每轮正式评审由用户确认的评审者本人写回，写回前按 [dev-flow 评审记录归属](../../dev-flow/references/delivery.zh-CN.md#评审记录归属)核对工作区、分支、路径及受检版本。
 
 ### `implemented/` — 现在时
 
@@ -193,30 +190,28 @@ Archived: 2026-11-22
 
 ### `proposed` → `approved`
 
-1. 按讨论指南确认目标契约及验收已定稿，无实质未决问题；确认用户已明确批准及范围。跳过评审不豁免规格就绪要求。
-2. 确认要批准的正文就是当前 `## Review` 结论覆盖的版本；或用户明确授权跳过开工前评审，且头部 `Review: SKIPPED` 已记录授权对象、范围和依据。实质修改后，旧结论不能证明当前版本：是否复审、由谁复审或经用户明确批准跳过并由主控记录依据，都由用户决定；跳过之后仍须用户批准。批准后的调整按用户决定处理。
-3. 按 `dev-flow` 的 Git 保存规则先保全本轮真实评审详情及处置依据，再追加 `Approved`、`Authorized scope`、`Delivery`。
-4. `Status` 改为 `approved`，同一次改动删除文末 `## Review` 详情段；头部 `Review` 保留处置后的 `PASS` 或明确授权的 `SKIPPED` 及跳过依据。
-5. **文件位置不变**，仍在 `proposed/<class>/`。
-6. **批准时即提交已批准的 Proposal**：在所属集成分支上提交，让它进入后续交付基线，不等到创建交付分支或工作树。获准入队时另按交付指南保存 Graph。
+1. 按讨论指南确认目标契约、范围及验收已定稿，无实质未决问题；确认用户明确批准并选择了 `Delivery` 方式。
+2. 若做过开工前评审，确认发现已处置，按 `dev-flow` 的 Git 保存规则保全评审详情，同次改动删除 `## Review` 并保留头部 `Review: PASS — YYYY-MM-DD`；未做评审则不写 `Review` 行。
+3. 追加 `Approved`、`Delivery`，并将 `Status` 改为 `approved`。
+4. **文件位置不变**，留在 `proposed/<class>/`。
+5. **批准时即在所属集成分支提交已批准的 Proposal**，使其进入后续交付基线；入队时另行保存 Graph。
 
-### `approved` → `proposed`（用户要求重新评审）
+### `approved` → `proposed`（仅当用户明确要求退回）
 
-只有用户明确要求退回时才执行本清单；单独要求补评不等于撤回原批准：
+只有用户明确要求撤回批准时才执行本清单；修改已批准提案或安排复审均不自动退回：
 
 1. `Status` 退回 `proposed`。
-2. 删除 `Approved`、`Authorized scope`、`Delivery` 三行。
-3. 批准时已删除 `## Review` 详情，旧结论不再覆盖当前正文，不能把过期裁决留在头部充数。头部 `Review` 改为 `PENDING`，并移除不再适用的 `## Review` / `## Review and Verification` 详情；旧裁决和证据保留在 Git 历史及交付记录里，不恢复过期的 `## Review`。如果用户要求保持 `approved` 只做补评，按上文批准后复审规则处理，不退回。
-4. `Status` 为 `proposed` 期间 `Verification` 必须为 `PENDING`；旧结果留在交付记录，移除不再适用的详情。按本清单退回的文档应通过适用的严格校验，不需要恢复过期裁决，也不自动送审。
-5. 文件位置不变。
+2. 删除 `Approved` 与 `Delivery`。
+3. `Verification` 设为 `PENDING`，并移除不再适用的 `## Review and Verification` 详情（历史记录留在 Git 和交付记录里）。已有的 `Review: PASS — YYYY-MM-DD` 保持原样，不改为 `PENDING` 或 `SKIPPED`；仅在新一轮评审实际执行时由新结论覆盖。
+4. 文件位置不变。
 
-退回期间该提案不再授权实施。评审通过或用户明确跳过并记录依据后，由用户再次批准，按上面的 `proposed` → `approved` 清单走一遍。这是正常往返，不是异常状态。
+退回期间该提案不再授权实施；就绪后由用户再次按 `proposed` → `approved` 清单批准。
 
 留在 `proposed/` 是刻意的：实施期内 Plan 与其他关联提案都指向原路径，搬走就会断链。注意：现状 `DESIGN.md` / `DESIGN-<module>.md`（含 `## References`）严禁在 `proposed/` 或 `rejected/` 期间反向链接该提案——只有迁入 `implemented/`（或封存 `archived/`）后才由现状 DESIGN 链接。
 
 ### 验收前维护 `approved` 提案
 
-以 SKILL.md 的验收前维护规则为准。用户明确授权的新决定优先在代码调整前融入当前提案；同步授权范围、设计依据、目标设计、验收标准及受影响的决策理由和剩余风险，保持路径、状态、基线不变。原地替换失效内容，不追加过程记录。自动实施不得自行改变授权。
+以 SKILL.zh-CN.md 的验收前维护规则为准。用户明确授权的新决定优先在代码调整前融入当前提案；同步范围、设计依据、目标设计、验收标准及受影响的决策理由和剩余风险，保持路径、状态、基线及已有的 `Review: PASS` 不变。原地替换失效内容，不追加过程记录。自动实施不得自行改变授权。
 
 ### `approved` → `implemented`
 
@@ -224,7 +219,7 @@ Archived: 2026-11-22
 
 1. 移动到 `implemented/<class>/`，文件名不变。
 2. `Status` 改为 `implemented`。
-3. 同一次改动内改写骨架：`## Proposal` → `## Decision`；实质性遗留风险与代价写入 `## Consequences`，删除计划期标题，保留设计依据和重要决策。最终验证及验收通过后，在这次迁移中删除 `## Review and Verification`，保留 `Review` 的最终结果，将通过的 `Verification` 定为 `PASS`，保留评审处置及开工前跳过依据；部分交付或等待验收不提前清理。
+3. 同一次改动内改写骨架：`## Proposal` → `## Decision`；实质性遗留风险与代价写入 `## Consequences`，删除计划期标题，保留设计依据和重要决策。最终验证及验收通过后，删除 `## Review and Verification`，将 `Verification` 定为 `PASS — YYYY-MM-DD`；仅实际做过开工前评审时保留 `Review: PASS — YYYY-MM-DD`（未做则不写）。部分交付或等待验收不提前清理。
 4. 正文转现在时，删掉"计划""待定""v1 先这样"这类计划期表述。
 5. 同交付同步受影响的现状 DESIGN（`DESIGN.md` / `DESIGN-<module>.md`），在解释该行为的那句话处内联挂上相对链接。DESIGN 不设决策清单章节。
 6. 修好所有指向旧路径的入链。
@@ -288,8 +283,8 @@ python3 scripts/verify-proposals.py <proposals-root> --link-scope <文档根目�
 - 路径 `{lifecycle}` 与文件头 `Status` 一致，且文件头只有一条状态行；
 - 每个格式化文件的身份字段（`Class`、`Created`）及其取值；
 - 骨架必填章节与禁用章节；
-- 评审字段与临时评审记录：新写提案的 `Review`、`Verification` 在 `--require-review-fields` 下必须齐全、唯一且合法（`PENDING`、`PASS / REVISE / BLOCK — YYYY-MM-DD`，仅 `Review` 还允许 `SKIPPED — YYYY-MM-DD`，日期为真实日历日期）；头部结果须与阶段及保留的详情相符（`PENDING`/`SKIPPED` 不配详情，裁决与详情 Verdict 一致，部分交付详情须有 `- **Scope**: partial — ...` 且不能支撑整份提案的 `Verification: PASS`）。旧文档缺字段时兼容，但已出现的字段照常校验。临时评审记录的阶段标记：未批准只许 `## Review`，已批准只许 `## Review and Verification`（批准后复审可暂时保留 `## Review` 且须在其前），`implemented/` 两者皆禁，且首行为 `- **Verdict**: PASS | REVISE | BLOCK`；默认树扫描不查 `rejected/` 与 `archived/`；用 `--require-review-fields` 显式指名的 `rejected/` 文件仍按严格字段检查（缺项或非法报 `REVIEW_FIELD_*`），`archived/` 不能作为严格目标；
-- `Status: approved` 的三条授权字段、`Approved` 的真实日期与批准人、`Delivery` 取值；
+- 评审字段与临时评审记录：`--require-review-fields` 下新提案必填合法的 `Verification`（`PENDING` 或 `PASS / REVISE / BLOCK — YYYY-MM-DD`，真实日历日期），`Review` 为可选（未评审不写；新稿若写则只接受 `PASS / REVISE / BLOCK — YYYY-MM-DD`）。头部结论须与阶段及保留详情一致（`--require-review-fields` 下有 `## Review` 却缺头部 `Review` 报错；`proposed`/`approved` 上未处置的 `REVISE`/`BLOCK` 须保留对应详情，`implemented/` 上禁止 `REVISE`/`BLOCK`；部分交付详情须在 Verdict 紧接下一行写 `- **Scope**: partial — ...` 且整份头部 `Verification` 保持 `PENDING`）。默认树扫描兼容历史文档缺字段或旧 `Review: PENDING` / `Review: SKIPPED — YYYY-MM-DD`，已出现的字段照常校验。临时评审记录作阶段标记（未批准或批准后复审可用 `## Review` 且排在 `## Review and Verification` 之前，`implemented/` 两者皆禁，首行只写一个 `- **Verdict**: PASS | REVISE | BLOCK`）。默认树扫描跳过 `rejected/` 与 `archived/`；`--require-review-fields` 显式指名的 `rejected/` 文件按严格字段检查，`archived/` 不能作为严格目标；
+- `Status: approved` 的两条批准字段：`Approved`（真实日期与批准人）与 `Delivery`（`direct` 或 `plan`）；
 - `archived/` 的 `Status: implemented` 与紧贴其下一行的 `Archived: YYYY-MM-DD`，不查其出链；
 - 非冻结目录的相对出链可达、无本地绝对路径（HTTP(S) URL 里的路径段不算本地路径）、本地入链不断链。逃出引用文件所在 Git 仓库且在当前布局中不存在的目标记为 `LINK_OUTSIDE_REPOSITORY` 警告；警告会打印并计数，但不改变结论。
 

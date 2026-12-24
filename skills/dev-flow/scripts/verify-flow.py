@@ -258,8 +258,8 @@ class Check:
             document = self.read(path)
             facts = proposal_validator.validate_proposal_file(path)
         if facts["status"] == "approved":
-            if facts["review"] is None or facts["verification"] is None:
-                raise Unknown("Approved Proposal review metadata is unavailable; verify the record")
+            if facts["verification"] is None:
+                raise Unknown("Approved Proposal verification metadata is unavailable; verify the record")
             # Approval must exist on the owning integration branch. The
             # candidate may have later authorized adjustments of its own.
             target = (node or {}).get("targetBranch")
@@ -339,8 +339,8 @@ class Check:
                 parsed = validate_plan_file(path, project, flow_fields=True)
                 if parsed["source"] != source or parsed["taskSummary"] != item["taskSummary"]:
                     raise Unknown("Plan changed during query; reread")
-                if any(parsed["flow"][field] is None for field in ("status", "review", "verification")):
-                    raise Unknown("Plan lifecycle or review metadata is unavailable; verify the record")
+                if any(parsed["flow"][field] is None for field in ("status", "verification")):
+                    raise Unknown("Plan lifecycle or verification metadata is unavailable; verify the record")
                 results[name] = (path, parsed)
             offset += len(page["items"])
             if not page["hasMore"]:
@@ -509,7 +509,7 @@ class Check:
                 self.stage = "done"
                 if not self.saved(self.root, path) or not self.saved(self.root, self.graph_path):
                     self.issues.append("Save completed Plan and Flow Graph after node removal")
-                return self.finish("OK", "Plan completed; check any remaining authorized scope")
+                return self.finish("OK", "Plan completed; check any remaining approved scope")
             if relevant:
                 if args.authorized_direct:
                     self.issues.append("Direct authorization conflicts with an active Plan")
@@ -521,7 +521,7 @@ class Check:
                         self.issues.append("Commit the approved Plan in the space repository")
             elif facts and facts["delivery"] == "plan" or (issue and plans):
                 self.stage = "approved" if facts else "issue"
-                message = ("Check remaining authorized scope or closeout; historical Plans exist"
+                message = ("Check remaining approved scope or closeout; historical Plans exist"
                            if plans else "Prepare the Plan and obtain approval")
                 return self.finish("WAIT", message)
             elif issue and not args.authorized_direct:
@@ -692,10 +692,8 @@ class Check:
         if self.stage != "proposed":
             raise Unknown("Unexpected document lifecycle")
         review = facts.get("review")
-        if not review:
-            raise Unknown("Document review state is not recorded")
-        if review == "PENDING":
-            message = "Finalize the document and confirm pre-work review arrangement"
+        if not review or review == "PENDING":
+            message = "Finalize the document; pre-work review is optional, wait for explicit user approval"
         elif review.startswith(("BLOCK", "REVISE")):
             message = "Resolve pre-work review findings"
         else:

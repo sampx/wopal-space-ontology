@@ -4,13 +4,12 @@ Status: proposed
 
 - **Class**: <feature | bug-fix | simplification | architecture | process | testing>
 - **Created**: <YYYY-MM-DD>
-- **Review**: PENDING
 - **Verification**: PENDING
 
-<!-- Record confirmed contracts in batches under discussion.md; finalize under specification.md. Resolve material open choices before review. Use the user's preferred language and determinate target-state prose. Progress belongs to Plans and Issues. -->
-
-<!-- Scope a project Proposal to one project, including ontology. A product Proposal coordinates multiple projects, each with its own child Proposal. Dependencies grant no write authority. Implementation progress belongs to Flow Graph or Plan. For ontology, cover capability ownership and Assembly Intent when relevant. -->
-<!-- Keep Review and Verification from creation through closeout: the reviewer writes a real verdict as PASS / REVISE / BLOCK — YYYY-MM-DD and records it in the stage details; only explicitly authorized pre-implementation Review may be SKIPPED — YYYY-MM-DD with a retrievable basis; work started from a Proposal requires independent implementation review and the coordinator finalizes passing stages after resolving findings. New drafts and approved documents awaiting review keep PENDING when no current conclusion exists. At approval remove the Review detail; at final closeout remove the Review and Verification detail; for a partial delivery add - **Scope**: partial — <covered range> directly after Verdict and keep the header Verification as PENDING until full delivery. An ordinary small fix that updates this document still requires no independent review and does not change this field contract. -->
+<!-- Record confirmed contracts in batches under discussion.md; finalize under specification.md. Resolve material open choices before approval. Use the user's preferred language and determinate target-state prose. -->
+<!-- Scope a project Proposal to one project (including ontology); a product Proposal coordinates multiple projects via child Proposals. Implementation progress belongs to Flow Graph or Plan. For ontology, cover capability ownership and Assembly Intent when relevant. -->
+<!-- Pre-implementation Review is optional: omit `- **Review**` unless a review runs. When reviewed, the reviewer writes `- **Review**: PASS | REVISE | BLOCK — YYYY-MM-DD` and `## Review`; approval removes `## Review` and keeps `PASS`. Never overwrite a passed `Review` on later edits. -->
+<!-- Implementation Verification is required for formal Proposal deliveries: starts as PENDING, updated by the reviewer in `## Review and Verification`, and finalized to `PASS — YYYY-MM-DD` at closeout (partial deliveries add `- **Scope**: partial — <covered range>` directly after Verdict and keep header Verification as PENDING). -->
 
 ## Problem
 
@@ -22,7 +21,7 @@ Status: proposed
 
 ## Proposal
 
-<!-- Determinate target design. Organize bespoke sections by domain per practices.md; specify new or changed behavior, responsibilities, interfaces (API/signature, input/output), data/config shapes, states, rules and failures, not just principles. Put risk controls in the design. -->
+<!-- Determinate target design, scope, and explicit exclusions. Organize bespoke sections by domain per practices.md; specify new or changed behavior, responsibilities, interfaces (API/signature, input/output), data/config shapes, states, rules and failures, not just principles. Put risk controls in the design. -->
 
 ## Design Decisions
 
@@ -30,7 +29,7 @@ Status: proposed
 
 ## Acceptance criteria
 
-<!-- For each important change, say what to check, how, who runs the check, what counts as passing, and the layer, ownership, and reuse/update/addition of lasting verification scenarios; explain one-off checks. Agents run automatable checks; list the few checks that the user needs to do personally. The reviewer records the pre-implementation verdict under Review and in ## Review, and the implementation verdict under Verification and in ## Review and Verification. Only explicitly authorized pre-implementation Review may be SKIPPED — YYYY-MM-DD with a retrievable basis; otherwise keep PENDING until the stage has a verdict. -->
+<!-- For each important change, say what to check, how, who runs the check, what counts as passing, and the layer, ownership, and reuse/update/addition of lasting verification scenarios; explain one-off checks. Agents run automatable checks; reserve the few checks requiring human judgment for the user. -->
 
 <!-- Cover important design contracts and affected existing invariants; a third party can judge met or unmet. -->
 

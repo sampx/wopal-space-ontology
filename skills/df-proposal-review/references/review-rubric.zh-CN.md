@@ -110,7 +110,7 @@ Plan 的范围与写集描述是预期足迹，不是合同；实现者在 Done 
 3. 每条决策，在权威里找到管辖原文，比对。
 4. 分歧分类：**已承认**（写明并说明理由 → 不是 finding）、**已推迟**（显式排除出范围并给理由 → 不是 finding）、**无声**（→ finding）。
 
-提案驱动 Plan 以当前授权 Proposal 为目标依据，现状 DESIGN 描述尚未改变的系统；获准的新目标与旧现状不同不是冲突。Issue 派生 Plan 引用获授权的 Issue 范围。旧 Plan 沿用原合同，新 Plan 遵循 `wopal-plan/v1`（解析契约：`Format`、`Project ID`、`Source`、`Design Source` 元数据，`### Task <id>: <title>`，`- [ ] Done` / `- [x] Done`，以及常驻的 `Review`、`Verification` 字段）。真实安全/工程规约不得由 Plan 擅自覆盖，必要的规则维护按实施技能在代码和 DESIGN 之后完成。
+提案驱动 Plan 以当前授权 Proposal 为目标依据，现状 DESIGN 描述尚未改变的系统；获准的新目标与旧现状不同不是冲突。Issue 派生 Plan 引用获授权的 Issue 范围。旧 Plan 沿用原合同，新 Plan 遵循 `wopal-plan/v1`（解析契约：`Format`、`Project ID`、`Source`、`Design Source` 元数据，`### Task <id>: <title>`，`- [ ] Done` / `- [x] Done`，以及 `Status`、`Verification` 与可选 `Review` 字段）。真实安全/工程规约不得由 Plan 擅自覆盖，必要的规则维护按实施技能在代码和 DESIGN 之后完成。
 
 ---
 
@@ -209,9 +209,9 @@ P1–P5 之外，本体提案的交付物必须满足平台自身的能力标准
 
 | 信号 | 读法 |
 |---|---|
-| `Status: approved`，`Approved` 带日期与人 | 可能是真实授权；仍要确认对话，不能只看文件 |
-| `Authorized scope` 同时写明具体包含项**与**排除项 | 可用的范围 |
-| `Authorized scope` 写"全部"、复述标题，或只给一个没有边界的主题 | 范围缺失 → WARNING；当某个 Task 依赖缺失的那条边界时 → BLOCKER |
+| `Status: approved`，`Approved`（带日期与人）和 `Delivery` | 可能是真实授权；仍要确认对话，不能只看文件 |
+| `## Proposal` 同时写明具体包含项**与**排除项 | 可用的范围 |
+| `## Proposal` 缺少边界（写"全部"或边界悬空） | 范围缺失 → WARNING；当某个 Task 依赖缺失的那条边界时 → BLOCKER |
 | 批准后实质调整未获用户授权 | 新范围未获批准 → BLOCKER；用户已经明确授权但提案尚未同步 → WARNING |
 | `Status: approved` 但没有批准块 | 形状由脚本抓；评审把它当作未授权内容报告，而不是格式小毛病 |
 
@@ -383,7 +383,7 @@ Blocker / Warning 必须有具体证据及影响；文档或规约的强制质�
 | 业务 Proposal 直接原地改 `implemented/` 记录来改默认值 | BLOCKER（P3——决策被改写） |
 | 业务 Proposal 声称批准范围已完成，而 Task 级验收只覆盖一个子集 | BLOCKER（P4——部分冒充全部） |
 | 由已批准 Proposal 派生的 Plan 拆分方式与 Proposal 草拟的不同，但行为与边界一致 | 不算 finding（不做二次审批） |
-| 由已批准 Proposal 派生的 Plan 含超出授权范围的 Task | BLOCKER（越界） |
+| 由已批准 Proposal 派生的 Plan 含超出批准范围的 Task | BLOCKER（越界） |
 | 业务 Proposal 有 `Status: approved` 与完整批准块，但评审拿不到授权对话 | `Unverified`，不算 finding |
 | 设计文档目标是"改善开发者体验"，无任何可观察结果 | BLOCKER（D3——不可判定目标） |
 | 提案明确要求将必需触发条件埋在正文而非 description | BLOCKER（违反强制能力标准） |

@@ -77,29 +77,26 @@ An `archived/` record is **not** rewritten to `Status: archived`: archiving adds
 
 ### Approval fields
 
-A file with `Status: approved` needs all three, and a missing one means it is not authorized:
+A file with `Status: approved` needs both fields, and missing either means it is not authorized:
 
 ```markdown
 - **Approved**: 2026-11-22 — <approver>
-- **Authorized scope**: <approved scope, including explicit exclusions>
 - **Delivery**: direct
 ```
 
-- `Approved`: the date and who made the call, written `YYYY-MM-DD — <approver>`. A date-looking word that is not a real calendar date, or a signature with no name, fails the check.
-- `Authorized scope`: one sentence that answers what was approved and what was not. "Everything" with no boundary is not a scope.
-- `Delivery`: `direct` or `plan` only, and it must be the user's choice.
+- `Approved`: the date and who made the call, written `YYYY-MM-DD — <approver>`. A non-calendar date or an unnamed approval fails the check.
+- `Delivery`: `direct` or `plan` only, chosen by the user.
 
-The script can check that all three exist and are well-formed, but **a passing check does not mean anyone approved**. Approval is the user's decision; recording it is the agent's job. Once the user makes the call the agent writes these three lines, and the agent never makes the approval decision for the user.
+Scope and explicit exclusions are defined once inside `## Proposal` (and `## Decision` after migration) rather than duplicated in the header. The script checks field presence and shape, but **a passing check does not prove anyone approved** — approval is the user's decision; the agent only records it after explicit confirmation.
 
-### Two review fields
+### Review and Verification fields
 
-`- **Review**: ...` records the pre-implementation review; `- **Verification**: ...` records the implementation review and verification. Both stay from creation through closeout, with English keys and values:
+`- **Review**: ...` (optional) records pre-implementation review; `- **Verification**: ...` (required on new Proposals) records post-implementation independent review and verification. Keys and values stay in English:
 
-- `PENDING`: no verdict applies to the current stage yet. New proposals start with `PENDING`, waiting for the user's reply stays `PENDING`, and an approved record awaiting review retains `Verification: PENDING`. This does not authorize a skip; only an explicitly authorized skip of pre-work `Review` may be `SKIPPED`.
-- `PASS / REVISE / BLOCK — YYYY-MM-DD`: written by the actual reviewer, with the verdict and basis in the matching detail; implementation review also states the version checked, verification results, and unverified items.
-- `SKIPPED — YYYY-MM-DD`: applies only to pre-implementation `Review` explicitly skipped by the user; the coordinator records the authorizing party, scope and basis. A Proposal or Plan requires independent implementation review; `Verification` accepts `PENDING` or a real verdict. A source-free small fix the user directly assigns in a regular project needs no independent review, new proposal or review conclusion here.
+- **`Review` (optional)**: Omit `- **Review**` completely when no pre-implementation review occurred — do not write `PENDING` or `SKIPPED`. When reviewed, the reviewer writes `PASS / REVISE / BLOCK — YYYY-MM-DD` and records details in `## Review`. Approval removes `## Review` and keeps `Review: PASS — YYYY-MM-DD`. Subsequent user-directed edits never erase or downgrade a passed `Review`; whether to re-review is strictly the user's decision, and only a new review round replaces `Review`.
+- **`Verification` (required for formal Proposal/Plan deliveries)**: Starts as `PENDING` on new drafts and approved records awaiting implementation review. The reviewer writes `PASS / REVISE / BLOCK — YYYY-MM-DD` with `## Review and Verification` (stating checked version, verification results, and unverified items). Final closeout removes the detail and records `Verification: PASS — YYYY-MM-DD`. Cannot be skipped.
 
-For a partial delivery add `- **Scope**: partial — <covered range>` directly after the `- **Verdict**:` line in the detail; it cannot establish a final `Verification: PASS` for the whole proposal, and the header `Verification` stays `PENDING` early. A detail's first line is one `- **Verdict**: PASS`, `REVISE`, or `BLOCK` value and nothing else; a failed verdict on an approved or implemented record needs its retained detail and cannot back a completed record. Header results stay after approval and closeout; user acceptance is a separate fact. Do not bulk-backfill old documents or infer actual conclusions from missing fields.
+For a partial delivery, add `- **Scope**: partial — <covered range>` directly after `- **Verdict**:` in `## Review and Verification`; whole-proposal `Verification` stays `PENDING` until full delivery passes. A detail section's first non-blank line must be a single `- **Verdict**: PASS`, `REVISE`, or `BLOCK` line; an unresolved `REVISE` or `BLOCK` on `proposed`/`approved` requires its retained detail and cannot stand on `implemented`. Header results remain through closeout; user acceptance is tracked separately. Do not bulk-backfill legacy documents (default tree scans tolerate historical `Review: PENDING` / `Review: SKIPPED` and legacy extra header bullets).
 
 ### Archive fields
 
@@ -135,14 +132,14 @@ Fixed entry and exit sections; `Design Decisions` is optional:
 
 ### Temporary review records
 
-Before implementation, the coordinator first confirms with the user whether to review and who should review; without a reply, wait, never send automatically, and never treat silence as consent to skip. When arranged, the reviewer writes their own record in the designated business Proposal. The implementer does not self-review, and the controller does not transcribe the result. Place the record at the end, before `## References` if present. Keep one section for the current stage, starting with one `- **Verdict**: PASS`, `REVISE`, or `BLOCK` line; for a partial delivery put `- **Scope**: partial — <covered range>` on the next line, followed by findings and evidence. Store no reviewer name, date, or round history. A review record does not change `Status` or substitute for approval or acceptance. Mirror the design-review verdict into the header `Review` line; implementation review updates `Verification` and its own section without overwriting `Review`. Use repository-relative evidence locations and run the skill’s Proposal validation after writing. Remove the corresponding details when the stage ends. If the user arranges a design re-review after approval, the workflow allows the latest `## Review` to remain temporarily until that review is closed.
+Pre-implementation review is optional and user-decided; never send a Proposal for review automatically. When arranged, the reviewer writes their own record in the designated business Proposal (implementers do not self-review; the coordinator does not transcribe results). Place the record at the end, before `## References` if present. Keep one section per stage, starting with a single `- **Verdict**: PASS`, `REVISE`, or `BLOCK` line (for partial delivery, place `- **Scope**: partial — <covered range>` on the immediately following line), followed by findings and evidence. Do not record reviewer name, date, or round history in the section body. Use repository-relative paths and run `verify-proposals.py` after writing.
 
-- `Status: proposed`: The proposal reviewer writes `## Review`. The verdict applies only to the design reviewed. After a material revision, do not rely on the prior verdict as evidence of a current pass; whether to re-review is the user's call, and after re-review the reviewer replaces both the record and the header verdict line. When the user explicitly skips pre-implementation review, the coordinator writes header `Review: SKIPPED — YYYY-MM-DD` and records the authorizing party, scope, and basis, without a `## Review` detail; the user still approves the Proposal.
-- `Status: approved`: The reviewer writes `## Review and Verification` with the checked version, actual checks and results, findings and unverified items. Work started from an approved Proposal or a Plan requires independent implementation review; the coordinator confirms the reviewer with the user before handover. Handle findings, candidate changes and necessary targeted re-review under `dev-flow`; omitting supplemental review for bounded adjustments within a reviewed delivery does not erase the completed implementation review.
+- `Status: proposed`: When pre-implementation review is requested, the reviewer writes `Review: PASS | REVISE | BLOCK — YYYY-MM-DD` in the header and details in `## Review`. If no pre-implementation review is requested, omit both `Review` and `## Review`.
+- `Status: approved`: Independent implementation review is required for formal Proposal deliveries; the reviewer writes `Verification` and `## Review and Verification` (without touching `Review`), recording checked version, actual checks/results, findings, and unverified items. If the user requests an optional design re-review after approval, a temporary `## Review` may sit before `## Review and Verification` until that round closes.
 
-Once pre-implementation findings are resolved and required verification passes, approval removes `## Review` and finalizes `Review` as `PASS` (or preserves an explicitly authorized `SKIPPED`), with retrievable disposition or skip basis. The user may request another review without changing the status; the user confirms re-review and who performs it. Return to `proposed` only at the user’s explicit request.
+Once findings are resolved and required verification passes, approval removes `## Review` (keeping `Review: PASS — YYYY-MM-DD` if reviewed), and closeout removes `## Review and Verification` (recording `Verification: PASS — YYYY-MM-DD`). Subsequent user-directed edits never downgrade a passed `Review` or auto-return `Status` to `proposed`.
 
-Each formal review round is written by the reviewer the user confirmed. The coordinator and reviewer resolve and verify the canonical Proposal workspace, branch, path and reviewed version under [dev-flow review record location](../../dev-flow/references/delivery.md#review-record-location). Also check the Proposal stage before writing; follow that rule for target mismatches or blocked write-back, without transcription by the coordinator.
+Each formal review round is written by the user-confirmed reviewer. Resolve and verify the canonical workspace, branch, path, and reviewed version under [dev-flow review record location](../../dev-flow/references/delivery.md#review-record-location) before writing.
 
 ### `implemented/` — present tense
 
@@ -193,24 +190,22 @@ Keep the body and sections as they stood at archiving, plus the `Archived` line.
 
 ### `proposed` → `approved`
 
-1. Confirm the target contracts and acceptance are finalized under the discussion guide, with no material open choice; confirm explicit user approval and scope. Skipping review does not waive specification readiness.
-2. Confirm that the text being approved is the version the current `## Review` covers, or that the user explicitly authorized skipping pre-implementation review and header `Review: SKIPPED` records the authorizing party, scope, and basis. After a material revision, old verdicts do not stand for the changed text: the user decides whether to re-review, who reviews, or whether to skip it with its basis; the user's decision to skip still leads to the same separate approval. After approval, follow the user’s decision about changes.
-3. Preserve the actual review details and disposition under the `dev-flow` Git checkpoint rules, then add `Approved`, `Authorized scope`, `Delivery`.
-4. Set `Status` to `approved` and remove the detailed `## Review` section in the same change; keep the resolved `Review: PASS` or explicitly authorized `Review: SKIPPED` and its basis.
-5. **Keep the location**: it stays in `proposed/<class>/`.
-6. **Commit the approved Proposal at approval.** Commit it on its owning integration branch so it becomes part of the later delivery baseline; do not wait for branch or worktree creation. Separately save the Graph when queueing is authorized.
+1. Confirm target contracts, scope, and acceptance are finalized under the discussion guide, with no material open choice, and confirm explicit user approval and `Delivery` mode.
+2. If pre-implementation review ran, ensure findings are disposed of, preserve the review details under the `dev-flow` Git checkpoint rules, remove `## Review`, and keep `Review: PASS — YYYY-MM-DD`. If no pre-implementation review ran, leave `Review` omitted.
+3. Add `Approved` and `Delivery`, and set `Status` to `approved`.
+4. **Keep the location**: the file stays in `proposed/<class>/`.
+5. **Commit the approved Proposal at approval** on its owning integration branch so it enters the delivery baseline; save the Flow Graph separately when queueing.
 
-### `approved` → `proposed` (the user explicitly asks to return)
+### `approved` → `proposed` (only when the user explicitly asks to return)
 
-Use this checklist only when the user explicitly asks to return. A request for another review does not by itself withdraw approval:
+Use this checklist only when the user explicitly asks to withdraw approval. Editing an approved Proposal or requesting another review does not return it to `proposed`:
 
 1. Set `Status` back to `proposed`.
-2. Remove `Approved`, `Authorized scope`, and `Delivery`.
-3. The approval step already removed the detailed `## Review`, and the old verdict no longer covers the current text. Set the header `Review` to `PENDING`, and remove any inapplicable `## Review` or `## Review and Verification` details; the historical verdict and its evidence stay in Git history and delivery records, not as a stale current record. If the user instead arranges a re-review while the Proposal stays approved, follow the re-review rules above without returning it.
-4. While `Status` is `proposed`, `Verification` must be `PENDING`; keep the old result in the delivery record and remove the inapplicable detail. A document returned this way passes the applicable strict check without restoring an expired verdict or sending it for review on its own.
-5. Keep the location.
+2. Remove `Approved` and `Delivery`.
+3. Set `Verification` to `PENDING` and remove any inapplicable `## Review and Verification` detail (keep historical evidence in Git and delivery records). Keep any existing `Review: PASS — YYYY-MM-DD` untouched — do not overwrite it to `PENDING` or `SKIPPED`; only a new review round replaces it.
+4. Keep the location.
 
-While it is back at `proposed` the Proposal no longer authorizes implementation. After review passes or the user explicitly skips it with its basis recorded, the user approves again through the `proposed` → `approved` checklist above. This is an ordinary round trip, not an error state.
+While back at `proposed`, the Proposal no longer authorizes implementation; once ready, the user approves again via `proposed` → `approved`.
 
 Staying in `proposed/` is deliberate: during delivery, Plans and sibling proposals point at the original path, and moving it breaks them. Present-state `DESIGN.md` / `DESIGN-<module>.md` (including `## References`) must never back-link to a proposal while it sits in `proposed/` or `rejected/`; DESIGN documents link only after it moves into `implemented/` (or sealed `archived/`).
 
@@ -224,7 +219,7 @@ Preconditions: the approved scope is **fully** delivered, and the user has accep
 
 1. Move to `implemented/<class>/` without renaming.
 2. Set `Status` to `implemented`.
-3. In the same change, rewrite the skeleton: `## Proposal` to `## Decision`; put the material residual risks and costs in `## Consequences`, remove planning-era headings, and retain the design basis and important decisions. Once final verification and acceptance pass, remove `## Review and Verification` and keep the final `Review` and set the completed `Verification` to `PASS`, with retrievable review disposition and any pre-implementation skip basis. Do not remove the details early on partial delivery or while waiting for acceptance.
+3. In the same change, rewrite the skeleton: `## Proposal` to `## Decision`; put the material residual risks and costs in `## Consequences`, remove planning-era headings, and retain the design basis and important decisions. Once final verification and acceptance pass, remove `## Review and Verification`, set `Verification` to `PASS — YYYY-MM-DD`, and keep `Review: PASS — YYYY-MM-DD` if pre-implementation review occurred (omit `Review` otherwise). Do not remove details early on partial delivery or while awaiting acceptance.
 4. Convert the prose to the present tense; remove "planned", "pending", "v1 for now".
 5. Sync the affected present-state DESIGN (`DESIGN.md` / `DESIGN-<module>.md`) in the same delivery and add the relative link inline at the sentence whose behavior the record justifies. DESIGN carries no decision-log section.
 6. Repair every inbound link pointing at the old path.
@@ -288,8 +283,8 @@ The verifier checks relative outbound links in non-frozen directories and local 
 - `{lifecycle}` matches the header `Status`, and the header carries exactly one status line;
 - The identity fields every formatted file needs (`Class`, `Created`) and their values;
 - Required and forbidden skeleton headings;
-- Review fields and temporary review records: under `--require-review-fields`, a new proposal's `Review` and `Verification` must be present, unique, and valid (`PENDING` or `PASS / REVISE / BLOCK — YYYY-MM-DD`; only `Review` also accepts `SKIPPED — YYYY-MM-DD` with a real calendar date); the header result must agree with the stage and retained details (`PENDING`/`SKIPPED` carry no detail, a verdict matches the detail Verdict, and a partial-scope detail needs `- **Scope**: partial — ...` and cannot back a whole-proposal `Verification: PASS`). Legacy documents without the fields stay compatible, but fields that appear are always validated. Temporary review records as stage markers: `## Review` only while the proposal is unapproved, `## Review and Verification` only while it is approved (a user-arranged re-review after approval may temporarily keep `## Review` before it), neither in `implemented/`, and either one starting with a `- **Verdict**: PASS | REVISE | BLOCK` line. `rejected/` and `archived/` are exempt from default tree scans; a file explicitly selected with `--require-review-fields` is checked even in `rejected/` (missing or invalid fields report `REVIEW_FIELD_*`), while `archived/` remains unavailable as a strict target;
-- The three authorization fields, a real `Approved` date with a named approver, and the `Delivery` value for `Status: approved`;
+- Review fields and temporary review records: under `--require-review-fields`, a new proposal must carry a valid `Verification` (`PENDING` or `PASS / REVISE / BLOCK — YYYY-MM-DD` with a real calendar date), while `Review` is optional (omit when unreviewed; when present under `--require-review-fields`, only `PASS / REVISE / BLOCK — YYYY-MM-DD` is accepted). Header verdicts must agree with the stage and any retained details (`## Review` without a `Review` header fails under `--require-review-fields`; unresolved `REVISE`/`BLOCK` on `proposed`/`approved` requires its retained detail and fails on `implemented`; partial-scope `## Review and Verification` needs `- **Scope**: partial — ...` directly after Verdict and keeps whole-proposal `Verification: PENDING`). Default tree scans stay compatible with historical proposals lacking `Verification` or carrying legacy `Review: PENDING` / `Review: SKIPPED — YYYY-MM-DD`, while still validating present fields. Temporary review records act as stage markers (`## Review` before approval or temporarily during post-approval re-review before `## Review and Verification`, neither in `implemented/`, each starting with one `- **Verdict**: PASS | REVISE | BLOCK` line). `rejected/` and `archived/` are exempt from default tree scans; `--require-review-fields` checks an explicitly named `rejected/` file while rejecting `archived/` as a strict target;
+- The two approval fields for `Status: approved`: a real `Approved` date with a named approver and `Delivery: direct | plan`;
 - `archived/` requires `Status: implemented` with `Archived: YYYY-MM-DD` on the line directly below it, and its outbound links are not checked;
 - Non-frozen relative outbound links resolve, no local absolute paths (a segment inside an HTTP(S) URL is not a local path), local inbound links are not broken. A target that escapes the referring file's Git repository and is absent from the current layout becomes a `LINK_OUTSIDE_REPOSITORY` warning; warnings are printed and counted but never change the verdict.
 

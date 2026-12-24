@@ -38,9 +38,9 @@ DESIGN 是正式设计文档,提案是对设计的确立或变更。提案阶段
 |---|---|---|
 | 1. 调查 | 判断必要性、归属，核实事实、现有决策及上层约束 | 问题和设计依据明确 |
 | 2. 讨论与编写 | 分轮讨论并逐批落实已确认契约；尚不适合入稿时记临时决议 | 草稿逐步成熟 |
-| 3. 定稿 | 补全目标规格与验收，自检并确认整体设计 | 可送审的 `Status: proposed` |
-| 4. 评审 | 主控请用户确认是否评审及评审者；安排时交 `df-proposal-review` 独立评审，解决重要发现并通过；用户明确授权跳过则记录依据 | 提案可供用户决定 |
-| 5. 批准 | 用户明确批准范围并选择 Delivery，提交批准记录 | `Status: approved` |
+| 3. 定稿 | 补全目标规格与验收，自检并确认整体设计 | 就绪的 `Status: proposed` |
+| 4. 评审（可选） | 由用户决定是否做开工前评审及由谁评审；安排时交 `df-proposal-review` 独立评审并处置重要发现 | 提案可供用户决定 |
+| 5. 批准 | 用户明确批准提案并选择 `Delivery`，提交批准记录 | `Status: approved` |
 | 6. 交付 | 路由实施；维护用户明确授权的调整 | 交付证据与授权一致 |
 | 7. 收口 | 全范围交付且用户验收后迁移，处理历史替代 | `Status: implemented` |
 
@@ -96,14 +96,21 @@ DESIGN 是正式设计文档,提案是对设计的确立或变更。提案阶段
 
 在方案定稿前，对每项重要变更写明验什么、怎么验、谁验和怎样算过。参考项目的验证设计及 `rules/testing.md`，选能充分证明结果的最低成本方法。Agent 跑能自动执行的检查；只把需要用户判断的小范围体验留给用户。按 [验证设计](references/specification.zh-CN.md#验证设计)明确重要长期契约的验证场景、层级、归属及复用、更新或新增安排；一次性核验说明理由。确切文件和命令可在实施时定，但关键结果、通过标准及可复用验证资产的交付要求要先定。
 
-先自检目标、设计、授权和验收是否一致。主控再请用户确认要不要评审、由谁评审；安排评审时交 `df-proposal-review`。没有回复就等待，不自动送审，也不视为同意跳过。评审通过或用户明确同意跳过之后，用户仍须批准提案。评审者写两类结论，用户另行决定批准和验收：
+先自检目标、设计、范围和验收是否一致。开工前评审（`df-proposal-review`）**完全可选**，由用户决定：主控可以询问是否需要评审及由谁评审，用户也可以直接批准。未经用户确认不自动送审，也不因未做开工前评审而阻碍批准。
 
-| 何时 | 文档记录 | 作用 |
-|---|---|---|
-| 开工前 | 头部 `Review`，文末 `## Review` | 评设计及验证办法；用户批准时移除详情，保留头部结果。 |
-| 实施后 | 头部 `Verification`，文末 `## Review and Verification` | 核对实际结果及验证证据；用户授权最终收尾时移除详情，保留头部结果。 |
+两类评审字段职责不同，都不代替用户批准或验收：
 
-新建提案和 Plan 时两项都写 `PENDING`，键和值统一用英文，从创建到收尾保留。评审者将当前真实裁决 `PASS / REVISE / BLOCK — YYYY-MM-DD` 写入头部与详情，实施评审还写核查版本、验证结果及未验证项。仅开工前评审可由用户明确授权跳过，主控写 `Review: SKIPPED — YYYY-MM-DD` 并留下授权依据；走 Proposal 或 Plan 必须独立实施评审，`Verification` 不允许 `SKIPPED`。Blocker 必须解决并验证，Warning 修复或由用户接受，全部处置且必要验证通过后由主控在阶段关闭时将头部定为 `PASS`，不改写原评审意见。是否复审、换人由用户确认；详情每阶段只留最新一轮，部分交付在 Verdict 紧接下一行写 `- **Scope**: partial — <覆盖范围>`，整份提案 `Verification` 保持 `PENDING` 直至全范围通过。无 Proposal 或 Issue 来源的普通项目小修如附带编辑文档，不要求独立评审；Issue Direct 的评审和证据按 `dev-flow` 管理。已有字段只记录实际评审，`PENDING` 不表示免审，`SKIPPED` 只表示开工前 Review 获准跳过。
+| 字段 | 是否必填 | 详情章节 | 生命周期 |
+|---|---|---|---|
+| `Review` | 可选（开工前） | `## Review` | 没做开工前评审就不写这一行。安排评审时由评审者写 `PASS / REVISE / BLOCK — YYYY-MM-DD` 与 `## Review`；批准时删 `## Review`，保留头部 `PASS`。 |
+| `Verification` | 走 Proposal/Plan 正式交付必填（实施后） | `## Review and Verification` | 初始为 `PENDING`。由评审者写 `PASS / REVISE / BLOCK — YYYY-MM-DD` 与详情；收尾时删详情并定为 `PASS — YYYY-MM-DD`。不可跳过。 |
+
+核心规则：
+- **没有评审就不写 `Review` 行**：不写 `Review: PENDING`、`Review: SKIPPED` 或跳过依据。
+- **已通过的 `Review` 不被后续修订降级**：一旦记录了 `Review: PASS — YYYY-MM-DD`，后续按用户意愿做的调整或优化绝不将其改为 `PENDING`、`SKIPPED` 或抹掉；是否复审完全由用户决定，仅在新一轮评审实际执行后由新评审者覆盖。
+- **发现处置**：Blocker 必须解决并验证，Warning 修复或由用户接受；全部处置且必要验证通过后，主控在批准或收尾时将对应阶段头部定为 `PASS`，不篡改 Git 历史中的原评审意见。
+- **部分交付**：在 `## Review and Verification` 的 `- **Verdict**:` 紧接下一行写 `- **Scope**: partial — <覆盖范围>`，整份提案全范围交付前头部 `Verification` 保持 `PENDING`。
+- **边界**：无 Proposal 或 Issue 来源、既定设计内的小修不要求独立评审或新建提案；Issue Direct 的评审和证据按 `dev-flow` 管理。
 
 ### 状态只管设计决定
 
@@ -111,9 +118,9 @@ DESIGN 是正式设计文档,提案是对设计的确立或变更。提案阶段
 
 ### 父提案不记子提案状态
 
-统管多份子提案的父提案，只记授权范围和依赖顺序，不抄子提案的状态——那会造出第二份真相，谁先改谁后改都会错。父提案状态只在两处变化：用户批准总契约时 → `approved`；授权范围内子提案全部交付并验收时 → `implemented`。中间不动。
+统管多份子提案的父提案，只记统管范围和依赖顺序，不抄子提案的状态——那会造出第二份真相，谁先改谁后改都会错。父提案状态只在两处变化：用户批准总契约时 → `approved`；范围内子提案全部交付并验收时 → `implemented`。中间不动。
 
-把它挂在一个动作上：**每份子提案交付收尾时检查一次**——看父提案授权范围里列出的子提案是否全部 `implemented`，全部达成则提请用户迁移父提案，否则不动。不靠记忆同步，也不在父提案里写进度。
+把它挂在一个动作上：**每份子提案交付收尾时检查一次**——看父提案范围内列出的子提案是否全部 `implemented`，全部达成则提请用户迁移父提案，否则不动。不靠记忆同步，也不在父提案里写进度。
 
 ## 归属、路径与生命周期
 
@@ -137,13 +144,15 @@ DESIGN 是正式设计文档,提案是对设计的确立或变更。提案阶段
 
 ## 批准与交付
 
-按 `references/lifecycle.md` 核对批准条件。目标规格与验收未就绪不得批准；跳过评审不豁免。用户批准后，确认正文就是当前 `## Review` 覆盖的版本。评审后有过实质修改时，旧结论不能证明当前版本：是否复审、由谁复审，或由用户明确授权跳过开工前评审并记录依据（授权对象、范围和依据），都由用户决定；无论哪种，仍须用户明确批准。再补齐 `Approved: YYYY-MM-DD — <approver>`、`Authorized scope`（含明确排除项）及 `Delivery`，同一次改动删除文末 `## Review` 详情段。状态改为 approved，仍在 proposed 目录。批准时 `Review` 记录已处置通过的 `PASS` 或明确授权的 `SKIPPED`，跳过依据仍可查。
+按 `references/lifecycle.zh-CN.md` 核对批准条件，目标规格与验收未就绪不得批准。用户批准后：
 
-### 批准后再评审
+1. 若做过开工前评审，确认发现已处置、在 Git 保全评审详情，随后删除文末 `## Review` 并保留头部 `Review: PASS — YYYY-MM-DD`；未做开工前评审则不写 `Review` 行。
+2. 补齐 `Approved: YYYY-MM-DD — <approver>` 与 `Delivery: direct | plan`（范围和排除项直接写在 `## Proposal`，头部不重复）。
+3. 将 `Status` 改为 `approved`，文件留在 `proposed/` 目录。
 
-批准后允许按用户决定调整目标和验证。用户可以在已批准状态安排复审，也可以明确要求退回 `proposed`；复审和换人由用户确认，主控可以建议人选、准备材料，但不擅自启动评审或更换评审者。只有明确退回时才撤下授权字段，并在新的批准前暂停受影响的实施。Agent 不自动回退、重审或重批；旧结论不能用来证明已改变的版本。
+### 批准后的修订与复审
 
-退回 `proposed` 期间该提案不再授权实施；已经开始的工作按验收前规则保持现场，等新结论。
+批准后按用户决定调整设计、范围或验证时，保持 `Status: approved` 以及已有的 `Review: PASS — YYYY-MM-DD` 不变——后续修改绝不降级 `Review`，也不自动退回 `proposed`。是否复审完全由用户决定：用户可在已批准状态安排复审，也可以明确要求退回 `proposed`（退回时撤下 `Approved`、`Delivery`，暂停受影响的实施直至重新批准）。Agent 不自动退回、自动重审或覆盖已通过的 `Review`。
 
 `Delivery` 必须由用户选择：
 
@@ -160,7 +169,7 @@ DESIGN 是正式设计文档,提案是对设计的确立或变更。提案阶段
 
 ### 验收后迁移
 
-仅当批准范围全部交付、用户验收且明确同意收尾时，迁入 implemented，改 Status，使用 `templates/proposal-implemented.md`：Proposal → Decision，保留 Design Basis 与有价值的决策理由。`## Consequences` 只写仍约束将来工作的实质性遗留风险与代价，不写验收记录、测试或门禁结果，不复述交付内容；清除计划期标题及表述，并删除 `## Review and Verification`，保留 `Review` 最终结果及跳过依据（若有），将已通过的 `Verification` 记为 `PASS`；部分交付或尚未获准收尾时保留详情。
+仅当批准范围全部交付、用户验收且明确同意收尾时，迁入 `implemented/`，改 `Status`，使用 `templates/proposal-implemented.zh-CN.md`：`Proposal` → `Decision`，保留 `Design Basis` 与有价值的决策理由。`## Consequences` 只写仍约束将来工作的实质性遗留风险与代价，不写验收记录、测试或门禁结果，不复述交付内容；清除计划期标题及表述，删除 `## Review and Verification`，将 `Verification` 定为 `PASS — YYYY-MM-DD`；仅实际做过开工前评审时保留 `Review: PASS — YYYY-MM-DD`。部分交付或尚未获准收尾时保留详情。
 
 同一交付同步受影响的现状 DESIGN 和术语表，在解释该行为的那句 DESIGN 正文处内联挂上已实施记录，并修复所有旧路径入链。DESIGN 不设决策清单章节。部分交付保持 approved。单个 Plan 完成不能触发整个 Proposal 迁移。
 
@@ -189,9 +198,9 @@ DESIGN 是正式设计文档,提案是对设计的确立或变更。提案阶段
 python3 scripts/verify-proposals.py <proposals-root>
 ```
 
-新写或新改的提案按新格式检查两项评审字段与保留详情是否一致：`python3 scripts/verify-proposals.py <proposals-root> --require-review-fields <从 cwd 解析的提案文件路径>`；旧文档不批量补填。移动、删除时按 lifecycle 指南搜索入链，使用可重复的 `--link-scope <docs-dir>` 校验引用者；指向本体的链接按受检本体版本验证；其他目标已正确锚定、但当前布局不可见时，按警告人工核对。退出码 0 只证明当前快照的格式与链接合规，不证明设计正确、历史未被改写、有人批准或有人授权跳过。
+新写或新改的提案按严格格式检查 `Verification`、可选 `Review` 及保留详情是否一致：`python3 scripts/verify-proposals.py <proposals-root> --require-review-fields <从 cwd 解析的提案文件路径>`；旧文档不批量补填。移动、删除时按 lifecycle 指南搜索入链，使用可重复的 `--link-scope <docs-dir>` 校验引用者；指向本体的链接按受检本体版本验证；其他目标已正确锚定、但当前布局不可见时，按警告人工核对。退出码 0 只证明当前快照的格式与链接合规，不证明设计正确、历史未被改写或有人批准。
 
-独立评审由 `df-proposal-review` 负责；主控先请用户确认要不要评审、由谁评审，评审者亲自写自己的记录，主控不代填，也不擅自启动评审或更换评审者。交付由 `dev-flow` 及其公共 SOP 路由，实施质量遵循 `df-implement`。本技能只拥有 Proposal 的讨论、写作、授权记录及生命周期维护。
+独立评审由 `df-proposal-review` 负责；开工前是否评审及由谁评审由用户决定，评审者亲自写自己的记录，主控不代填，也不擅自启动评审或更换评审者。交付由 `dev-flow` 及其公共 SOP 路由，实施质量遵循 `df-implement`。本技能只拥有 Proposal 的讨论、写作、授权记录及生命周期维护。
 
 ## 参考文档索引
 

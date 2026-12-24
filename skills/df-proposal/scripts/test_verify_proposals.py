@@ -33,7 +33,6 @@ HEADER = """# {title}
 """
 
 APPROVAL = """- **Approved**: 2026-11-22 — owner
-- **Authorized scope**: {scope}
 - **Delivery**: {delivery}
 """
 
@@ -210,7 +209,7 @@ class LegalTreeTests(BaseCase):
                 "Scheduled export",
                 "Status: approved",
                 cls="feature",
-                extra_header=APPROVAL.format(scope="two reporting tables only", delivery="plan").strip(),
+                extra_header=APPROVAL.format(delivery="plan").strip(),
             ),
         )
         self.tree.write("implemented/architecture/2026-10-02-single-loader.md",
@@ -408,11 +407,11 @@ class ApprovalTests(BaseCase):
                         proposal("No approval", "Status: approved", cls="feature"))
         self.assertFailsWith("APPROVAL_MISSING")
 
-    def test_approved_without_authorized_scope_is_rejected(self) -> None:
+    def test_approved_without_approved_line_is_rejected(self) -> None:
         self.tree.write(
             "proposed/feature/2026-11-21-x.md",
-            proposal("No scope", "Status: approved", cls="feature",
-                     extra_header="- **Approved**: 2026-11-22 — owner\n- **Delivery**: direct"),
+            proposal("No approved line", "Status: approved", cls="feature",
+                     extra_header="- **Delivery**: direct"),
         )
         self.assertFailsWith("APPROVAL_MISSING")
 
@@ -420,16 +419,25 @@ class ApprovalTests(BaseCase):
         self.tree.write(
             "proposed/feature/2026-11-21-x.md",
             proposal("No delivery", "Status: approved", cls="feature",
-                     extra_header="- **Approved**: 2026-11-22 — owner\n"
-                                  "- **Authorized scope**: two tables"),
+                     extra_header="- **Approved**: 2026-11-22 — owner"),
         )
         self.assertFailsWith("APPROVAL_MISSING")
+
+    def test_legacy_authorized_scope_line_is_tolerated(self) -> None:
+        self.tree.write(
+            "proposed/feature/2026-11-21-x.md",
+            proposal("Legacy scope", "Status: approved", cls="feature",
+                     extra_header="- **Approved**: 2026-11-22 — owner\n"
+                                  "- **Authorized scope**: two tables\n"
+                                  "- **Delivery**: direct"),
+        )
+        self.assertPass()
 
     def test_invalid_delivery_value_is_rejected(self) -> None:
         self.tree.write(
             "proposed/feature/2026-11-21-x.md",
             proposal("Bad delivery", "Status: approved", cls="feature",
-                     extra_header=APPROVAL.format(scope="two tables", delivery="quick").strip()),
+                     extra_header=APPROVAL.format(delivery="quick").strip()),
         )
         self.assertFailsWith("APPROVAL_BAD_DELIVERY")
 
@@ -440,7 +448,7 @@ class ApprovalTests(BaseCase):
                 self.tree.write(
                     name,
                     proposal(f"Delivery {delivery}", "Status: approved", cls="feature",
-                             extra_header=APPROVAL.format(scope="two tables", delivery=delivery).strip()),
+                             extra_header=APPROVAL.format(delivery=delivery).strip()),
                 )
         self.assertPass()
 
@@ -916,7 +924,6 @@ class ApprovalFormatTests(BaseCase):
             "proposed/feature/2026-11-21-x.md",
             proposal("Undated", "Status: approved", cls="feature",
                      extra_header="- **Approved**: tomorrow\n"
-                                  "- **Authorized scope**: two tables\n"
                                   "- **Delivery**: plan"),
         )
         self.assertFailsWith("APPROVAL_BAD_DATE")
@@ -926,7 +933,6 @@ class ApprovalFormatTests(BaseCase):
             "proposed/feature/2026-11-21-x.md",
             proposal("Anonymous", "Status: approved", cls="feature",
                      extra_header="- **Approved**: 2026-11-22 —\n"
-                                  "- **Authorized scope**: two tables\n"
                                   "- **Delivery**: plan"),
         )
         self.assertFailsWith("APPROVAL_BAD_DATE")
@@ -936,7 +942,6 @@ class ApprovalFormatTests(BaseCase):
             "proposed/feature/2026-11-21-x.md",
             proposal("Impossible", "Status: approved", cls="feature",
                      extra_header="- **Approved**: 2026-02-31 — owner\n"
-                                  "- **Authorized scope**: two tables\n"
                                   "- **Delivery**: plan"),
         )
         self.assertFailsWith("APPROVAL_BAD_DATE")
@@ -945,7 +950,7 @@ class ApprovalFormatTests(BaseCase):
         self.tree.write(
             "proposed/feature/2026-11-21-x.md",
             proposal("Signed", "Status: approved", cls="feature",
-                     extra_header=APPROVAL.format(scope="two tables", delivery="direct").strip()),
+                     extra_header=APPROVAL.format(delivery="direct").strip()),
         )
         self.assertPass()
 
@@ -971,7 +976,7 @@ class ReviewRecordTests(BaseCase):
             "proposed/feature/2026-11-21-x.md",
             proposal("Delivered", "Status: approved", cls="feature",
                      body=PROPOSED_BODY + self.VERIFICATION,
-                     extra_header=APPROVAL.format(scope="two tables", delivery="direct").strip()),
+                     extra_header=APPROVAL.format(delivery="direct").strip()),
         )
         self.assertPass()
 
@@ -987,7 +992,7 @@ class ReviewRecordTests(BaseCase):
             "proposed/feature/2026-11-21-x.md",
             proposal("Delivered", "Status: approved", cls="feature",
                      body=PROPOSED_BODY + self.REVIEW,
-                     extra_header=APPROVAL.format(scope="two tables", delivery="direct").strip()),
+                     extra_header=APPROVAL.format(delivery="direct").strip()),
         )
         self.assertPass()
 
@@ -1012,7 +1017,7 @@ class ReviewRecordTests(BaseCase):
             "proposed/feature/2026-11-21-x.md",
             proposal("Delivered", "Status: approved", cls="feature",
                      body=PROPOSED_BODY + self.REVIEW + self.VERIFICATION,
-                     extra_header=APPROVAL.format(scope="two tables", delivery="direct").strip()),
+                     extra_header=APPROVAL.format(delivery="direct").strip()),
         )
         self.assertPass()
 
@@ -1021,7 +1026,7 @@ class ReviewRecordTests(BaseCase):
             "proposed/feature/2026-11-21-x.md",
             proposal("Delivered", "Status: approved", cls="feature",
                      body=PROPOSED_BODY + self.VERIFICATION + self.REVIEW,
-                     extra_header=APPROVAL.format(scope="two tables", delivery="direct").strip()),
+                     extra_header=APPROVAL.format(delivery="direct").strip()),
         )
         self.assertFailsWith("REVIEW_SECTION_WRONG_STAGE")
 
@@ -1074,11 +1079,11 @@ class ReviewRecordTests(BaseCase):
 
 
 class ReviewFieldTests(BaseCase):
-    """Header Review/Verification fields, strict scope, and partial details."""
+    """Header Verification (required) and Review (optional) fields, strict scope, and partial details."""
 
     def _proposal(self, status_line: str = "Status: proposed",
                   cls: str = "architecture",
-                  review: str | None = "PENDING",
+                  review: str | None = None,
                   verification: str | None = "PENDING",
                   extra_header: str = "", body: str = PROPOSED_BODY) -> str:
         fields = ""
@@ -1089,21 +1094,31 @@ class ReviewFieldTests(BaseCase):
         return proposal("Review fields", status_line, cls=cls, body=body,
                         extra_header=(fields + extra_header).strip())
 
-    def _approved(self, review: str, verification: str, body: str = PROPOSED_BODY) -> str:
+    def _approved(self, review: str | None, verification: str, body: str = PROPOSED_BODY) -> str:
         return self._proposal(
             "Status: approved", cls="feature", review=review, verification=verification,
-            extra_header=APPROVAL.format(scope="two tables", delivery="direct").strip(),
+            extra_header=APPROVAL.format(delivery="direct").strip(),
             body=body,
         )
 
     def _strict_run(self, rel: str, *extra: str) -> subprocess.CompletedProcess:
         return run(self.tree.root, "--require-review-fields", str(self.tree.root / rel), *extra)
 
-    def test_strict_new_proposal_with_both_pending_passes(self) -> None:
+    def test_strict_new_proposal_without_review_passes(self) -> None:
         rel = "proposed/architecture/2026-11-20-event-bus.md"
         self.tree.write(rel, self._proposal())
         result = self._strict_run(rel, "--json")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_strict_rejects_review_pending_and_skipped_while_default_tolerates_legacy(self) -> None:
+        for name, value in (("pending", "PENDING"), ("skipped", "SKIPPED — 2026-12-16")):
+            with self.subTest(name=name):
+                rel = f"proposed/architecture/2026-11-2{len(name) % 9}-{name}.md"
+                self.tree.write(rel, self._proposal(review=value))
+                self.assertEqual(run(self.tree.root, "--json").returncode, 0)
+                strict = self._strict_run(rel, "--json")
+                self.assertEqual(strict.returncode, 1, strict.stdout)
+                self.assertIn("REVIEW_FIELD_INVALID", codes(strict))
 
     def test_legacy_document_passes_default_and_mixed_tree_is_not_migrated(self) -> None:
         old = "proposed/architecture/2026-11-20-old.md"
@@ -1123,7 +1138,7 @@ class ReviewFieldTests(BaseCase):
         self.tree.write(rel, self._proposal(verification="maybe"))
         self.assertFailsWith("REVIEW_FIELD_INVALID")
 
-    def test_missing_strict_field_reports_missing(self) -> None:
+    def test_missing_strict_verification_reports_missing(self) -> None:
         rel = "proposed/architecture/2026-11-20-event-bus.md"
         self.tree.write(rel, self._proposal(verification=None))
         result = self._strict_run(rel, "--json")
@@ -1131,7 +1146,8 @@ class ReviewFieldTests(BaseCase):
 
     def test_duplicate_field_reports_duplicate(self) -> None:
         rel = "proposed/architecture/2026-11-20-event-bus.md"
-        self.tree.write(rel, self._proposal(extra_header="- **Review**: PENDING"))
+        self.tree.write(rel, self._proposal(review="PASS — 2026-12-16",
+                                            extra_header="- **Review**: PASS — 2026-12-17"))
         self.assertFailsWith("REVIEW_FIELD_DUPLICATE")
 
     def test_invalid_values_dates_and_unknown_status_are_rejected(self) -> None:
@@ -1140,7 +1156,7 @@ class ReviewFieldTests(BaseCase):
             "lower-case": ("pass — 2026-12-16", "PENDING"),
             "trailing-junk": ("PASS — 2026-12-16 extra", "PENDING"),
             "missing-date": ("SKIPPED", "PENDING"),
-            "empty-verification": ("PENDING", ""),
+            "empty-verification": (None, ""),
         }
         for name, (review, verification) in cases.items():
             with self.subTest(name=name):
@@ -1148,33 +1164,43 @@ class ReviewFieldTests(BaseCase):
                 self.tree.write(rel, self._proposal(review=review, verification=verification))
                 self.assertFailsWith("REVIEW_FIELD_INVALID")
 
-    def test_review_verdict_requires_matching_detail_on_proposed(self) -> None:
+    def test_proposed_review_detail_and_pass_preservation(self) -> None:
         rel = "proposed/architecture/2026-11-20-event-bus.md"
+        # PASS with matching detail passes.
         body = PROPOSED_BODY + "\n## Review\n\n- **Verdict**: PASS\n"
         self.tree.write(rel, self._proposal(review="PASS — 2026-12-16", body=body))
         self.assertEqual(self._strict_run(rel, "--json").returncode, 0)
+        # PASS without detail also passes (e.g., returned from approved or detail cleaned).
         self.tree.write(rel, self._proposal(review="PASS — 2026-12-16"))
+        self.assertEqual(self._strict_run(rel, "--json").returncode, 0)
+        # Unresolved REVISE/BLOCK on proposed requires its retained detail.
+        self.tree.write(rel, self._proposal(review="REVISE — 2026-12-16"))
         self.assertFailsWith("REVIEW_FIELD_MISMATCH")
+        # Mismatched header vs detail fails.
         body = PROPOSED_BODY + "\n## Review\n\n- **Verdict**: REVISE\n"
         self.tree.write(rel, self._proposal(review="PASS — 2026-12-16", body=body))
         self.assertFailsWith("REVIEW_FIELD_MISMATCH")
+        # Detail without Review header fails under strict mode.
+        body = PROPOSED_BODY + "\n## Review\n\n- **Verdict**: PASS\n"
+        self.tree.write(rel, self._proposal(review=None, body=body))
+        strict = self._strict_run(rel, "--json")
+        self.assertEqual(strict.returncode, 1, strict.stdout)
+        self.assertIn("REVIEW_FIELD_MISMATCH", codes(strict))
 
-    def test_skipped_has_no_detail_and_is_distinct_from_verdict(self) -> None:
+    def test_legacy_skipped_and_pending_with_detail_are_mismatch(self) -> None:
         rel = "proposed/architecture/2026-11-20-event-bus.md"
-        self.tree.write(rel, self._proposal(review="SKIPPED — 2026-12-16"))
-        self.assertEqual(self._strict_run(rel, "--json").returncode, 0)
         body = PROPOSED_BODY + "\n## Review\n\n- **Verdict**: PASS\n"
         self.tree.write(rel, self._proposal(review="SKIPPED — 2026-12-16", body=body))
         self.assertFailsWith("REVIEW_FIELD_MISMATCH")
-
-    def test_pending_with_detail_is_mismatch(self) -> None:
-        rel = "proposed/architecture/2026-11-20-event-bus.md"
-        body = PROPOSED_BODY + "\n## Review\n\n- **Verdict**: PASS\n"
         self.tree.write(rel, self._proposal(review="PENDING", body=body))
         self.assertFailsWith("REVIEW_FIELD_MISMATCH")
 
-    def test_approved_proposal_needs_no_review_detail_but_matches_when_present(self) -> None:
+    def test_approved_proposal_allows_omitted_or_passed_review(self) -> None:
         rel = "proposed/feature/2026-11-21-x.md"
+        # Approved directly without pre-work review.
+        self.tree.write(rel, self._approved(None, "PENDING"))
+        self.assertEqual(self._strict_run(rel, "--json").returncode, 0)
+        # Approved after review passed.
         self.tree.write(rel, self._approved("PASS — 2026-12-16", "PENDING"))
         self.assertEqual(self._strict_run(rel, "--json").returncode, 0)
         body = PROPOSED_BODY + "\n## Review\n\n- **Verdict**: PASS\n"
@@ -1198,21 +1224,32 @@ class ReviewFieldTests(BaseCase):
 
     def test_implementation_review_cannot_be_skipped(self) -> None:
         rel = "proposed/feature/2026-11-21-x.md"
-        self.tree.write(rel, self._approved("SKIPPED — 2026-12-16", "SKIPPED — 2026-12-17"))
+        self.tree.write(rel, self._approved(None, "SKIPPED — 2026-12-17"))
         self.assertFailsWith("REVIEW_FIELD_INVALID")
 
-    def test_implemented_requires_verification_and_allows_pre_review_skip(self) -> None:
+    def test_implemented_requires_verification_allows_omitted_review_and_legacy_skip(self) -> None:
         rel = "implemented/feature/2026-11-21-x.md"
-        for verification in ("SKIPPED — 2026-12-17", "PASS — 2026-12-17"):
-            with self.subTest(verification=verification):
-                self.tree.write(rel, proposal(
-                    "Done", "Status: implemented", cls="feature", body=IMPLEMENTED_BODY,
-                    extra_header=f"- **Review**: SKIPPED — 2026-12-16\n- **Verification**: {verification}",
-                ))
-                result = self._strict_run(rel, "--json")
-                self.assertEqual(result.returncode, int(verification.startswith("SKIPPED")))
-                if verification.startswith("SKIPPED"):
-                    self.assertIn("REVIEW_FIELD_INVALID", codes(result))
+        # New format: omitted Review + PASS Verification passes strict.
+        self.tree.write(rel, proposal(
+            "Done", "Status: implemented", cls="feature", body=IMPLEMENTED_BODY,
+            extra_header="- **Verification**: PASS — 2026-12-17",
+        ))
+        self.assertEqual(self._strict_run(rel, "--json").returncode, 0)
+        # Legacy implemented doc with Review: SKIPPED passes default scan, fails strict.
+        self.tree.write(rel, proposal(
+            "Legacy Done", "Status: implemented", cls="feature", body=IMPLEMENTED_BODY,
+            extra_header="- **Review**: SKIPPED — 2026-12-16\n- **Verification**: PASS — 2026-12-17",
+        ))
+        self.assertEqual(run(self.tree.root, "--json").returncode, 0)
+        strict = self._strict_run(rel, "--json")
+        self.assertEqual(strict.returncode, 1)
+        self.assertIn("REVIEW_FIELD_INVALID", codes(strict))
+        # Verification: SKIPPED always fails.
+        self.tree.write(rel, proposal(
+            "Bad Verification", "Status: implemented", cls="feature", body=IMPLEMENTED_BODY,
+            extra_header="- **Verification**: SKIPPED — 2026-12-17",
+        ))
+        self.assertFailsWith("REVIEW_FIELD_INVALID")
 
     def test_warning_disposition_can_finalize_as_pass(self) -> None:
         rel = "proposed/feature/2026-11-21-x.md"
@@ -1359,15 +1396,23 @@ class ReviewFieldTests(BaseCase):
         result = self._strict_run(rel, "--json")
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn("REVIEW_FIELD_MISSING", codes(result))
+        # Verification alone (without Review) passes strict mode.
+        self.tree.write(rel, proposal(
+            "Retry validation", "Status: rejected — parse errors are deterministic",
+            cls="bug-fix", body=REJECTED_BODY,
+            extra_header="- **Verification**: PENDING"))
+        self.assertEqual(self._strict_run(rel, "--json").returncode, 0)
+        # With an explicit Review verdict + Verification also passes strict mode.
         self.tree.write(rel, proposal(
             "Retry validation", "Status: rejected — parse errors are deterministic",
             cls="bug-fix", body=REJECTED_BODY,
             extra_header="- **Review**: PASS — 2026-12-16\n- **Verification**: PENDING"))
         self.assertEqual(self._strict_run(rel, "--json").returncode, 0)
+        # Missing Verification fails even if Review is present.
         self.tree.write(rel, proposal(
             "Retry validation", "Status: rejected — parse errors are deterministic",
             cls="bug-fix", body=REJECTED_BODY,
-            extra_header="- **Review**: PENDING"))
+            extra_header="- **Review**: PASS — 2026-12-16"))
         result = self._strict_run(rel, "--json")
         self.assertIn("REVIEW_FIELD_MISSING", codes(result))
 
@@ -1411,7 +1456,7 @@ class ReviewFieldTests(BaseCase):
         self.tree.write(rel, proposal(
             "Legacy detail", "Status: approved", body=body,
             extra_header=("- **Review**: PASS — 2026-12-16\n" +
-                          APPROVAL.format(scope="two tables", delivery="direct").strip()),
+                          APPROVAL.format(delivery="direct").strip()),
         ))
         result = run(self.tree.root, "--json")
         self.assertEqual(result.returncode, 0, result.stdout)

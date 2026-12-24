@@ -32,24 +32,24 @@ def write(path, content):
     return path
 
 
-def proposal(status="approved", mode="direct"):
-    fields = ("- **Review**: PASS — 2026-12-19\n- **Verification**: PENDING\n"
+def proposal(status="approved", mode="direct", *, review=None):
+    review_line = f"- **Review**: {review}\n" if review else ""
+    fields = (f"{review_line}- **Verification**: PENDING\n"
               "- **Approved**: 2026-12-19 — Test\n"
-              "- **Authorized scope**: Implement the bounded check\n"
               f"- **Delivery**: {mode}\n") if status == "approved" else (
-              "- **Review**: PENDING\n- **Verification**: PENDING\n")
+              f"{review_line}- **Verification**: PENDING\n")
     return (f"# Demo\n\nStatus: {status}\n\n- **Class**: process\n"
             "- **Created**: 2026-12-19\n" + fields +
             "\n## Problem\n\nA missed record.\n\n## Design Basis\n\nExisting rules.\n\n"
             "## Proposal\n\nCheck the record.\n\n## Acceptance criteria\n\nCheck the output.\n")
 
 
-def plan(status, source, done=False):
-    review = "PENDING" if status == "proposed" else "PASS — 2026-12-19"
+def plan(status, source, done=False, *, review=None):
+    review_line = f"- **Review**: {review}\n" if review else ""
     verification = "PASS — 2026-12-19" if status == "done" else "PENDING"
     return (f"# Demo Plan\n\n- **Format**: wopal-plan/v1\n- **Project ID**: {PROJECT}\n"
             f"- **Source**: {source}\n- **Design Source**: projects/app/docs/DESIGN.md\n"
-            f"- **Status**: {status}\n- **Review**: {review}\n- **Verification**: {verification}\n"
+            f"- **Status**: {status}\n{review_line}- **Verification**: {verification}\n"
             f"\n## Implementation\n\n### Task 1: Check record\n- [{'x' if done else ' '}] Done\n")
 
 
@@ -210,7 +210,11 @@ class FlowTests(unittest.TestCase):
     def test_draft_and_explicit_deferral(self):
         self.expect("WAIT", "explicitly deferred", deferred=True)
         self.set_proposal("proposed")
-        self.expect("WAIT", "pre-work review")
+        self.expect("WAIT", "pre-work review is optional")
+        write(self.proposal_path, proposal("proposed", review="PASS — 2026-12-19"))
+        self.commit(self.repo)
+        self.expect("WAIT", "Wait for explicit user approval")
+        self.set_proposal("proposed")
         self.graph([self.node()])
         self.expect("INCOMPLETE", "not approved")
 

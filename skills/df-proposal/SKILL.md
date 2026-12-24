@@ -38,9 +38,9 @@ Enter at the stage the user requests; simple approval, migration, or fact mainte
 |---|---|---|
 | 1. Investigate | Determine need and ownership; verify facts, decisions, governing constraints | Problem and design basis understood |
 | 2. Discuss and write | Discuss in rounds and record confirmed contracts incrementally; use temporary notes while not suitable for drafting | Draft matures |
-| 3. Finalize | Complete specifications and acceptance, self-check and confirm the whole design | Review-ready `Status: proposed` |
-| 4. Review | The coordinator confirms with the user whether to review and who reviews; when arranged, `df-proposal-review` reviews independently and material findings are resolved; an explicit user skip records its basis | Ready for user decision |
-| 5. Approve | User approves scope and selects Delivery; commit approved record | `Status: approved` |
+| 3. Finalize | Complete specifications and acceptance, self-check and confirm the whole design | Ready `Status: proposed` |
+| 4. Review (optional) | User decides whether to run pre-implementation review and who reviews; when arranged, `df-proposal-review` reviews independently and material findings are resolved | Ready for user decision |
+| 5. Approve | User approves the proposal and selects `Delivery`; commit approved record | `Status: approved` |
 | 6. Deliver | Route implementation; maintain explicitly authorized adjustments | Evidence matches authorization |
 | 7. Close | Migrate after full delivery and user acceptance; handle supersession | `Status: implemented` |
 
@@ -96,14 +96,21 @@ Record the choice itself in the target solution. Separate rationale is useful wh
 
 Before finalizing the design, write down what to check for each important change, how to check it, who runs the check, and what counts as passing. Use the project's verification design and `rules/testing.md` to pick the least costly method that proves the result. Agents run automatable checks. Reserve a small set of checks that require human judgment for the user. Use the [verification design](references/specification.md#verification-design) to specify the scenarios, layer, ownership, and reuse, update, or addition of durable cases for important lasting contracts; explain one-off checks. Exact files and commands can wait until implementation, but expected results, pass criteria, and required reusable verification assets cannot.
 
-Check that the goal, design, authorization, and acceptance agree. The coordinator then asks the user whether to review and who should review; when arranged, send the proposal to `df-proposal-review`. Without a reply, wait; never send it automatically or treat silence as consent to skip. After review passes or the user explicitly skips it, the user still approves the proposal. Reviewers record two kinds of verdicts; approval and acceptance remain separate user decisions:
+Check that the goal, design, scope, and acceptance agree. Pre-implementation review (`df-proposal-review`) is **optional** and decided by the user: the coordinator may ask whether the user wants a review and who should review, or the user may approve directly. Never trigger a review without user confirmation, and never block approval merely because no pre-implementation review was run.
 
-| When | Record | Purpose |
-|---|---|---|
-| Before implementation | Header `Review`; details in `## Review` | Review the design and verification approach. Remove details at user approval and keep the header result. |
-| After implementation | Header `Verification`; details in `## Review and Verification` | Review the actual result and verification evidence. Remove details at user-authorized closeout and keep the header result. |
+Reviewers record two distinct fields; neither substitutes for user approval or acceptance:
 
-New proposals and Plans start with both fields as `PENDING`; an approved record awaiting verification also keeps its implementation value as `PENDING`, and both results stay through closeout. The reviewer records the actual `PASS / REVISE / BLOCK — YYYY-MM-DD` and basis; implementation review also states the version, checks and unverified items. Only the pre-implementation `Review` may be `SKIPPED — YYYY-MM-DD` with explicit user authorization and a retrievable basis. Work started from an approved Proposal or a Plan requires independent implementation review; `Verification` cannot be `SKIPPED`. Resolve and verify Blockers, and correct or obtain user acceptance of Warnings. When all findings are disposed of and required verification passes, the coordinator finalizes the stage header as `PASS` at approval or closeout without rewriting the reviewer’s original verdict. The user confirms any necessary re-review or reviewer change. Keep the latest detail for each stage; for a partial delivery place `- **Scope**: partial — <covered scope>` after `- **Verdict**:` and keep whole-proposal `Verification` as `PENDING` until full delivery passes. A source-free small fix the user directly assigns in a regular project does not require independent review when it also updates these documents; Issue Direct review and evidence follow `dev-flow`. Existing fields record actual reviews: `PENDING` is not an exemption, and `SKIPPED` records an explicitly authorized pre-work skip.
+| Field | Required? | Detail section | Lifecycle |
+|---|---|---|---|
+| `Review` | Optional (pre-implementation) | `## Review` | Omit completely when no pre-implementation review ran. When reviewed, the reviewer writes `PASS / REVISE / BLOCK — YYYY-MM-DD` and `## Review`; approval removes `## Review` and keeps `PASS`. |
+| `Verification` | Required for formal Proposal/Plan deliveries (post-implementation) | `## Review and Verification` | Starts as `PENDING`. Reviewer writes `PASS / REVISE / BLOCK — YYYY-MM-DD` and detail; closeout removes detail and finalizes `PASS — YYYY-MM-DD`. Cannot be skipped. |
+
+Rules for both fields:
+- **No pre-work review, no `Review` line**: do not write `Review: PENDING`, `Review: SKIPPED`, or a skip basis.
+- **Never downgrade a passed `Review`**: once `Review: PASS — YYYY-MM-DD` is recorded, later user-directed edits or refinements never overwrite, erase, or downgrade it. Re-review is strictly the user's choice; only a new review round replaces `Review` and `## Review`.
+- **Disposition**: resolve and verify Blockers, and fix or obtain user acceptance of Warnings. Once findings are disposed of and required verification passes, the coordinator finalizes the stage header as `PASS` at approval or closeout without altering the reviewer's original report in Git history.
+- **Partial delivery**: place `- **Scope**: partial — <covered scope>` directly after `- **Verdict**:` in `## Review and Verification`, and keep whole-proposal `Verification: PENDING` until full delivery passes.
+- **Scope**: a source-free small fix directly assigned within settled design does not require independent review or a new Proposal; Issue Direct review and evidence follow `dev-flow`.
 
 ### Status governs design decisions only
 
@@ -111,9 +118,9 @@ New proposals and Plans start with both fields as `PENDING`; an approved record 
 
 ### An umbrella Proposal does not copy its children's status
 
-An umbrella Proposal that governs several child Proposals records only the authorized scope and dependency order, never the children's statuses — a copied status is a second source of truth that disagrees as soon as anyone edits one side. The umbrella status changes in exactly two places: `approved` when the user approves the overall contract, and `implemented` when every child Proposal in the authorized scope has been delivered and verified. Nothing changes in between.
+An umbrella Proposal that governs several child Proposals records only the governed scope and dependency order, never the children's statuses — a copied status is a second source of truth that disagrees as soon as anyone edits one side. The umbrella status changes in exactly two places: `approved` when the user approves the overall contract, and `implemented` when every child Proposal in its scope has been delivered and verified. Nothing changes in between.
 
-Attach that check to an action: **each time a child Proposal closes out its delivery**, check whether every child listed in the umbrella's authorized scope is now `implemented`. If all are, propose moving the umbrella to `implemented`; otherwise leave it alone. Do not rely on remembering to synchronize, and do not record progress in the umbrella.
+Attach that check to an action: **each time a child Proposal closes out its delivery**, check whether every child listed in the umbrella's scope is now `implemented`. If all are, propose moving the umbrella to `implemented`; otherwise leave it alone. Do not rely on remembering to synchronize, and do not record progress in the umbrella.
 
 ## Ownership, path, and lifecycle
 
@@ -137,13 +144,15 @@ Archiving does not introduce another Status. Rejection and record deletion are s
 
 ## Approval and delivery
 
-Check approval conditions under `references/lifecycle.md`. Do not approve an unfinished specification or acceptance criteria, even when review is skipped. Once the user approves, confirm the approved text is the version the current `## Review` covers. After a material revision, the old verdict does not stand for the changed text; the user decides whether to re-review (and who reviews) or to skip pre-implementation review with its basis recorded (authorizing party, scope, and basis). Either way the user still approves explicitly. Then add `Approved: YYYY-MM-DD — <approver>`, `Authorized scope` (including explicit exclusions), and `Delivery`; in the same change remove the detailed `## Review` section at the end. Set approved and retain the proposed path. The final `Review` is `PASS` after review findings are resolved or `SKIPPED` for an authorized pre-implementation skip; keep the retrievable basis.
+Check approval conditions under `references/lifecycle.md`. Do not approve an unfinished specification or acceptance criteria. When the user approves:
 
-### Re-reviewing after approval
+1. If a pre-implementation review ran, ensure findings are disposed of, preserve the review details in Git, remove `## Review`, and keep `Review: PASS — YYYY-MM-DD`. If no pre-implementation review ran, leave `Review` omitted.
+2. Add `Approved: YYYY-MM-DD — <approver>` and `Delivery: direct | plan` (scope and exclusions live in `## Proposal`, not duplicated in the header).
+3. Set `Status: approved` and keep the file in `proposed/`.
 
-After approval, update the goal or verification as the user directs. The user can request another review without changing the approved status, or explicitly ask to return to `proposed`; the user confirms any re-review and who performs it, and the coordinator may suggest candidates and prepare materials but never starts review or swaps the reviewer. Only an explicit return removes the authorization fields and pauses affected work until the new approval. Do not automatically return, re-review, or seek approval again; an old verdict cannot stand for a changed version.
+### Editing or re-reviewing after approval
 
-While it is back at `proposed` the Proposal no longer authorizes implementation; work already started keeps its current state under the pre-acceptance rules and waits for the new verdict.
+After approval, update the design, scope, or verification as the user directs without revoking approval or downgrading `Review: PASS — YYYY-MM-DD`. Re-review is strictly optional: the user may request another review in place (without changing `Status: approved`), or explicitly ask to return the Proposal to `proposed`. Only an explicit user return removes `Approved` and `Delivery` and pauses affected work until re-approved; never return, re-review, or overwrite a passed `Review` automatically.
 
 The user must choose `Delivery`:
 
@@ -160,7 +169,7 @@ Integrate changes into the existing scope, design basis, target solution, accept
 
 ### Migrate after acceptance
 
-Only after full approved delivery, user acceptance, and explicit permission to close, move to implemented, change Status and use `templates/proposal-implemented.md`: Proposal → Decision, preserving Design Basis and important rationale. `## Consequences` carries only the material residual risks and costs that still constrain future work — never acceptance logs, test or gate results, or restated delivery. Remove planning-era headings and prose, and remove `## Review and Verification` while keeping the final `Review` and recording `Verification: PASS`, with retrievable disposition and pre-implementation skip basis. Keep the details for partial deliveries or while awaiting authorization to close.
+Only after full approved delivery, user acceptance, and explicit permission to close, move to `implemented/`, change `Status`, and use `templates/proposal-implemented.md`: `Proposal` → `Decision`, preserving `Design Basis` and important rationale. `## Consequences` carries only the material residual risks and costs that still constrain future work — never acceptance logs, test or gate results, or restated delivery. Remove planning-era headings and prose, remove `## Review and Verification`, record `Verification: PASS — YYYY-MM-DD`, and retain `Review: PASS — YYYY-MM-DD` only if a pre-implementation review occurred. Keep the details for partial deliveries or while awaiting authorization to close.
 
 In the same delivery, synchronize affected present-state DESIGNs and glossary, link the implemented record inline from the DESIGN sentence whose behavior it justifies, and repair inbound links. Partial delivery stays approved. Completing one Plan cannot migrate the entire Proposal.
 
@@ -189,9 +198,9 @@ After each write or state transition, run (path relative to this skill):
 python3 scripts/verify-proposals.py <proposals-root>
 ```
 
-For a newly written or newly changed proposal, check the two review fields and their consistency with retained details using the new-format check: `python3 scripts/verify-proposals.py <proposals-root> --require-review-fields <proposal path resolved from cwd>`; do not bulk-backfill old documents. For moves or deletions, search inbound links as described in lifecycle and use repeatable `--link-scope <docs-dir>` to check consumers; links to the ontology are checked in the snapshot under review. A correctly anchored target elsewhere that cannot be seen in the current layout is a warning for manual verification. Exit 0 proves snapshot format and link validity, not design correctness, historical integrity, human approval, or authorized skipping.
+For a newly written or newly changed proposal, check `Verification`, optional `Review`, and detail consistency using the strict check: `python3 scripts/verify-proposals.py <proposals-root> --require-review-fields <proposal path resolved from cwd>`; do not bulk-backfill old documents. For moves or deletions, search inbound links as described in lifecycle and use repeatable `--link-scope <docs-dir>` to check consumers; links to the ontology are checked in the snapshot under review. A correctly anchored target elsewhere that cannot be seen in the current layout is a warning for manual verification. Exit 0 proves snapshot format and link validity, not design correctness, historical integrity, or human approval.
 
-Independent review belongs to `df-proposal-review`; the coordinator first confirms with the user whether to review and who reviews, the reviewer writes their own record, and the coordinator neither transcribes it nor starts review or swaps reviewers on their own. Route delivery through `dev-flow` and its public SOP, with implementation quality under `df-implement`. This skill owns Proposal discussion, writing, authorization records, and lifecycle maintenance only.
+Independent review belongs to `df-proposal-review`; the user decides whether to run pre-implementation review and who reviews, the reviewer writes their own record, and the coordinator neither transcribes it nor starts review or swaps reviewers on their own. Route delivery through `dev-flow` and its public SOP, with implementation quality under `df-implement`. This skill owns Proposal discussion, writing, authorization records, and lifecycle maintenance only.
 
 ## Reference index
 

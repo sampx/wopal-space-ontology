@@ -5,10 +5,10 @@
 - **Source**: {source_locator}
 - **Design Source**: {design_source}
 - **Status**: proposed
-- **Review**: PENDING
 - **Verification**: PENDING
 
-<!-- Keep Review and Verification from creation through closeout: the reviewer writes a real verdict as PASS / REVISE / BLOCK — YYYY-MM-DD; only explicitly authorized pre-implementation Review may be SKIPPED — YYYY-MM-DD with a retrievable basis; work organized with a Plan requires independent implementation review and the coordinator finalizes passing stages after findings are resolved. New drafts and approved documents awaiting review keep PENDING when no current conclusion exists. Remove the Review details at first approval; at user-authorized closeout, remove the Review and Verification details and keep both header results. An ordinary small fix does not need a Plan, and editing a Plan document with such a fix does not require independent review or change these validation rules. A Plan is one delivery, so partial-scope records belong to a staged Proposal, not to a Plan. Remove the template notes before use. -->
+<!-- Pre-implementation Review is optional: omit `- **Review**` unless a review runs. When reviewed, the reviewer writes `- **Review**: PASS | REVISE | BLOCK — YYYY-MM-DD` and `## Review`; approval removes `## Review` and keeps `PASS`. Never overwrite a passed `Review` on later edits. -->
+<!-- Implementation Verification is required for Plan deliveries: starts as PENDING, updated by the reviewer in `## Review and Verification`, and finalized to `PASS — YYYY-MM-DD` at closeout (remove `## Review and Verification`). A Plan is one delivery; partial-scope records belong to a staged Proposal, not a Plan. Remove template comments before use. -->
 
 ## Goal
 

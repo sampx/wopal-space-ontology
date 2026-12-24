@@ -5,10 +5,10 @@
 - **Source**: {source_locator}
 - **Design Source**: {design_source}
 - **Status**: proposed
-- **Review**: PENDING
 - **Verification**: PENDING
 
-<!-- Review 与 Verification 从创建到收尾保留：真实裁决由评审者写 PASS / REVISE / BLOCK — YYYY-MM-DD，只有开工前 Review 可经用户授权记 SKIPPED — YYYY-MM-DD 并留下依据；走 Plan 的工作必须独立实施评审，处理 Blocker 和 Warning 后由主控记最终通过；新稿及已批准、尚待验证时没有当前阶段结论均保持 PENDING。首次批准时删 Review 详情；用户授权收尾时删 Review and Verification 详情，并保留两项头部结果。普通项目小修无需创建 Plan；如附带编辑本文档，不要求独立评审，也不改字段校验规则。一份 Plan 属于一次交付；分批交付的局部范围只在分批的 Proposal 详情中标注，不写进 Plan。使用前删掉模板提示。 -->
+<!-- 开工前 Review 可选：没有评审就不写 `- **Review**` 行。安排评审时由评审者写 `- **Review**: PASS | REVISE | BLOCK — YYYY-MM-DD` 与 `## Review`；批准时删 `## Review` 保留 `PASS`，后续修订不覆盖已通过的结论。 -->
+<!-- 走 Plan 的交付必做实施验证（Verification）：初始为 PENDING，由评审者写入 `## Review and Verification`，用户授权收尾时定为 `PASS — YYYY-MM-DD` 并删详情。一份 Plan 属于一次交付，分批局部范围记在分批 Proposal 详情中。使用前删掉模板注释。 -->
 
 ## Goal
 

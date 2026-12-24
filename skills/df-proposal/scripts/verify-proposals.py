@@ -23,20 +23,24 @@ Single-snapshot, static, deterministic checks only:
      sections in `implemented/` with planning-era headings forbidden, and the
      proposal-time sections in `rejected/`. Active records use the Design
      Basis skeleton. Archived bodies are frozen and not checked.
-  4. Review records: `## Review` only while the proposal is unapproved,
-     `## Review and Verification` only while it is approved, and either one
-     starts with exactly one `- **Verdict**: PASS | REVISE | BLOCK` line.
-     The section name is the stage, so a record left behind after a migration
-     fails instead of surviving on trust. New-format documents also carry the
-     two persistent header fields, with stage-consistent outcomes: a finished
-     document cannot keep `BLOCK`/`REVISE`, and a failed review verdict needs
-     its retained detail. A partial detail places one canonical
-     `- **Scope**: partial — <covered range>` line directly after Verdict and
-     leaves the whole-proposal `Verification` as `PENDING`.
-  5. Authorization: `Status: approved` carries `Approved`, `Authorized scope`
-     and `Delivery: direct | plan`, with a real calendar date and a named
-     approver. This checks shape only; it can never prove that a human approved
-     anything.
+  4. Review records: `## Review` only while the proposal is unapproved (or
+     temporarily during a post-approval re-review before `## Review and
+     Verification`), `## Review and Verification` only while it is approved,
+     and either one starts with exactly one `- **Verdict**: PASS | REVISE |
+     BLOCK` line. The section name is the stage, so a record left behind after
+     a migration fails instead of surviving on trust. Under
+     `--require-review-fields`, new-format documents require `Verification`,
+     keep pre-implementation `Review` optional (omit when unreviewed; when
+     present, only `PASS | REVISE | BLOCK — YYYY-MM-DD` is accepted), forbid
+     `BLOCK`/`REVISE` on finished records, and require a retained detail for
+     unresolved `BLOCK`/`REVISE` verdicts. Default tree scans stay compatible
+     with historical `Review: PENDING` / `SKIPPED — YYYY-MM-DD` records. A
+     partial detail places one canonical `- **Scope**: partial — <covered
+     range>` line directly after Verdict and leaves the whole-proposal
+     `Verification` as `PENDING`.
+  5. Authorization: `Status: approved` carries `Approved` and `Delivery: direct
+     | plan`, with a real calendar date and a named approver. This checks shape
+     only; it can never prove that a human approved anything.
   6. Links: relative outbound links resolve inside a non-frozen tree, with no
      local absolute paths. A path segment inside an HTTP(S) URL is a remote
      reference, not a local coordinate, so it is exempt. Archived records are
@@ -139,7 +143,7 @@ FIX_HINTS = {
     "SKELETON_FORBIDDEN_SECTION": "remove the planning-era heading and fold it into '## Consequences'",
     "REVIEW_SECTION_WRONG_STAGE": "move the record to the stage it describes, or remove it once that stage is over",
     "REVIEW_VERDICT_MISSING": "start the review record with '- **Verdict**: PASS', 'REVISE' or 'BLOCK'",
-    "APPROVAL_MISSING": "add 'Approved', 'Authorized scope' and 'Delivery' before treating it as authorized",
+    "APPROVAL_MISSING": "add 'Approved' and 'Delivery' before treating it as authorized",
     "APPROVAL_BAD_DELIVERY": "set 'Delivery' to 'direct' or 'plan'",
     "APPROVAL_BAD_DATE": "write '- **Approved**: YYYY-MM-DD \u2014 <approver>' with a real calendar date",
     "CLASS_FIELD_MISMATCH": "make the '**Class**' field match the class directory",
@@ -151,9 +155,9 @@ FIX_HINTS = {
     "LINK_UNANCHORED_CROSS_PROJECT": "anchor the target at the space root: climb exactly as many levels as separate this file from the space root, then descend through a space-level name such as 'projects/'",
     "LINK_ABSOLUTE_PATH": "use a relative link instead of an absolute path",
     "LINK_SCOPE_MISSING": "pass an existing directory to --link-scope, or omit the flag",
-    "REVIEW_FIELD_MISSING": "add '- **Review**' and '- **Verification**' under the header fields",
-    "REVIEW_FIELD_DUPLICATE": "keep exactly one 'Review' and one 'Verification' header line",
-    "REVIEW_FIELD_INVALID": "use PENDING or PASS/REVISE/BLOCK \u2014 YYYY-MM-DD with a real date; only Review may be SKIPPED \u2014 YYYY-MM-DD",
+    "REVIEW_FIELD_MISSING": "add '- **Verification**' under the header fields",
+    "REVIEW_FIELD_DUPLICATE": "keep at most one 'Review' and one 'Verification' header line",
+    "REVIEW_FIELD_INVALID": "Verification uses PENDING or PASS/REVISE/BLOCK \u2014 YYYY-MM-DD; omit Review when unreviewed or use PASS/REVISE/BLOCK \u2014 YYYY-MM-DD with a real date",
     "REVIEW_FIELD_MISMATCH": "align the header verdict with the retained detail section, or remove the detail once its stage is over",
 }
 
@@ -165,7 +169,6 @@ _CREATED_RE = re.compile(r"^- \*\*Created\*\*:\s*(.*?)\s*$")
 _DELIVERY_RE = re.compile(r"^- \*\*Delivery\*\*:\s*(.*?)\s*$")
 _APPROVED_RE = re.compile(r"^- \*\*Approved\*\*:\s*(\S.*)$")
 _APPROVED_FORMAT_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\s*(?:\u2014|\u2013|---|--)\s*(\S.*?)\s*$")
-_SCOPE_RE = re.compile(r"^- \*\*Authorized scope\*\*:\s*(\S.*)$")
 _ARCHIVED_RE = re.compile(r"^Archived:\s*(\d{4}-\d{2}-\d{2})\s*$")
 _FILENAME_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$")
 _MD_LINK_RE = re.compile(r"\]\(([^)#\s]+?)(?:#[^)]*)?\)")
@@ -675,15 +678,17 @@ def _check_review_fields(
     report: Report,
     require_fields: bool,
 ) -> None:
-    """Validate the Review/Verification header fields and retained details.
+    """Validate optional Review and required Verification headers and details.
 
-    Legacy documents without the fields stay compatible unless the caller
-    marks this exact file as a new-format document; fields that do appear are
-    always validated. Archived bodies are frozen and stay exempt. Closed
-    `rejected/` records stay compatible in default tree scans, but a caller
-    that explicitly asks for new-format checking (`require_fields`) gets the
-    same field checks on that file; the closed decision adds no stage rule of
-    its own.
+    Under `require_fields`, `Verification` is required while `Review` stays
+    optional (omit when unreviewed; when present, only real verdicts
+    `PASS / REVISE / BLOCK — YYYY-MM-DD` are allowed). Default tree scans stay
+    compatible with historical documents lacking `Verification` or carrying
+    legacy `Review: PENDING` / `SKIPPED — YYYY-MM-DD`, while still validating
+    present fields. Archived bodies are frozen and stay exempt. Closed
+    `rejected/` records stay compatible in default tree scans, but an explicit
+    `--require-review-fields` check validates the file's fields without adding
+    a lifecycle stage rule of its own.
     """
     if lifecycle == "archived" or (lifecycle == "rejected" and not require_fields):
         return
@@ -693,20 +698,21 @@ def _check_review_fields(
     }
     parsed: dict[str, tuple[str, str | None] | None] = {}
     for name, found in hits.items():
-        allowed = "PENDING or PASS/REVISE/BLOCK \u2014 YYYY-MM-DD"
         if name == "Review":
-            allowed += ", or SKIPPED \u2014 YYYY-MM-DD"
+            allowed = "PASS/REVISE/BLOCK \u2014 YYYY-MM-DD (or omit when unreviewed)"
+        else:
+            allowed = "PENDING or PASS/REVISE/BLOCK \u2014 YYYY-MM-DD"
         if len(found) > 1:
             report.add(
                 "REVIEW_FIELD_DUPLICATE",
                 path,
-                f"{len(found)} '**{name}**' header lines; keep exactly one",
+                f"{len(found)} '**{name}**' header lines; keep at most one",
                 found[1][0],
             )
             parsed[name] = None
             continue
         if not found:
-            if require_fields:
+            if require_fields and name == "Verification":
                 report.add(
                     "REVIEW_FIELD_MISSING",
                     path,
@@ -716,7 +722,11 @@ def _check_review_fields(
             continue
         line_number, raw = found[0]
         kind, verdict = _parse_review_value(raw)
-        if kind == "invalid" or (name == "Verification" and kind == "skipped"):
+        if (
+            kind == "invalid"
+            or (name == "Verification" and kind == "skipped")
+            or (name == "Review" and require_fields and kind in ("pending", "skipped"))
+        ):
             report.add(
                 "REVIEW_FIELD_INVALID",
                 path,
@@ -744,7 +754,14 @@ def _check_review_fields(
     verification_section = verification[0] if len(verification) == 1 else None
 
     # Review field against stage and retained detail.
-    if review_field is not None:
+    if review_field is None:
+        if require_fields and review_section is not None and not hits["Review"]:
+            mismatch(
+                "'## Review' detail requires a matching '- **Review**: "
+                "PASS | REVISE | BLOCK \u2014 YYYY-MM-DD' header",
+                review_section["line"],
+            )
+    else:
         kind, verdict = review_field
         if kind == "pending":
             if review_section is not None:
@@ -754,7 +771,8 @@ def _check_review_fields(
                 )
             if lifecycle == "proposed" and status == "approved":
                 mismatch(
-                    "Review cannot stay PENDING after approval; record the verdict or SKIPPED",
+                    "Review cannot stay PENDING after approval; omit Review if "
+                    "unreviewed or record the verdict",
                     review_line,
                 )
         elif kind == "skipped":
@@ -772,15 +790,10 @@ def _check_review_fields(
                         f"verdict '{actual}'",
                         review_line,
                     )
-            elif lifecycle == "proposed" and status == "proposed":
-                mismatch(
-                    "Review verdict requires a matching '## Review' detail",
-                    review_line,
-                )
             elif verdict in _UNRESOLVED_VERDICTS and lifecycle == "proposed":
                 mismatch(
                     f"Review '{verdict}' requires a retained '## Review' detail; "
-                    "a failed pre-implementation review cannot stand without its basis",
+                    "an unresolved pre-implementation review cannot stand without its basis",
                     review_line,
                 )
 
@@ -859,7 +872,7 @@ def _check_review_fields(
             elif kind == "verdict" and verdict in _UNRESOLVED_VERDICTS:
                 mismatch(
                     f"Review cannot be '{verdict}' on an implemented proposal; "
-                    "record the passing review or an authorized SKIPPED",
+                    "record the passing review or omit Review if unreviewed",
                     review_line,
                 )
         if verification_field is not None:
@@ -947,7 +960,6 @@ def _check_authorization(path: Path, header: str, status: str, report: Report) -
         return
     checks = (
         ("Approved", _APPROVED_RE, "missing '- **Approved**: <date> — <approver>'"),
-        ("Authorized scope", _SCOPE_RE, "missing '- **Authorized scope**: <approved scope>'; a scope with no boundary approves nothing"),
         ("Delivery", _DELIVERY_RE, "missing '- **Delivery**: direct | plan'"),
     )
     for _, pattern, message in checks:
@@ -1084,8 +1096,7 @@ def inspect_file(path: Path, lifecycle: str, class_dir: str, report: Report,
         "status": normalized,
         **{key: _line_of(header, pattern)[1] for key, pattern in (
             ("review", _REVIEW_FIELD_RE), ("verification", _VERIFICATION_FIELD_RE),
-            ("approved", _APPROVED_RE), ("authorized_scope", _SCOPE_RE),
-            ("delivery", _DELIVERY_RE),
+            ("approved", _APPROVED_RE), ("delivery", _DELIVERY_RE),
         )},
     }
     if lifecycle == "archived":
@@ -1281,7 +1292,7 @@ def main(argv: list[str]) -> int:
         metavar="PATH",
         default=None,
         help="check this one non-archived proposal as a new-format document "
-             "that must carry Review and Verification header fields (resolved from cwd)",
+             "requiring Verification and validating optional Review (resolved from cwd)",
     )
     args = parser.parse_args(argv)
 

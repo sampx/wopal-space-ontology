@@ -4,11 +4,11 @@ Plan 是**一个项目内一份实施的组织指导**，读者是评审的人�
 
 写清任务要做成什么、哪些边界不能改。具体实现留给实施者根据代码决定。
 
-## 创建、评审和批准
+## 创建、可选评审与批准
 
-1. **来源明确再写。** Plan 来自已批准且选择 `Delivery: plan` 的提案，或用户明确要求用 Plan 实施的既定设计内普通项目 Issue。本体 Plan 只从本体提案来。以提案目标和验证办法为准，Plan 补任务、顺序和分工，不重复写设计。新 Plan 直接带 `- **Review**: PENDING` 和 `- **Verification**: PENDING` 两行，从创建到收尾保留。
-2. **先查格式，再确认评审。** 起草后记 `Status: proposed`，按适用格式运行只读 Python 校验（`verify-plan.py <Plan 路径> [--project <id>] --require-review-fields`）。主控再请用户确认要不要评审、由谁评审；用户可以自行安排，也可以授权主控交接给指定的评审者。没有回复就等待，不自动送审，也不视为同意跳过。安排时由 `df-proposal-review` 审任务是否覆盖目标、先后是否可行、验证是否充分。评审者写头部 `Review` 和最新 `## Review`，不替用户批准；用户明确跳过时由主控写 `Review: SKIPPED — YYYY-MM-DD` 并记录授权对象、范围和依据。
-3. **用户批准后列入实施。** 评审通过或用户明确跳过之后，用户仍须批准；用户批准 Plan 后，主控先按[交付记录的 Git 保存](delivery.zh-CN.md#交付记录的-git-保存)保全评审详情，再记 `Status: approved`、删除 `## Review` 详情，头部记录处置后的 `PASS` 或获准的 `SKIPPED`，提交获批 Plan，将获准实施的安排登记到 Flow Graph 并提交；不是创建文档时登记。已批准后要调整安排，是否复审、由谁复审或退回由用户确认，不自动回退或换人。明确退回期间暂停依赖该批准的开工或实施。
+1. **来源明确再写。** Plan 来自已批准且选择 `Delivery: plan` 的提案，或用户明确要求用 Plan 实施的既定设计内普通项目 Issue。本体 Plan 只从本体提案来。以提案目标和验证办法为准，Plan 补任务、顺序和分工，不重复写设计。新 Plan 带 `- **Status**: proposed` 与 `- **Verification**: PENDING`；没有开工前评审就不写 `- **Review**` 行。
+2. **查格式；开工前评审可选。** 运行只读校验（`verify-plan.py <Plan 路径> [--project <id>] --require-review-fields`）。是否安排开工前 Plan 评审及由谁评审完全由用户决定（不自动送审）。安排时由 `df-proposal-review` 审任务覆盖、先后顺序和验证充分性，写入头部 `Review: PASS | REVISE | BLOCK — YYYY-MM-DD` 与 `## Review`（不替用户批准）；用户直接批准则不写 `Review` 行。
+3. **用户批准后列入实施。** 用户批准 Plan 后：若做过开工前评审，先按[交付记录的 Git 保存](delivery.zh-CN.md#交付记录的-git-保存)保全 `## Review`、处置发现、删去 `## Review` 并保留 `Review: PASS — YYYY-MM-DD`。将 `Status` 改为 `approved` 并提交获批 Plan，再登记 Flow Graph 并提交。后续按用户意愿修订安排绝不降级已通过的 `Review`，也不自动退回 `proposed`；仅用户明确退回时才暂停依赖该批准的实施。
    批准与入队完成前按 [dev-flow 正式交付检查](../SKILL.zh-CN.md#正式交付检查)核对本次安排。
 4. **做完后核查并收尾。** 完成任务证据后，由主控按[代码交付指南](delivery.zh-CN.md)报告候选版本、核对用户确认的独立评审及验证、处置发现并完成用户验收和合入。走 Proposal 或 Plan 的工作必须独立实施评审；评审者记录 `Verification` 与当前详情。无 Proposal 或 Issue 来源的既定设计内小修按原授权实施和验证，不要求 Plan 或独立评审；Issue Direct 不设 Plan，但按正式交付评审。即使本任务只改几条技能说明、文档或测试，只要通过 Proposal 或 Plan 发起，就仍须独立评审。一份 Plan 属于一次共享交付，分批 Proposal 的局部范围只在其详情中记录，不分头复验。全部条件满足且用户授权收尾后，Plan 记 `done` 并移入同项目 `done/`，最终 `Verification: PASS`，移除详情，再按交付指南记录及清理。
 
@@ -28,7 +28,6 @@ CLI 查询与 Python 校验对共享字段采用相同约定；围栏代码块�
 - **Source**: <locator>
 - **Design Source**: <ref>
 - **Status**: proposed
-- **Review**: PENDING
 - **Verification**: PENDING
 
 ## Goal
@@ -48,15 +47,13 @@ CLI 查询与 Python 校验对共享字段采用相同约定；围栏代码块�
   - 禁止 `proposal:product:...` 与 `request:...` 作为 Plan 来源。
 - `- **Design Source**: <ref>` 可选；可省略或写设计依据说明，解析器不要求磁盘目标存在。
 
-新增头部字段（本轮技能内校验的目标约定）：
+`verify-plan.py` 额外校验的头部字段：
 
-- `Status`：新写的 Plan 必填，值为 `proposed`、`approved` 或 `done`。已存的文档按现有查询继续可读；旧文档不批量补填，不根据缺栏推断实际裁决。
-- `Review`、`Verification`：两项从创建到收尾保留，键和值统一用英文，新模板直接写 `PENDING`。值可为：
-  - `PENDING`：还没有当前阶段适用的结论，等待用户回复也仍是 `PENDING`；
-  - `PASS / REVISE / BLOCK — YYYY-MM-DD`：实际评审者写入，并在文末 `## Review` 或 `## Review and Verification` 写明结论和依据；
-  - `SKIPPED — YYYY-MM-DD`：仅允许用于用户明确授权跳过的开工前 `Review`，记录授权对象、范围和依据；实施评审必须进行，`Verification` 不允许 `SKIPPED`。
-  文末详情仅保留当前阶段的最新一轮；批准移除 `## Review` 详情，最终收尾移除 `## Review and Verification` 详情，头部保留开工前最终结果与实施评审通过结论，处置依据仍须可查。`Verification` 不代替用户验收。详情首行只写一个 `- **Verdict**: PASS|REVISE|BLOCK` 值；已批准的 Plan 出现失败裁决时必须保留对应详情。一份 Plan 属于一次交付；分批的 Proposal 在 `## Review and Verification` 详情紧接 Verdict 写 `- **Scope**: partial — <覆盖范围>`，不写进 Plan，整份提案的 `Verification` 在全范围交付前保持 `PENDING`。
-- CLI 查询仍只提供已支持的字段；Python 格式检查在技能内完成，不调用 CLI 或 Graph 取授权。走评审的在送审前运行 `--require-review-fields` 校验新字段与详情是否一致，不走评审的也按适用格式检查；脚本通过不代表设计正确、有人批准或有人授权跳过。
+- `Status`：新写 Plan 必填，值为 `proposed`、`approved` 或 `done`。
+- `Review`：**可选**，没有开工前评审就不写这一行（不写 `PENDING` 或 `SKIPPED`）。安排评审时由评审者写 `PASS / REVISE / BLOCK — YYYY-MM-DD` 与 `## Review`；批准时删 `## Review` 并保留 `PASS — YYYY-MM-DD`。后续修订不覆盖或降级已通过的 `Review`。
+- `Verification`：新写 Plan **必填**，初始为 `PENDING`，由评审者写入 `PASS / REVISE / BLOCK — YYYY-MM-DD` 与 `## Review and Verification`，收尾 `done` 时定为 `PASS — YYYY-MM-DD` 并删详情。不可跳过，且不代替用户验收。
+- 文末每阶段只留最新一轮详情，首行只写一个 `- **Verdict**: PASS|REVISE|BLOCK`。`proposed`/`approved` 上未处置的 `REVISE`/`BLOCK` 须保留详情，`done` 时禁止。一份 Plan 属于一次交付；分批局部范围（`- **Scope**: partial — <覆盖范围>`）记在分批 Proposal 的 `## Review and Verification` 中，不写进 Plan。
+- 新写或更新 Plan 运行 `--require-review-fields` 检查 `Status`、`Verification`、可选 `Review` 及详情一致性（默认检查兼容旧文档，不批量补填）。脚本通过仅证明格式合规，不代表已批准或设计正确。
 
 Task 与勾选规则：
 
@@ -101,7 +98,7 @@ Plan 不负责用户验收生命周期；它负责把验证要求写清楚，让
 - 判据必须能抓住坏实现。怎么写都能过的条目（「功能正常」「构建通过」）是装饰品。
 - 可自动化的测试、lint、typecheck、静态检查、脚本断言属于验证；需要用户人工观察的验收在交付节点由用户完成，不写成 Plan 的逐 Plan 验收关卡。
 - 跨 Task 的整体门禁放 `## Verification`；Task 内验证放 `Verify`，不要让每个 Task 重复抄。
-- Plan 保留开工前及实施后两类评审字段和任务进度；值可能是 `PENDING`、真实裁决或用户明确授权的跳过。用户验收及交付节点状态以 Flow Graph 为准。
+- Plan 保留任务进度、`Verification` 及可选 `Review`（仅做过开工前评审时存在）。用户验收及交付节点状态以 Flow Graph 为准。
 
 ## Task 怎么拆
 
@@ -203,5 +200,5 @@ Task 已承载 `Design Source`、Behavior、Pre-read、需要时的 Interface/Co
 
 ## 机械校验与质量评审
 
-- 只读 Plan 文档校验入口：`python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan 路径> [--project <id>] [--require-review-fields]`。路径既可能属于以 `done` 结尾的项目、又可能是父项目归档目录时，用 `--project` 传入调用方已核实的实际项目 ID。`--require-review-fields` 检查新写 Plan 的 `Review`、`Verification` 齐全、唯一、合法，以及头部结论与保留的详情相符。它校验 `wopal-plan/v1` 格式、元数据唯一性、Project ID 与 Source 合法性、Task ID 唯一性与 Done 勾选语法，与 `wopal space plan list/view` 的解析结果一致。
+- 只读 Plan 文档校验入口：`python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan 路径> [--project <id>] [--require-review-fields]`。路径既可能属于以 `done` 结尾的项目、又可能是父项目归档目录时，用 `--project` 传入调用方已核实的实际项目 ID。`--require-review-fields` 检查 `Status`、`Verification`、可选 `Review`（若存在）及详情一致性，同时校验 `wopal-plan/v1` 格式、元数据唯一性、Project ID 与 Source 合法性、Task ID 唯一性与 Done 勾选语法，与 `wopal space plan list/view` 的解析结果一致。
 - 校验器只做机械检查，不判断 Design Source 质量、TDD 选择、Behavior 文案、Interface/Constraints 或并行写集合理性。用户确认安排开工前 Plan 评审时，评审者按 `df-proposal-review` 的 Plan 模式审查；它不重复审批已获批 Proposal 的设计决定。没有用户确认就不送审，也不自动交接。

@@ -14,7 +14,7 @@ description: >
 
 | 来源 | 你拿到的输入 | 范围授权 |
 |---|---|---|
-| 已批准 Proposal（`Delivery: direct`） | 提案路径、`Status: approved` 及其记录的 `Authorized scope` | 提案中批准的授权范围 |
+| 已批准 Proposal（`Delivery: direct`） | 提案路径、`Status: approved` 及 `## Proposal` 中的目标设计与范围 | 已批准提案覆盖的范围 |
 | 明确 Issue | 既定设计内缺陷/任务的 Issue 描述（仅普通项目） | Issue 描述本身；Issue 不能授权设计变更 |
 | 既定设计内的明确用户请求 | 用户明确指令、其所处的既定设计及主控已准备的工作区 | 既定设计内、未改变设计的请求改动；不设 Issue、Proposal 或 Plan 门槛 |
 | Plan Task（可选） | 已授权的 Plan 任务、来源及验证要求与约束 | 来源授权范围内的任务定义 |
@@ -94,7 +94,7 @@ python3 <skill-dir>/df-proposal/scripts/verify-proposals.py <proposals-root> [--
 
 - 当前任务要求和验收标准；
 - Task 的授权来源及 `Design Source`（如有，旧 Plan 仍检查其 Active 合同）；
-- 任何提案驱动交付：已批准目标、`Authorized scope`、验收及验证设计、`Design Basis`（如有）、上层架构、适用 DESIGN、伴随契约及术语表；独立追溯未明确变更的约束，含 Proposal 派生 Plan 任务；
+- 任何提案驱动交付：已批准目标、`## Proposal` 中的范围与排除项、验收及验证设计、`Design Basis`（如有）、上层架构、适用 DESIGN、伴随契约及术语表；独立追溯未明确变更的约束，含 Proposal 派生 Plan 任务；
 - Issue：Issue 范围及适用的既定设计契约与术语；
 - Task 的 `Pre-read`、`Interface`、`Constraints`（如有）；
 - 相关调用链和调用方；
@@ -124,7 +124,7 @@ python3 <skill-dir>/df-proposal/scripts/verify-proposals.py <proposals-root> [--
 
 不能自行改变：
 
-- 已批准 Proposal 的目标、设计决定（含模块职责及依赖、接口、行为、状态、失败及风险控制契约）、授权范围和验收要求；未变更的上层约束（含 Proposal 派生 Plan 任务）；旧 Plan 或 Issue 路线的既定设计约束；
+- 已批准 Proposal 的目标、设计决定（含模块职责及依赖、接口、行为、状态、失败及风险控制契约）、范围与排除项以及验收要求；未变更的上层约束（含 Proposal 派生 Plan 任务）；旧 Plan 或 Issue 路线的既定设计约束；
 - 已授权 Plan 的功能行为、范围、边界、接口和验收标准；
 - 用户明确要求的内容。
 

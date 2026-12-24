@@ -5,11 +5,9 @@ Status: implemented
 - **Class**: <feature | bug-fix | simplification | architecture | process | testing>
 - **Created**: <YYYY-MM-DD>
 - **Approved**: <YYYY-MM-DD> — <批准人>
-- **Authorized scope**: <批准范围，含明确排除项>
 - **Delivery**: <direct | plan>
-- **Review**: <PASS — YYYY-MM-DD | SKIPPED — YYYY-MM-DD>
 - **Verification**: PASS — <YYYY-MM-DD>
-<!-- 保留实际通过的阶段结果，只有开工前 Review 可以授权跳过并保留依据。用户明确同意收尾后删除详细评审记录，保留原裁决、发现处置及验收的可查依据；不补造历史结论。 -->
+<!-- 仅实际做过开工前评审时保留 `- **Review**: PASS — <YYYY-MM-DD>`，未做则不写。用户同意收尾后删除详细评审段，原裁决、处置及验收依据仍须可查。 -->
 
 <!-- 迁移时 Proposal 改为 Decision；保留设计依据、原决策及必要理由。Consequences 只写仍约束将来工作的实质性遗留风险与代价：不写验收流水账、不抄测试或门禁结果、不复述交付内容。 -->
 

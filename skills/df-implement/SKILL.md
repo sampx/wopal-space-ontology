@@ -14,7 +14,7 @@ This skill accepts exactly one of four authorized sources and binds to no Plan s
 
 | Source | What you receive | Scope authority |
 |---|---|---|
-| Approved Proposal (`Delivery: direct`) | The proposal path, its `Status: approved`, and its recorded `Authorized scope` | The scope the proposal's approval covers |
+| Approved Proposal (`Delivery: direct`) | The proposal path, its `Status: approved`, and its target design and scope in `## Proposal` | The scope the approved Proposal covers |
 | Explicit Issue | An issue describing a defect or task inside a settled design (ordinary projects only) | The issue description itself; an Issue never authorizes a design change |
 | Explicit user request inside settled design | The user's explicit instruction, the settled design it stays inside, and the workspace the controller prepared | The requested change within the unchanged settled design; no Issue, Proposal, or Plan threshold |
 | Plan Task (optional) | An authorized Plan task, its source, verification and constraints | Task definition within its source authorization |
@@ -93,7 +93,7 @@ Before editing, understand:
 
 - the current task and acceptance criteria;
 - the Task's authorizing source and `Design Source` when present (legacy Plans retain the Active DESIGN contract);
-- for any Proposal-driven delivery: the approved target, `Authorized scope`, acceptance and verification design, `Design Basis` (if present), governing architecture, applicable DESIGNs, companion contracts and glossary; independently follow applicable constraints not explicitly changed, including for Proposal-derived Plan tasks;
+- for any Proposal-driven delivery: the approved target, scope and exclusions in `## Proposal`, acceptance and verification design, `Design Basis` (if present), governing architecture, applicable DESIGNs, companion contracts and glossary; independently follow applicable constraints not explicitly changed, including for Proposal-derived Plan tasks;
 - for an Issue: the issue's scope and applicable settled design contracts and vocabulary;
 - the Task's `Pre-read`, `Interface`, and `Constraints` when present;
 - the relevant call path and callers;
@@ -123,7 +123,7 @@ When your change replaces or removes a function call, a module import, or a pack
 
 Do not autonomously change:
 
-- the approved Proposal target, decisions (including module ownership and dependencies, interfaces, behavior, state, failure and risk-control contracts), authorized scope and acceptance criteria; unchanged governing constraints, including for Proposal-derived Plan tasks; the settled design constraints of an Issue or legacy Plan;
+- the approved Proposal target, decisions (including module ownership and dependencies, interfaces, behavior, state, failure and risk-control contracts), scope and exclusions, and acceptance criteria; unchanged governing constraints, including for Proposal-derived Plan tasks; the settled design constraints of an Issue or legacy Plan;
 - the behavior, scope, boundaries, interfaces, or acceptance criteria of an authorized Plan;
 - anything the user explicitly required.
 

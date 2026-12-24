@@ -28,8 +28,8 @@ Git 已成功而 Graph 写入失败时，先核对实际提交、文档和证据
 | `PLAN_LEGACY_FORMAT_UNSUPPORTED` | 缺少 `- **Format**: wopal-plan/v1`，属于旧格式，列表会跳过。保留历史、不批量迁移；新 Plan 必须用 v1 格式。 |
 | `PLAN_FORMAT_UNSUPPORTED` | 未知 `Format` 值；确认文档确实是当前 Plan 后改回 `wopal-plan/v1`。 |
 | `PLAN_SCOPE_INVALID` / `PLAN_NOT_FOUND` / `PLAN_AMBIGUOUS` | 确认 Plan 位于 `.wopal-space/plans/<project>/`（或其 `done/`）且 planName 合法；用 `wopal space plan list` 定位、`wopal space plan view <planName> --project <id>` 查看。重复身份按歧义报告，不默默择一。 |
-| `PLAN_DOCUMENT_INVALID`（校验器） | 清理成品 Plan 中残留的模板提示：HTML 注释和模板占位文本；或按提示修正 `Status`（`proposed / approved / done`）、`Review` / `Verification` 的缺项、重复、非法值或日期、含混或重复的 `- **Verdict**:` 行、`done` Plan 仍保留的 `BLOCK` / `REVISE` 结论，以及头部与保留详情的对应关系。`--require-review-fields` 对新稿要求三项齐全；旧稿不批量补填，已有字段照常校验。 |
-| `REVIEW_FIELD_*`（提案校验器） | 修正对应提案的 `Review` / `Verification` 头部字段：缺项在 `--require-review-fields <提案路径>` 下报 `REVIEW_FIELD_MISSING`（显式指名的 rejected 文件同样检查），重复报 `_DUPLICATE`，非法值或日期报 `_INVALID`，头部与详情不符、`implemented/` 仍带 `BLOCK` / `REVISE`，或已批准 / 已实施记录的失败裁决缺少对应详情时报 `_MISMATCH`；分批交付的局部详情把 `- **Scope**: partial — <覆盖范围>` 写在 Verdict 行紧接的下一行，整份头部 `Verification` 保持 `PENDING`。 |
+| `PLAN_DOCUMENT_INVALID`（校验器） | 清理成品 Plan 中残留的模板提示：HTML 注释和模板占位文本；或按提示修正 `Status`（`proposed / approved / done`）、`Verification` 及可选 `Review` 的缺项、重复、非法值或日期（未做开工前评审直接省略 `Review`；`--require-review-fields` 下不写 `PENDING`/`SKIPPED`）、含混或重复的 `- **Verdict**:` 行、`done` Plan 仍保留的 `BLOCK` / `REVISE` 结论，以及头部与保留详情的对应关系。`--require-review-fields` 对新稿要求 `Status` 与 `Verification` 必填、`Review` 可选；旧稿在默认扫描下继续兼容。 |
+| `REVIEW_FIELD_*`（提案校验器） | 修正对应提案的 `Verification` / 可选 `Review` 头部字段：`--require-review-fields <提案路径>` 下缺 `Verification` 报 `REVIEW_FIELD_MISSING`（显式指名的 rejected 文件同样检查），重复报 `_DUPLICATE`，非法值/日期（或严格模式下 `Review` 写 `PENDING`/`SKIPPED`）报 `_INVALID`，头部与详情不符、严格模式下有 `## Review` 却缺头部 `Review`、`implemented/` 仍带 `BLOCK` / `REVISE`，或 `proposed`/`approved` 上未处置的 `BLOCK`/`REVISE` 缺详情时报 `_MISMATCH`；分批交付的局部详情把 `- **Scope**: partial — <覆盖范围>` 写在 Verdict 行紧接的下一行，整份头部 `Verification` 保持 `PENDING`。 |
 | 查询返回 `graphStatus: "corrupted"` 或 `failures[]` | 文档/Issue 本身仍可读，关联状态单独失败。报告 `graphError`/failures，检查真实 Graph 状态，修复前不要依赖 `activeDeliveries`。 |
 
 ## Git、工作树与恢复

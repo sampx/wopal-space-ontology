@@ -497,10 +497,13 @@ def _detail_verdict(section: dict) -> str | None:
 
 
 def check_review_fields(content: str, require_fields: bool = False) -> list[str]:
-    """Validate the Review/Verification header fields and detail consistency.
+    """Validate optional Review and required Verification headers and details.
 
-    Missing fields are accepted for legacy documents unless `require_fields`
-    asks for new-format documents; fields that are present are always checked.
+    Under `require_fields`, `Status` and `Verification` are required while
+    `Review` stays optional (omit when unreviewed; when present, only real
+    verdicts `PASS / REVISE / BLOCK — YYYY-MM-DD` are allowed). Default checks
+    remain compatible with legacy documents missing fields or carrying legacy
+    `Review: PENDING` / `SKIPPED — YYYY-MM-DD`, while validating present fields.
     """
     issues: list[str] = []
     meta = _scan_review_meta(content)
@@ -524,18 +527,19 @@ def check_review_fields(content: str, require_fields: bool = False) -> list[str]
 
     parsed_fields: dict[str, tuple[str, str | None] | None] = {}
     for field in ("Review", "Verification"):
-        allowed = "PENDING or PASS/REVISE/BLOCK \u2014 YYYY-MM-DD"
         if field == "Review":
-            allowed += ", or SKIPPED \u2014 YYYY-MM-DD"
+            allowed = "PASS/REVISE/BLOCK \u2014 YYYY-MM-DD (or omit when unreviewed)"
+        else:
+            allowed = "PENDING or PASS/REVISE/BLOCK \u2014 YYYY-MM-DD"
         hits = meta[field]
         if len(hits) > 1:
             issues.append(
-                f"[L{hits[1][0]}] Duplicate header field '{field}'; keep exactly one"
+                f"[L{hits[1][0]}] Duplicate header field '{field}'; keep at most one"
             )
             parsed_fields[field] = None
             continue
         if not hits:
-            if require_fields:
+            if require_fields and field == "Verification":
                 issues.append(
                     f"Missing header field '{field}'; expected {allowed}"
                 )
@@ -543,7 +547,11 @@ def check_review_fields(content: str, require_fields: bool = False) -> list[str]
             continue
         line_number, value = hits[0]
         kind, verdict = _parse_field_value(value)
-        if kind == "invalid" or (field == "Verification" and kind == "skipped"):
+        if (
+            kind == "invalid"
+            or (field == "Verification" and kind == "skipped")
+            or (field == "Review" and require_fields and kind in ("pending", "skipped"))
+        ):
             issues.append(
                 f"[L{line_number}] Invalid '{field}' value '{value}'; expected {allowed}"
             )
@@ -601,7 +609,13 @@ def check_review_fields(content: str, require_fields: bool = False) -> list[str]
                 "'## Review and Verification' is not allowed while Status is proposed",
                 verification_section["line"],
             )
-        if review_field is not None:
+        if review_field is None:
+            if require_fields and review_section is not None and not meta["Review"]:
+                add_mismatch(
+                    "'## Review' details require a matching 'Review' header verdict",
+                    review_section["line"],
+                )
+        else:
             kind, verdict = review_field
             if kind in ("pending", "skipped"):
                 if review_section is not None:
@@ -610,15 +624,17 @@ def check_review_fields(content: str, require_fields: bool = False) -> list[str]
                         review_field_line,
                     )
             elif kind == "verdict":
-                if review_section is None:
+                if review_section is not None:
+                    if _detail_verdict(review_section) != verdict:
+                        add_mismatch(
+                            f"Review header '{verdict}' does not match the "
+                            f"'## Review' verdict '{_detail_verdict(review_section)}'",
+                            review_field_line,
+                        )
+                elif verdict in _UNRESOLVED_VERDICTS:
                     add_mismatch(
-                        "Review verdict requires a matching '## Review' section",
-                        review_field_line,
-                    )
-                elif _detail_verdict(review_section) != verdict:
-                    add_mismatch(
-                        f"Review header '{verdict}' does not match the "
-                        f"'## Review' verdict '{_detail_verdict(review_section)}'",
+                        f"Review '{verdict}' requires a retained '## Review' detail; "
+                        "an unresolved pre-implementation review cannot stand without its basis",
                         review_field_line,
                     )
         if verification_field is not None and verification_field[0] != "pending":
@@ -627,7 +643,13 @@ def check_review_fields(content: str, require_fields: bool = False) -> list[str]
                 verification_field_line,
             )
     elif status == "approved":
-        if review_field is not None:
+        if review_field is None:
+            if require_fields and review_section is not None and not meta["Review"]:
+                add_mismatch(
+                    "'## Review' details require a matching 'Review' header verdict",
+                    review_section["line"],
+                )
+        else:
             kind, verdict = review_field
             if kind == "pending":
                 add_mismatch(
@@ -644,7 +666,7 @@ def check_review_fields(content: str, require_fields: bool = False) -> list[str]
                 if verdict in _UNRESOLVED_VERDICTS and review_section is None:
                     add_mismatch(
                         f"Review '{verdict}' requires a retained '## Review' detail; "
-                        "a failed pre-implementation review cannot stand without its basis",
+                        "an unresolved pre-implementation review cannot stand without its basis",
                         review_field_line,
                     )
                 elif review_section is not None and _detail_verdict(review_section) != verdict:
@@ -691,7 +713,7 @@ def check_review_fields(content: str, require_fields: bool = False) -> list[str]
             elif kind == "verdict" and verdict in _UNRESOLVED_VERDICTS:
                 add_mismatch(
                     f"Review cannot be '{verdict}' once Status is done; "
-                    "record the passing review or an authorized SKIPPED",
+                    "record the passing review or omit Review if unreviewed",
                     review_field_line,
                 )
         if verification_field is not None:

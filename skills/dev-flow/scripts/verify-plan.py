@@ -5,11 +5,12 @@ Usage: python3 .wopal/skills/dev-flow/scripts/verify-plan.py <Plan path>
            [--project <id>] [--require-review-fields]
 
 Validates a single Plan document with the same deterministic format contract as
-the WopalSpace Plan query parser, reports authoring residue, and checks the
-Review/Verification header fields and their detail sections. Missing fields are
-accepted for legacy documents unless `--require-review-fields` is passed; fields
-that are present are always validated. Performs no writes, no Graph/CLI queries,
-and no lifecycle transitions.
+the WopalSpace Plan query parser, reports authoring residue, and checks
+Status/Verification and optional Review headers and detail sections. Missing
+fields are accepted for legacy documents unless `--require-review-fields` is
+passed (which requires Status and Verification while keeping Review optional);
+fields that are present are always validated. Performs no writes, no Graph/CLI
+queries, and no lifecycle transitions.
 """
 
 from __future__ import annotations

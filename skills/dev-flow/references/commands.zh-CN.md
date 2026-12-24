@@ -72,7 +72,7 @@ wopal space proposal view 2026-12-16-demo --project .wopal --json
 python3 .wopal/skills/dev-flow/scripts/verify-plan.py .wopal-space/plans/app/my-plan.md --require-review-fields
 ```
 
-只读校验 `wopal-plan/v1` 格式、头部元数据唯一性、`Project ID` 与 `Source` 合法性、Task ID 唯一性与 Done 勾选语法，并拒绝模板/HTML 注释残留。`--require-review-fields` 检查新写 Plan 的 `Status`、`Review` 和 `Verification` 齐全、唯一、合法，以及头部结果与保留详情是否相符；旧文档不批量补填，已出现的字段照常校验，脚本通过不代表有人批准或授权。CLI 查询不替代此检查。它不判断设计依据或 Task 质量；方案质量评审走 `df-proposal-review` 的 Plan 模式。Plan 与 Proposal 文档由 Agent 直接编辑，CLI 没有写操作。
+只读校验 `wopal-plan/v1` 格式、头部元数据唯一性、`Project ID` 与 `Source` 合法性、Task ID 唯一性与 Done 勾选语法，并拒绝模板/HTML 注释残留。`--require-review-fields` 检查新写 Plan 的 `Status` 和 `Verification` 齐全、唯一、合法且与保留详情相符，并校验可选 `Review`（存在时拒绝 `PENDING`/`SKIPPED`）；旧文档在默认扫描下继续兼容、不批量补填，脚本通过不代表有人批准或授权。CLI 查询不替代此检查。它不判断设计依据或 Task 质量；方案质量评审走 `df-proposal-review` 的 Plan 模式。Plan 与 Proposal 文档由 Agent 直接编辑，CLI 没有写操作。
 
 Proposal 评审字段校验由 `df-proposal/SKILL.md` 所列的 `verify-proposals.py <root> --require-review-fields <从 cwd 解析的提案文件路径>` 负责。
 
